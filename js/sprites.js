@@ -1,8 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：通用贴图与绘制工具
  * 文件：js/sprites.js
- * 最后修改：v384（BUILD 384 / 1.9.384，2026-12-25）
- * 本版本改动：v384 fxArc 支持可选方向弧（dir 0水平/1朝下/2朝上、sg 1/2、ang 显式中心角），缺省保持原样；其余绘制工具未动
+ * 最后修改：v385（BUILD 385 / 1.9.385，2026-12-25）
+ * 本版本改动：v385 仙鹤条图可用性防御加固（naturalWidth > 2 才烘焙，透明占位返回 null，由 render.js 回退本体）；v384 fxArc 方向弧保留
  * 说明：角色基础贴图、仙鹤/野怪/皮肤/技能图标等素材引用、数组压缩/色值缓存、五行符底座、底图预览
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
@@ -14,7 +14,7 @@ function craneBake(){
   if (CRANESPR) return CRANESPR;
   if (!CRANEIMG && typeof loadCraneArt === 'function') { try { loadCraneArt(); } catch (e) {} }
   var im = CRANEIMG;
-  if (!im || !im.naturalWidth || typeof CRANE_SHEET === 'undefined') return null;
+  if (!im || !(im.naturalWidth > 2) || typeof CRANE_SHEET === 'undefined') return null;   // v385：透明占位小图不烘焙
   var H = 64, W = Math.round(H * CRANE_SHEET.fw / CRANE_SHEET.fh);
   CRANESPR = { img: im, fw: CRANE_SHEET.fw, fh: CRANE_SHEET.fh, n: CRANE_SHEET.n, d: CRANE_SHEET.d, w: W, h: H };
   return CRANESPR;

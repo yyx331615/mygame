@@ -1,8 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：英雄/野怪对战贴图与动作帧
  * 文件：js/hero-visuals.js
- * 最后修改：v384（BUILD 384 / 1.9.384，2026-12-25）
- * 本版本改动：v384 小青/二郎神/白象王普攻方向性动作表现（纯视觉字段 + 条图方向变换/帧窗）与二郎神三连斩 1/2/3 段递进；v383 哮天犬静态预烘保留
+ * 最后修改：v385（BUILD 385 / 1.9.385，2026-12-25）
+ * 本版本改动：v385 动作条图可用性防御加固（naturalWidth > 2 才视为可用，透明小图占位自动回退静态本体）；v384 方向性动作表现与 v383 哮天犬静态预烘保留
  * 说明：野怪贴图、英雄对战小人、皮肤 3D 蒙皮图、默认/皮肤动作序列帧、贴图烘焙、脚下祥云、paintHero
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
@@ -769,11 +769,12 @@ function actImg(id, skin, key){
     /* v359：剪影在图片加载完成时就烘好（actPreload 预热 atk/s0/s1/s2 时一并完成），受击当帧只读缓存，不再同步建 canvas */
     im.onload = function(){ bakeActFlash(im); };
     im.src = a.u; ACTIMG[k] = im;
-    if (im.complete && im.naturalWidth) bakeActFlash(im);
+    if (im.complete && im.naturalWidth > 2) bakeActFlash(im);
     return null;
   }
-  if (im.complete && im.naturalWidth) { if (!ACTFLASH.get(im)) bakeActFlash(im); return im; }
-  try { if (typeof MSLOG !== 'undefined' && MSLOG.pfNotReady) MSLOG.pfNotReady(); } catch (e0) {}   // v360（收尾B）：序列帧图还没就绪（本帧画不出动作帧）
+  /* v385：透明占位小图（如壳内 68B 2×2 PNG）或空图都视为不可用，返回 null 让调用方回退静态本体 */
+  if (im.complete && im.naturalWidth > 2) { if (!ACTFLASH.get(im)) bakeActFlash(im); return im; }
+  if (!(im.complete && im.naturalWidth > 0)) { try { if (typeof MSLOG !== 'undefined' && MSLOG.pfNotReady) MSLOG.pfNotReady(); } catch (e0) {} }   // v360（收尾B）：序列帧图还没就绪（本帧画不出动作帧）
   return null;
 }
 /* v358：动作序列帧的闪白剪影（受击闪白用）——每张动作条图只烘一次，弱引用缓存，不占额外常驻内存
@@ -787,7 +788,7 @@ function bakeActFlash(im){
   var cv = ACTFLASH.get(im);
   if (cv) return cv;
   var W = im.naturalWidth, H = im.naturalHeight;
-  if (!W || !H) return null;
+  if (!W || !H || W <= 2 || H <= 2) return null;   // v385：透明小图占位不烘闪白剪影
   cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   var x = cv.getContext('2d');
   x.drawImage(im, 0, 0);
@@ -897,7 +898,7 @@ function prewarmBattleArt(pairs) {
       try { actPreload(p[0], p[1]); } catch (e) {}
       ['atk', 's0', 's1', 's2'].forEach(function (k) {
         var im = ACTIMG[p[0] + '|' + (p[1] || 'default') + '|' + k];
-        if (im && im.naturalWidth) { try { bakeActFlash(im); } catch (e) {} }
+        if (im && im.naturalWidth > 2) { try { bakeActFlash(im); } catch (e) {} }
       });
     });
     var b1 = 0;

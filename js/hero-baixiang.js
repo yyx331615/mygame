@@ -1,8 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：白象王专属模块
  * 文件：js/hero-baixiang.js
- * 最后修改：v356（BUILD 356 / 1.9.166，2026-12-22）
- * 本版本改动：v356 移动与位移——象鼻突袭拉拽落点间距 18→26.5px（与英雄互推静止距离 26px 对齐，拉到位后不再被推开回弹）
+ * 最后修改：v385（BUILD 385 / 1.9.385，2026-12-25）
+ * 本版本改动：v385 白象王特效贴图可用性防御加固（naturalWidth > 2 才绘制/染色，透明占位小图跳过，避免纯色方块）；v356 位移间距调整等原样保留
  * 说明：白象王粒子/渐变辅助、嗜血连击、恐惧、破胆象吼、象鼻突袭、旋枪、逐帧推进与世界层绘制
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
@@ -40,7 +40,7 @@ var _bxTintCache = {}, _bxTintN = 0;
    颜色按 16 级量化并缓存，避免连续帧不断新建画布；CORS 异常时返回 null，调用方退回原贴图。 */
 function bxTintSprite(key, rgb) {
   var im = (typeof BAIXIANG_FX_IMG !== 'undefined' && BAIXIANG_FX_IMG) ? BAIXIANG_FX_IMG[key] : null;
-  if (!im || !im.complete || !im.naturalWidth || typeof document === 'undefined') return null;
+  if (!im || !im.complete || !(im.naturalWidth > 2) || typeof document === 'undefined') return null;   // v385：透明占位小图不染色
   var qr = Math.max(0, Math.min(255, Math.round(rgb[0] / 16) * 16));
   var qg = Math.max(0, Math.min(255, Math.round(rgb[1] / 16) * 16));
   var qb = Math.max(0, Math.min(255, Math.round(rgb[2] / 16) * 16));
@@ -473,7 +473,7 @@ function drawBaixiangWorld(X) {
      每条寿命 0.2s：长度 0→50% 展开到满长，宽度 0→19.5% 展开到 92.9%→100%，前 56.9% 全不透明后淡出。 */
   const lineImg = (typeof BAIXIANG_FX_IMG !== 'undefined' && BAIXIANG_FX_IMG) ? BAIXIANG_FX_IMG.line : null;
   const sl = G.bxSlashes || [];
-  if (lineImg && lineImg.complete && lineImg.naturalWidth) {
+  if (lineImg && lineImg.complete && lineImg.naturalWidth > 2) {
     sl.forEach(q => {
       const p = ((q.age || 0) - (q.delay || 0)) / (q.life || 0.20);
       if (p < 0 || p >= 1) return;
@@ -503,7 +503,7 @@ function drawBxHitFx(X, hb) {
   const unit = du(BX_UNIT_RAW);
   /* ① Glow_Dark：startSize 7，alpha 前 25.2% 保持 1 后淡出至 0，颜色白→红 */
   const darkIm = BAIXIANG_FX_IMG.dark;
-  if (darkIm && darkIm.complete && darkIm.naturalWidth) {
+  if (darkIm && darkIm.complete && darkIm.naturalWidth > 2) {
     const p = age / 0.30;
     if (p < 1) {
       const al = p < 0.252 ? 1 : (1 - p) / (1 - 0.252);
@@ -520,7 +520,7 @@ function drawBxHitFx(X, hb) {
   /* ② Glow_Glow：startSize 15，尺寸曲线 (0.01→0, 0.146→0.926, 1→1)，
      颜色 白(0)→橙(0.288)→青蓝(0.734 起)，alpha 前 29.4% 全亮后淡出 */
   const glowIm = BAIXIANG_FX_IMG.glow;
-  if (glowIm && glowIm.complete && glowIm.naturalWidth) {
+  if (glowIm && glowIm.complete && glowIm.naturalWidth > 2) {
     const p = age / 0.20;
     if (p < 1) {
       const grow = bxCurve([[0.01, 0], [0.146, 0.926], [1, 1]], p);
@@ -541,7 +541,7 @@ function drawBxHitFx(X, hb) {
   /* ③ Center_Boom：startSize 8×5，尺寸曲线 (0→0.306, 0.277→0.706, 1→1)，
      alpha 0.597 前 1 → 0.717 落到 0.078 → 1 归零；UV 2 列×4 行八帧按寿命播完 */
   const boomIm = BAIXIANG_FX_IMG.boom;
-  if (boomIm && boomIm.complete && boomIm.naturalWidth) {
+  if (boomIm && boomIm.complete && boomIm.naturalWidth > 2) {
     const p = age / 0.20;
     if (p < 1) {
       const grow = bxCurve([[0, 0.306], [0.277, 0.706], [1, 1]], p);

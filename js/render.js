@@ -1,8 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：对局渲染
  * 文件：js/render.js
- * 最后修改：v384（BUILD 384 / 1.9.384，2026-12-25）
- * 本版本改动：v384 方向性挥砍弧（fx.arc 的 dir/sg/ang 方向分支）+ 三英雄普攻收招白弧按方向/左右手偏转；v383 哮天犬预烘等原样保留
+ * 最后修改：v385（BUILD 385 / 1.9.385，2026-12-25）
+ * 本版本改动：v385 仙鹤形态素材不可用时回退 paintHero 本体（避免透明占位导致模型消失）；v384 方向性挥砍弧与 v383 哮天犬预烘原样保留
  * （v346 起 原版法宝无常琴 / v357 动作链等渲染路径原样保留）
  * 说明：云海/场景与镜头、施法前摇、哮天犬/英雄/弹道/特效绘制、暂停遮罩
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
@@ -1016,7 +1016,8 @@ const RUNE_FIX = {
     const flash = (h.hurtT > 0) ? Math.min(1, h.hurtT / 0.12) : (h.hp / h.maxHp < 0.3 && Math.sin(G.t * 20) > 0);   // v358：受击闪白（hurtT/0.12 强度）优先，其次残血闪烁
     paintFabaoIdle(X, h, sc, G.t);
     __ht = _rsec('H7', __ht);   // v379：法宝待机单独计时（原来和英雄本体混在「本体法宝」一项里）
-    if (h.craneT > 0) paintCrane(X, h.x, h.y - 16 - Math.sin(G.t * 7) * 3, h.face, TCOL[h.team], G.t);
+    /* v385：仙鹤条图是 2×2 透明占位/未就绪时 craneBake() 返回 null，回退到下方本体绘制，避免模型消失 */
+    if (h.craneT > 0 && craneBake()) paintCrane(X, h.x, h.y - 16 - Math.sin(G.t * 7) * 3, h.face, TCOL[h.team], G.t);
     else if (h.roll) {
       /* 巨灵滚滚：以身体中心为轴原地高速旋转（每秒 5 圈），外圈带三道旋转气流 */
       const ang = (h.rollSpin || 0) * (h.face < 0 ? -1 : 1);
