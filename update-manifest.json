@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 383,
-  "version": "1.9.383",
+  "build": 384,
+  "version": "1.9.384",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -74,7 +74,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "b9a7a26d007765173acb1f2dd201be0034462ee8",
+      "sha1": "ff27ed69f6c4b46c503d176ac696c6263cef9843",
       "size": 81965
     },
     {
@@ -89,13 +89,13 @@
     },
     {
       "p": "js/battle-attack.js",
-      "sha1": "8f095691dfce2b8bf465e54ef776d655a81339fe",
-      "size": 11522
+      "sha1": "da4f71cca8c9093caac4c8be9a121c72466559a8",
+      "size": 12452
     },
     {
       "p": "js/battle-loop.js",
-      "sha1": "0fc14754c5cac48e5153a2ea9beaa7125586e501",
-      "size": 34916
+      "sha1": "99a3bb597897e542a60345d14661a65cd28ef2d6",
+      "size": 35648
     },
     {
       "p": "js/battle-move.js",
@@ -119,8 +119,8 @@
     },
     {
       "p": "js/battle-skills-cast.js",
-      "sha1": "262f63fdfc11cea64a073e7706a0c4717632169a",
-      "size": 40527
+      "sha1": "7d3ea5ad28d3c811bbc21f4254d5580a020b8e5f",
+      "size": 41628
     },
     {
       "p": "js/battle-skills.js",
@@ -129,12 +129,12 @@
     },
     {
       "p": "js/battle-state.js",
-      "sha1": "5a9b143ec5366d5dda842fa052bd0377970ea371",
-      "size": 40362
+      "sha1": "8f97eda01ef664578a7532b6bab952f633049b40",
+      "size": 40627
     },
     {
       "p": "js/boot.js",
-      "sha1": "88e76307a7e2628be82e30a492859544df0a8d3b",
+      "sha1": "2cab95959354512803dd03a105f4ab90c3fd47cd",
       "size": 22106
     },
     {
@@ -154,8 +154,8 @@
     },
     {
       "p": "js/hero-visuals.js",
-      "sha1": "5446889e89000b5af0fb45183f1203fa3c83abd1",
-      "size": 56571
+      "sha1": "cf8e1518c8a680c6e5f29a80c1a9f94468e143e5",
+      "size": 63322
     },
     {
       "p": "js/hero-xiaobailong.js",
@@ -199,8 +199,8 @@
     },
     {
       "p": "js/render.js",
-      "sha1": "40d9436ca48b3cabba18ebc16ef6f16dfc9e88a3",
-      "size": 102673
+      "sha1": "e793c95a2702264444ef7a4e7c49c39ed9c82556",
+      "size": 104357
     },
     {
       "p": "js/result.js",
@@ -229,8 +229,8 @@
     },
     {
       "p": "js/sprites.js",
-      "sha1": "04fad25e4a4bb426f551e4ae88d7c7b2123dd7fb",
-      "size": 25965
+      "sha1": "7e84cffa1a0cee5c02a43d908173f07d8c829cbf",
+      "size": 26369
     },
     {
       "p": "js/sync-input.js",

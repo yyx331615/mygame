@@ -1,8 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：对局渲染
  * 文件：js/render.js
- * 最后修改：v383（BUILD 383 / 1.9.383，2026-12-25）
- * 本版本改动：v383 哮天犬静态部件（影子/尾巴/身体+头+耳眼项圈）预烘成 2x 精灵，每帧只留走步腿与口鼻舌牙矢量；v382 伤害飘字整串合成精灵 LRU 原样保留
+ * 最后修改：v384（BUILD 384 / 1.9.384，2026-12-25）
+ * 本版本改动：v384 方向性挥砍弧（fx.arc 的 dir/sg/ang 方向分支）+ 三英雄普攻收招白弧按方向/左右手偏转；v383 哮天犬预烘等原样保留
  * （v346 起 原版法宝无常琴 / v357 动作链等渲染路径原样保留）
  * 说明：云海/场景与镜头、施法前摇、哮天犬/英雄/弹道/特效绘制、暂停遮罩
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
@@ -1058,13 +1058,27 @@ const RUNE_FIX = {
     // 普攻收招：出手瞬间的白色出招弧
     if (h.atkAnim > 0) {
       const k = 1 - h.atkAnim / ATK_ANIM;
+      /* v384：三英雄普攻白弧按方向/左右手偏转；其他英雄或字段缺省走原水平弧 */
+      let _sdir = -1;
+      if (h.def && DIR_ATK_IDS[h.def.id] && h.actKey === 'atk' && h.actDir !== undefined) _sdir = h.actDir | 0;
       X.save(); X.globalAlpha = 0.55 * (1 - k);
       X.strokeStyle = '#fff8e0'; X.lineWidth = 3; X.lineCap = 'round';
-      X.beginPath();
-      X.arc(h.x + h.face * 10, h.y - 8, 20 + k * 12,
-        h.face > 0 ? -0.9 + k * 0.5 : 3.9 - k * 0.5,
-        h.face > 0 ? 0.9 + k * 0.5 : 5.9 - k * 0.5);
-      X.stroke(); X.restore();
+      if (_sdir >= 0) {
+        const _ssg = h.atkSign === 2 ? 2 : 1;
+        let _ca = _sdir === 1 ? Math.PI / 2 : (_sdir === 2 ? -Math.PI / 2 : (h.face > 0 ? 0 : Math.PI));
+        _ca += (_ssg === 2 ? 0.20 : -0.14) * (_sdir === 0 ? (h.face > 0 ? 1 : -1) : 1);
+        const _half = 0.9 + k * 0.5;
+        X.beginPath();
+        X.arc(h.x + (_sdir === 0 ? h.face * 10 : 0), h.y - 8, 20 + k * 12, _ca - _half, _ca + _half);
+        X.stroke();
+      } else {
+        X.beginPath();
+        X.arc(h.x + h.face * 10, h.y - 8, 20 + k * 12,
+          h.face > 0 ? -0.9 + k * 0.5 : 3.9 - k * 0.5,
+          h.face > 0 ? 0.9 + k * 0.5 : 5.9 - k * 0.5);
+        X.stroke();
+      }
+      X.restore();
     }
     paintFreezeBlock(X, h, sc);
     if ((h.buffs.stunT || 0) > 0 && (h.buffs.freezeT || 0) <= 0) paintStun(X, h, sc);      // 普通眩晕画星星；冻结由冰块虚影表现
@@ -1705,18 +1719,35 @@ const RUNE_FIX = {
       // 近战挥砍：粗弧 + 内层亮边
       const k = 1 - a, f = fx.face || 1;
       X.lineCap = 'round';
-      X.strokeStyle = fx.col; X.lineWidth = 5 * a + 1;
-      X.beginPath();
-      X.arc(fx.x, fx.y, (fx.r || 32) * (0.8 + k * 0.5),
-        f > 0 ? -1.15 + k * 0.9 : 3.15 - k * 0.9,
-        f > 0 ? 1.15 + k * 0.9 : 5.45 - k * 0.9);
-      X.stroke();
-      X.globalAlpha = a * 0.6; X.strokeStyle = '#ffffff'; X.lineWidth = 2;
-      X.beginPath();
-      X.arc(fx.x, fx.y, (fx.r || 32) * (0.8 + k * 0.5) + 3,
-        f > 0 ? -0.9 + k * 0.9 : 3.4 - k * 0.9,
-        f > 0 ? 0.9 + k * 0.9 : 5.2 - k * 0.9);
-      X.stroke();
+      if (fx.dv) {
+        /* v384：方向弧。dir 0 水平 / 1 朝下 / 2 朝上；sg 1/2 左右起弧；ang 显式中心角（三连斩沿实际冲刺方向） */
+        const R = (fx.r || 32) * (0.8 + k * 0.5);
+        const sgn = fx.sg === 2 ? 2 : 1;
+        let ca;
+        if (fx.ang !== null && fx.ang !== undefined) ca = fx.ang;
+        else if (fx.dir === 1) ca = Math.PI / 2;
+        else if (fx.dir === 2) ca = -Math.PI / 2;
+        else ca = f > 0 ? 0 : Math.PI;
+        if (!(fx.ang !== null && fx.ang !== undefined)) ca += (sgn === 2 ? 0.20 : -0.14) * (fx.dir === 0 ? f : 1);
+        const half = 1.05 + k * 0.36;
+        X.strokeStyle = fx.col; X.lineWidth = 5 * a + 1;
+        X.beginPath(); X.arc(fx.x, fx.y, R, ca - half, ca + half); X.stroke();
+        X.globalAlpha = a * 0.6; X.strokeStyle = '#ffffff'; X.lineWidth = 2;
+        X.beginPath(); X.arc(fx.x, fx.y, R + 3, ca - half + 0.22, ca + half - 0.22); X.stroke();
+      } else {
+        X.strokeStyle = fx.col; X.lineWidth = 5 * a + 1;
+        X.beginPath();
+        X.arc(fx.x, fx.y, (fx.r || 32) * (0.8 + k * 0.5),
+          f > 0 ? -1.15 + k * 0.9 : 3.15 - k * 0.9,
+          f > 0 ? 1.15 + k * 0.9 : 5.45 - k * 0.9);
+        X.stroke();
+        X.globalAlpha = a * 0.6; X.strokeStyle = '#ffffff'; X.lineWidth = 2;
+        X.beginPath();
+        X.arc(fx.x, fx.y, (fx.r || 32) * (0.8 + k * 0.5) + 3,
+          f > 0 ? -0.9 + k * 0.9 : 3.4 - k * 0.9,
+          f > 0 ? 0.9 + k * 0.9 : 5.2 - k * 0.9);
+        X.stroke();
+      }
     } else if (fx.bolt) {
       X.strokeStyle = fx.col; X.lineWidth = 2;
       X.beginPath(); X.moveTo(fx.x, fx.y - 26); X.lineTo(fx.x + 3, fx.y - 12); X.lineTo(fx.x - 2, fx.y); X.stroke();

@@ -1,8 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：普攻与英雄特殊攻击
  * 文件：js/battle-attack.js
- * 最后修改：v329（BUILD 329 / 1.9.139，2026-12-22）
- * 本版本改动：v329 更新（本轮有修改，详见 build-manifest.json）
+ * 最后修改：v384（BUILD 384 / 1.9.384，2026-12-25）
+ * 本版本改动：v384 小青/二郎神/白象王普攻起手写入纯视觉方向/AtkSign，刀光弧带方向；伤害/判定/射程/CD/前摇 0 改动
  * 说明：二郎神冰刀/红刀与冻结、手动普攻、攻击面板与最终伤害乘区、小青刀意
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
@@ -99,13 +99,13 @@ function daoStrike(h, t, power) {
   /* 突袭拖影 + 落脚刀光 + 目标锁定环（0.2 秒蓄力期的读条提示） */
   /* v360：拖影/刀光/锁定环走对象池（line / arc / ring 各自的 free 栈，同类型上限见 FX_CAP）—— 字段与时长不变 */
   fxLine(sx, sy - 8, nx, ny - 8, '#4de0a5', 0.2);
-  fxArc(sx, sy - 8, '#8ff0c0', h.face, 0.16, 28);
-  fxArc(nx, ny - 8, '#d8ffe8', h.face, 0.2, 40);
+  fxArc(sx, sy - 8, '#8ff0c0', h.face, 0.16, 28, h.actDir, h.atkSign);
+  fxArc(nx, ny - 8, '#d8ffe8', h.face, 0.2, 40, h.actDir, h.atkSign);
   fxRing(t.x, t.y - 10, 26, '#a8ffd8', 0.2);
   fxRing(t.x, t.y - 10, 40, '#4de0a5', 0.2);
   /* 0.2 秒后落刀：伤害与回血由 tickDaoHits 统一结算（触发后主人死了也放完） */
   G.daoHits = G.daoHits || [];
-  G.daoHits.push({ owner: h, tg: t, power: power * (h.def.pas.ratio || 2) * skillLvMul(h.pasLv || 0), t: 0.2 });
+  G.daoHits.push({ owner: h, tg: t, power: power * (h.def.pas.ratio || 2) * skillLvMul(h.pasLv || 0), t: 0.2, dir: h.actDir, sign: h.atkSign });
   return true;
 }
 /* 刀意·警戒一击：蓄力 0.2 秒结束后落刀（200% 伤害全额回血 + 原版警戒一击音效） */
@@ -130,7 +130,7 @@ function tickDaoHits(dt) {
       fxBoom(tg.x, tg.y - 10, undefined, '#a8ffd8', 0.18);
     }
     if (h) {
-      fxArc(h.x, h.y - 8, '#d8ffe8', h.face, 0.2, 44);
+      fxArc(h.x, h.y - 8, '#d8ffe8', h.face, 0.2, 44, q.dir, q.sign);
     }
   }
 }
@@ -155,19 +155,24 @@ function manualAttackFor(h) {
   h.face = t.x >= h.x ? 1 : -1;
   SFX.atk(h);
   h.atkAnim = ATK_ANIM;
+  if (typeof prepAtkVisual === 'function') prepAtkVisual(h, t);   // v384：三英雄普攻方向/AtkSign（纯视觉）
   startAct(h, 'atk');
   const power = basicPower(h);
   if (daoStrike(h, t, power)) { burnFastShot(h); h.atkTimer = atkInterval(h); return; }
   if (h.def.id === 'baixiangwang' && h.bxNextSlash) { baixiangCastSlash(h, t, power); burnFastShot(h); h.atkTimer = atkInterval(h); return; }
-  if (h.def.id === 'yangjian') { yangjianBasic(h, t, power); }
+  if (h.def.id === 'yangjian') {
+    if (typeof fxArc === 'function') fxArc(h.x, h.y - 8, atkArcColor(h), h.face, 0.16, 34, h.actDir, h.atkSign);
+    yangjianBasic(h, t, power);
+  }
   else if (h.def.atkRange > 200 || h.def.id === 'baixiangwang') {
     const a = Math.atan2(t.y - h.y, t.x - h.x);
+    if (h.def.id === 'baixiangwang' && typeof fxArc === 'function') fxArc(h.x, h.y - 8, atkArcColor(h), h.face, 0.16, 36, h.actDir, h.atkSign);
     fireProj(h, Math.cos(a), Math.sin(a), power, { speed: du(900), color: h.color, tg: t, basic:true });
     fxBoom(h.x + Math.cos(a) * 22, h.y - 8 + Math.sin(a) * 22, 10, h.color, 0.12);
   } else {
     hurt(h, t, power, { basic:true });
     fxRing(t.x, t.y, 16, '#fff', 0.12);
-    fxArc(h.x, h.y - 8, '#fff6d8', h.face, 0.16, 34);
+    fxArc(h.x, h.y - 8, '#fff6d8', h.face, 0.16, 34, h.actDir, h.atkSign);
   }
   burnFastShot(h);
   h.atkTimer = atkInterval(h);
@@ -200,9 +205,10 @@ function manualAttack() {
     h.face = t.x >= h.x ? 1 : -1;
     SFX.atk(h);
     h.atkAnim = ATK_ANIM;
+    if (typeof prepAtkVisual === 'function') prepAtkVisual(h, t);   // v384：客机本地预演也带方向/AtkSign
     startAct(h, 'atk');
     h.atkTimer = atkInterval(h);
-    if (h.def.atkRange <= 200 && h.def.id !== 'baixiangwang') fxArc(h.x, h.y - 8, '#fff6d8', h.face, 0.16, 34);
+    if (h.def.atkRange <= 200 && h.def.id !== 'baixiangwang') fxArc(h.x, h.y - 8, '#fff6d8', h.face, 0.16, 34, h.actDir, h.atkSign);
     else {
       /* 远程英雄：本地先飞一支影子箭，手感不用等主机那 100ms；主机包到了会把它“认领”成同一条
          白象王下一发是嗜血连击时不放影子箭（真实直线特效由主机 FX 同步） */
@@ -217,6 +223,9 @@ function manualAttack() {
         halb: yj ? (h.wep ? 2 : 1) : 0, ang: a
       });
       fxBoom(h.x + Math.cos(a) * 22, h.y - 8 + Math.sin(a) * 22, 10, h.color, 0.12);
+      if ((h.def.id === 'yangjian' || h.def.id === 'baixiangwang') && typeof fxArc === 'function') {
+        fxArc(h.x, h.y - 8, atkArcColor(h), h.face, 0.16, h.def.id === 'yangjian' ? 34 : 36, h.actDir, h.atkSign);
+      }
     }
     return;
   }

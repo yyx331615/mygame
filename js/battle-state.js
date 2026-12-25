@@ -1,9 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：对局建立与角色成长
  * 文件：js/battle-state.js
- * 最后修改：v358（BUILD 358 / 1.9.168，2026-12-23）
- * 本版本改动：v358 受击反馈——主循环消费命中顿帧（G.holdN：跳过固定 1/60 逻辑步、丢弃该步时间、alpha 钉 1，不做时间缩放；
- *               暂停/结算/切后台/失焦立刻清零）；clearHeroState 清 hurtT / kb*；v357 的 clearActState 与插值名单原样保留
+ * 最后修改：v384（BUILD 384 / 1.9.384，2026-12-25）
+ * 本版本改动：v384 新增纯视觉字段 actDir/atkSign/actIdx/yjDashStage/yjDashT/yjDashDir 的初始化，clearActState 一并清理；逻辑/数值/同步原样保留
  * 说明：建立对局、座位英雄映射、死亡状态清理、属性重算、自动加点、野怪创建、主循环调度
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
@@ -492,6 +491,7 @@ function makeHero(def, team, isPlayer, name, fabaoIds) {
     sklv: def.skills.map(() => 0), pasLv: 0, pts: 0,
     // —— 施法表现：前摇、蓄力、收招 ——
     castT: 0, castMax: 0, castIdx: -1, castA: 0, castB: 0, atkAnim: 0, castPop: 0, actKey: null, actT: 0,
+    actDir: undefined, atkSign: 0, actIdx: undefined, yjDashStage: 0, yjDashT: 0, yjDashDir: undefined,   // v384 纯视觉动作字段（不进快照）
     baseAtk: Math.round(def.atk), baseHp: hp, baseSpd: Math.round(def.speed),
     baseCdMul: 1, gAtk: 0, gHp: 0, skillDmgBonus: 0, physDmgBonus: 0, cdReduce: 0,
     pasDmg: 1, pasCd: 1, pasAtkDmg: 1, finalDmg: 1,
@@ -509,6 +509,9 @@ function clearActState(h) {
   h.castT = 0; h.castMax = 0; h.castIdx = -1; h.castA = 0; h.castB = 0;
   h.castUx = undefined; h.castUy = undefined; h.castD = 0; h.castAbs = false;
   h.atkAnim = 0; h.actKey = null; h.actT = 0; h.actDurD = 0; h.daoLock = 0;
+  /* v384：方向性动作表现字段一并清掉（眩晕/受击恢复后不残留方向、AtkSign、三连斩段数计时） */
+  h.actDir = undefined; h.atkSign = 0; h.actIdx = undefined;
+  h.yjDashStage = 0; h.yjDashT = 0; h.yjDashDir = undefined;
 }
 /* 死亡即清状态：增益 / 控制 / 变身 / 位移 / 前摇全部归零，复活后不继承（等级、技能等级、冷却、桃子、符文、武器形态不动） */
 function clearHeroState(h) {

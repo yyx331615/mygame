@@ -1,10 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：施法结算与英雄技能实现
  * 文件：js/battle-skills-cast.js
- * 最后修改：v357（BUILD 357 / 1.9.167，2026-12-22）
- * 本版本改动：v357 动作链——① 前摇起手把技能动作时长拉到「前摇 + 0.22s 收招」（startAct 第三个参数），出手时动作接着播完、不再重置回第 0 帧；
- *               ② 龙突·终式落点射程改读 strongRange（aimRangeOf(s, h)）；③ 天眼追魂收尾改为按原速走到「目标身前 20px」的落点，不再一步瞬移 ≤30px；
- *               ④ 前摇起手 / 出手 / 被打断时立刻刷新一次 HUD，蓄力指针与冷却指针在事件当帧切换
+ * 最后修改：v384（BUILD 384 / 1.9.384，2026-12-25）
+ * 本版本改动：v384 二郎神三连斩 1/2/3 段视觉递进（起手定段/5 方向/冰红刀配色/拖影强度）；前摇、冷却、充能、伤害判定 0 改动；v357 动作链原样保留
  * 说明：前摇/施法入口、位移/天眼追魂、喷火、金角幻影、火球/后羿射日等弹道与路径走廊判定
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
@@ -23,17 +21,20 @@ function castSkill(h, i, ax, ay) {
   }
   h.face = (ax >= h.x) ? 1 : -1;
   const w = s.wind || 0;
+  /* v384：二郎神三连斩起手就定下第 1/2/3 段与 5 方向（纯视觉，3 秒窗口连放递进） */
+  let avis = null;
+  if (h.def && h.def.id === 'yangjian' && s.type === 'triDash' && typeof yjDashVisualStart === 'function') avis = yjDashVisualStart(h, ax, ay);
   if (w > 0.02) {
     h.castT = w; h.castMax = w; h.castIdx = i; h.castA = ax; h.castB = ay;
     const dl = Math.hypot(ax - h.x, ay - h.y) || 1;
     h.castUx = (ax - h.x) / dl; h.castUy = (ay - h.y) / dl; h.castD = dl;
     h.castAbs = (aimModeOf(s) === 'point');   // 落点类锁的是世界坐标，前摇中走位不带走它
-    startAct(h, 's' + i, w + 0.22);           // v357：动作盖住整段前摇再收招，出手时接着播（以前长前摇会把动作播完、出手时又从第 0 帧重播）
+    startAct(h, 's' + i, w + 0.22, avis);     // v357：动作盖住整段前摇再收招，出手时接着播（以前长前摇会把动作播完、出手时又从第 0 帧重播）
     SFX.charge(h, i);
     if (h.isPlayer && typeof updateHUD === 'function') updateHUD();   // v357：蓄力指针 / 冷却指针当帧就位（不等 10Hz 的 HUD 刷新）
     return true;
   }
-  startAct(h, 's' + i);
+  startAct(h, 's' + i, undefined, avis);
   resolveSkill(h, i, ax, ay);
   if (h.isPlayer && typeof updateHUD === 'function') updateHUD();
   return true;
@@ -63,7 +64,9 @@ function startDash(h, ux, uy, dist, o) {
     dmg: o.dmg || 0, col: o.col || '#c9d6ff', radius: o.radius || du(52), hit: [], trail: 0,
     tg: o.tg || null, root: o.root || 0, boneChance: (o.boneFishChance != null ? o.boneFishChance : null), buffSrc: o.buffSrc || null,
     /* v356：嫦娥·奔月沿途魅惑（=眩晕）参数：charmStun 秒数 / charmIdx 技能下标（被魅惑者让该技能冷却 +charmAdd 秒）/ charmSrc 控制来源 */
-    charmStun: o.charmStun || 0, charmIdx: (o.charmIdx != null ? o.charmIdx : -1), charmAdd: o.charmAdd || 0, charmSrc: o.charmSrc || null };
+    charmStun: o.charmStun || 0, charmIdx: (o.charmIdx != null ? o.charmIdx : -1), charmAdd: o.charmAdd || 0, charmSrc: o.charmSrc || null,
+    /* v384：只给二郎神三连斩带的纯视觉段数（拖影强度），不进快照，不影响位移判定 */
+    stage: o.stage || 0 };
   h.dashT = Math.max(0.06, dist / sp + 0.06);
   h.face = ux >= 0 ? 1 : -1;
   /* v356：记下「这一步开了冲刺」——极快的冲刺（一步就走完，比如 speed 拉到 21000）在 interpSavePrev 时 dash 还是空的，
@@ -119,7 +122,12 @@ function tickDash(h, dt) {
   q.trail += dt;
   if (q.trail > 0.03) {                        // 残影读感：速度越快拖尾越密
     q.trail = 0;
-    G.fx.push({ x: sx, y: sy - 10, r: 16, ring: true, t: 0.16, col: q.col });
+    if (q.stage) {                             // v384：二郎神三连斩 1/2/3 段拖影递进（次数/间隔不变，只加粗加长）
+      const qst = q.stage | 0;
+      G.fx.push({ x: sx, y: sy - 10, r: 13 + qst * 3, ring: true, t: 0.14 + qst * 0.02, col: q.col });
+    } else {
+      G.fx.push({ x: sx, y: sy - 10, r: 16, ring: true, t: 0.16, col: q.col });
+    }
   }
   if (q.left <= 0.5 || mv < 0.4) { h.dash = null; h.dashT = 0; }
 }
@@ -209,6 +217,9 @@ function shadeOnce(sh) {
 function resolveSkill(h, i, ax, ay) {
   const s = h.def.skills[i];
   if (!s) return;
+  /* v384：副机回放时也在本机推进三连斩段数/5 方向（只写纯视觉字段，不随快照传） */
+  let dvis = null;
+  if (G.visCast && h.def && h.def.id === 'yangjian' && s.type === 'triDash' && typeof yjDashVisualStart === 'function') dvis = yjDashVisualStart(h, ax, ay);
   /* 副机回放（G.visCast）：不校验冷却与存活、不吃冷却，只把表现放出来 */
   if (!G.visCast && (!canCast(h, i) || !h.alive || h.buffs.immT > 0)) return;
   if (!G.visCast) interruptHuntBySkill(h, i);
@@ -219,7 +230,7 @@ function resolveSkill(h, i, ax, ay) {
   // 出手冲击：法阵炸开 + 镜头轻震
   G.fx.push({ x: h.x, y: h.y, r: 30 + (s.radius || du(40)) * 0.35, boom: 1, t: 0.30, col: s.color || h.color });
   h.castPop = 0.26;                        // 出手瞬间的身形弹一下
-  if (!(h.actKey === 's' + i && h.actT > 0)) startAct(h, 's' + i);   // 技能动作帧（前摇已开播就接着播）
+  if (!(h.actKey === 's' + i && h.actT > 0)) startAct(h, 's' + i, undefined, dvis);   // 技能动作帧（前摇已开播就接着播）
   shakeCam(skillShake(s), h.x, h.y);
   // 后羿射日：放出神鸟（直线飞行 1500 距离，沿途穿透）
   if (h.def.id === 'ouyi' && i === 2) { fireOuyiBird(h, ax, ay); return; }
@@ -551,8 +562,12 @@ function resolveSkill(h, i, ax, ay) {
     // 二郎神·三连斩：以 1000 距离/秒 冲到手指位置，沿途敌人各吃一次 150%（可蓄 3 次，每 6 秒回一层）
     const dd2 = Math.min(d, s.dist || du(330));
     const sx0 = h.x, sy0 = h.y;
-    fxLine(sx0, sy0, sx0 + ux * dd2, sy0 + uy * dd2, s.color, 0.26);
-    startDash(h, ux, uy, dd2, { speed: s.speed || du(1000), dmg: power * s.ratio, col: s.color, radius: s.radius || du(52) });
+    /* v384：起手刀光/拖影按 1/2/3 段递进，冰/红刀沿用 h.wep 配色；位移/伤害/速度/半径不变 */
+    const stage = h.yjDashStage || 1;
+    const bcol = (h.wep ? '#9fe4ff' : '#ff7a2a');
+    fxLine(sx0, sy0, sx0 + ux * dd2, sy0 + uy * dd2, bcol, 0.26 + (stage - 1) * 0.04);
+    if (typeof fxArc === 'function') fxArc(sx0, sy0 - 8, bcol, h.face, 0.18 + (stage - 1) * 0.03, 26 + stage * 7, 2, 1, Math.atan2(uy, ux));
+    startDash(h, ux, uy, dd2, { speed: s.speed || du(1000), dmg: power * s.ratio, col: bcol, radius: s.radius || du(52), stage: stage });
     if (h.isPlayer) sweep(360, 120, 0.14, 'sawtooth', 0.05);
   } else if (s.type === 'weapon') {
     // 二郎神·换兵器：冰刀 ⇄ 红刀；切换后直接获得对应一次性状态，首次普攻立即消耗

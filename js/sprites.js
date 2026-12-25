@@ -1,8 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：通用贴图与绘制工具
  * 文件：js/sprites.js
- * 最后修改：v350（BUILD 350 / 1.9.160，2026-12-22）
- * 本版本改动：v350 白象王4套皮肤改用原版全身展示动画，默认战斗改用全身贴图
+ * 最后修改：v384（BUILD 384 / 1.9.384，2026-12-25）
+ * 本版本改动：v384 fxArc 支持可选方向弧（dir 0水平/1朝下/2朝上、sg 1/2、ang 显式中心角），缺省保持原样；其余绘制工具未动
  * 说明：角色基础贴图、仙鹤/野怪/皮肤/技能图标等素材引用、数组压缩/色值缓存、五行符底座、底图预览
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
@@ -336,9 +336,15 @@ function fxBoom(x, y, r, col, t) {
   if (typeof G === 'undefined' || !G || !G.fx) return null;
   var o = fxPoolEmit('boom', G.fx); o.x = x; o.y = y; o.r = r; o.boom = 1; o.t = t; o.col = col; G.fx.push(o); return o;
 }
-function fxArc(x, y, col, face, t, r) {
+function fxArc(x, y, col, face, t, r, dir, sg, ang) {
   if (typeof G === 'undefined' || !G || !G.fx) return null;
-  var o = fxPoolEmit('arc', G.fx); o.x = x; o.y = y; o.arc = 1; o.face = face; o.t = t; o.col = col; o.r = r; G.fx.push(o); return o;
+  var o = fxPoolEmit('arc', G.fx); o.x = x; o.y = y; o.arc = 1; o.face = face; o.t = t; o.col = col; o.r = r; G.fx.push(o);
+  /* v384：方向弧可选参数；每次发射都显式写回，避免对象池复用残留上一发的方向 */
+  o.dv = (dir !== undefined || sg !== undefined || ang !== undefined) ? 1 : 0;
+  o.dir = dir === undefined ? 0 : (dir | 0);
+  o.sg = sg === undefined ? 1 : (sg | 0);
+  o.ang = (typeof ang === 'number') ? ang : null;
+  return o;
 }
 function fxTxt(x, y, txt, t, col) {
   if (typeof G === 'undefined' || !G || !G.fx) return null;

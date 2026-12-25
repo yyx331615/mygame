@@ -1,9 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：主循环
  * 文件：js/battle-loop.js
- * 最后修改：v358（BUILD 358 / 1.9.168，2026-12-23）
- * 本版本改动：v358 受击反馈——英雄 hurtT 闪白计时衰减；微击退（kbLeft/kbUx/kbUy，dt 驱动 ≤4px）写入英雄坐标；
- *               v357 的硬控清动作（clearActState）与 v356 互推 dt 化原样保留；G.hs 时间缩放仍然不启用
+ * 最后修改：v384（BUILD 384 / 1.9.384，2026-12-25）
+ * 本版本改动：v384 AI 普攻起手写入三英雄方向/AtkSign 并补方向刀光，二郎神三连斩 3 秒段数计时推进；逻辑/数值/动作链原样保留
  * 说明：技能表现层逐帧推进、战斗 tick 主循环
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
@@ -330,10 +329,15 @@ function update(dt) {
     /* v357：被硬控（眩晕 / 冻结 / 魅惑都是 stunT；定身 rootT 只锁移动、不打断动作，不在此列）时，
        在 1 个逻辑步（≤1 帧）内把动作表现状态清干净：前摇读条、普攻收招弧、动作序列帧、刀意抬手定身、前摇方向锁 */
     if ((h.buffs.stunT > 0 || h.buffs.freezeT > 0) &&
-        (h.castT > 0 || h.atkAnim > 0 || h.actT > 0 || h.actKey || h.daoLock > 0 || h.castUx !== undefined)) clearActState(h);
+        (h.castT > 0 || h.atkAnim > 0 || h.actT > 0 || h.actKey || h.daoLock > 0 || h.castUx !== undefined || h.yjDashT > 0 || h.actDir !== undefined || h.atkSign)) clearActState(h);
     if (h.pick > 0) h.pick -= dt;
     if (h.atkAnim > 0) h.atkAnim = Math.max(0, h.atkAnim - dt);
     if (h.actT > 0) h.actT = Math.max(0, h.actT - dt);
+    /* v384：二郎神三连斩段数 3 秒窗口（纯视觉；超时回第 1 段） */
+    if (h.yjDashT > 0) {
+      h.yjDashT = Math.max(0, h.yjDashT - dt);
+      if (h.yjDashT <= 0) { h.yjDashStage = 0; h.yjDashDir = undefined; }
+    }
     if (h.hurtT > 0) h.hurtT = Math.max(0, h.hurtT - dt);   // v358：英雄受击闪白随时间衰减（0.12s，不叠加）
     if (h.castPop > 0) h.castPop = Math.max(0, h.castPop - dt);
     tickCast(h, dt);                       // 前摇推进 → 出手
@@ -395,6 +399,7 @@ function update(dt) {
         h.atkTimer = atkInterval(h);
         SFX.atk(h);
         h.atkAnim = ATK_ANIM;
+        if (typeof prepAtkVisual === 'function') prepAtkVisual(h, t);   // v384：三英雄 AI 普攻方向/AtkSign（纯视觉）
         startAct(h, 'atk');
         h.face = t.x >= h.x ? 1 : -1;
         const power = basicPower(h);
@@ -403,13 +408,16 @@ function update(dt) {
         } else if (h.def.id === 'baixiangwang' && h.bxNextSlash) {
           baixiangCastSlash(h, t, power);
         } else if (h.def.id === 'yangjian') {
+          if (typeof fxArc === 'function') fxArc(h.x, h.y - 8, atkArcColor(h), h.face, 0.16, 34, h.actDir, h.atkSign);
           yangjianBasic(h, t, power);
         } else if (h.def.atkRange > 200 || h.def.id === 'baixiangwang') {
           const a = Math.atan2(t.y - h.y, t.x - h.x);
+          if (h.def.id === 'baixiangwang' && typeof fxArc === 'function') fxArc(h.x, h.y - 8, atkArcColor(h), h.face, 0.16, 36, h.actDir, h.atkSign);
           fireProj(h, Math.cos(a), Math.sin(a), power, { speed: du(900), color: h.color, tg: t, basic:true });
         } else {
           hurt(h, t, power, { basic:true });
           G.fx.push({ x: t.x, y: t.y, r: 16, ring: true, t: 0.12, col: '#fff' });
+          if (h.def.id === 'qingshe' && typeof fxArc === 'function') fxArc(h.x, h.y - 8, '#fff6d8', h.face, 0.16, 34, h.actDir, h.atkSign);
         }
         burnFastShot(h);
       }

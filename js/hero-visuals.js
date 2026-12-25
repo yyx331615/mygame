@@ -1,8 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：英雄/野怪对战贴图与动作帧
  * 文件：js/hero-visuals.js
- * 最后修改：v383（BUILD 383 / 1.9.383，2026-12-25）
- * 本版本改动：v383 prewarmBattleArt 在本局有二郎神时提前预烘哮天犬静态部件精灵；其余英雄贴图/动作帧逻辑未动（v358 受击闪白等原样保留）
+ * 最后修改：v384（BUILD 384 / 1.9.384，2026-12-25）
+ * 本版本改动：v384 小青/二郎神/白象王普攻方向性动作表现（纯视觉字段 + 条图方向变换/帧窗）与二郎神三连斩 1/2/3 段递进；v383 哮天犬静态预烘保留
  * 说明：野怪贴图、英雄对战小人、皮肤 3D 蒙皮图、默认/皮肤动作序列帧、贴图烘焙、脚下祥云、paintHero
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
@@ -575,6 +575,73 @@ function heroBaseSprite(cloudR, shadow) {
   HERO_BASE_CV[key] = sp;
   return sp;
 }
+/* ============ v384：小青 / 二郎神 / 白象王 方向性动作表现（纯视觉，不进快照） ============
+   原版 TbSkill 方向选帧规则只落到本机表现：
+   - 普攻：6 方向（水平/朝下/朝上 × 左右手 AtkSign 1/2），坐标 y 向下为正，|dx|>|dy| 判水平，否则 dy>0 朝下、dy<0 朝上；
+     小青/二郎神 原版 action 0~5，白象王 0,1 / 3,4 / 6,7；二郎神无 GetBuff(1005) 时整体 +24（第二套兵器动作，仅记索引，条图仍复用 atk）
+   - 二郎神三连斩：5 方向（tan = dirY/|dirX|，dirY 取原版 y 向上口径 = -dy），1/2/3 段分别取 s0 条图 0~5 / 2~7 / 4~9 帧窗，3 秒内连放递进
+   硬边界：只在现有条图上做绘制变换/帧窗/现有 FX 方向弧；不新增贴图、画布，战斗帧内不创建对象。 */
+var DIR_ATK_IDS = { qingshe: 1, yangjian: 1, baixiangwang: 1 };
+var DIR_ATK_ACT = {
+  qingshe: [[0, 1], [2, 3], [4, 5]],
+  yangjian: [[0, 1], [2, 3], [4, 5]],
+  baixiangwang: [[0, 1], [3, 4], [6, 7]]
+};
+var YJ_DASH_WINDOW = 3.0;
+function atkDirOf(dx, dy) {
+  if (Math.abs(dx) > Math.abs(dy)) return 0;   // 水平
+  return dy > 0 ? 1 : 2;                       // 1 朝下 / 2 朝上
+}
+/* 原版三突 5 方向：Lua 的 dirY 是 y 向上口径，复刻坐标 y 向下，这里用 -dy 换算，避免正上/正下颠倒 */
+function yjDashDirOf(dx, dy) {
+  var ty = -dy;
+  var tan = ty / (Math.abs(dx) || 1e-6);
+  if (tan > 2.414) return 0;                   // 正上
+  if (tan > 0.414) return 1;                   // 斜上
+  if (tan > -0.414) return 2;                  // 水平
+  if (tan > -2.414) return 3;                  // 斜下
+  return 4;                                    // 正下
+}
+/* 普攻起手前调用：AtkSign 1/2 交替 + 6 方向（只对三英雄生效；其他英雄不调用=与 383 完全一致） */
+function prepAtkVisual(h, t) {
+  if (!h || !h.def || !DIR_ATK_IDS[h.def.id] || !t) return null;
+  var dx = t.x - h.x, dy = t.y - h.y;
+  h.atkSign = (h.atkSign === 1) ? 2 : 1;
+  h.actDir = atkDirOf(dx, dy);
+  var idx = DIR_ATK_ACT[h.def.id][h.actDir][h.atkSign - 1];
+  if (h.def.id === 'yangjian') idx += 24;
+  h.actIdx = idx;
+  return { dir: h.actDir, sign: h.atkSign, idx: idx };
+}
+/* 二郎神三连斩起手：3 秒窗口内连放 1→2→3 段，超过 3 秒回第 1 段；同时记 5 方向 */
+function yjDashVisualStart(h, ax, ay) {
+  if (!h || !h.def || h.def.id !== 'yangjian') return null;
+  var prev = h.yjDashStage | 0;
+  var st = ((h.yjDashT || 0) > 0 && prev >= 1 && prev < 3) ? prev + 1 : 1;
+  h.yjDashStage = st;
+  h.yjDashT = YJ_DASH_WINDOW;
+  h.yjDashDir = yjDashDirOf(ax - h.x, ay - h.y);
+  return { stage: st };
+}
+function yjBladeColor(h) { return (h && h.wep) ? '#9fe4ff' : '#ff7a2a'; }
+function atkArcColor(h) {
+  if (!h || !h.def) return '#fff6d8';
+  if (h.def.id === 'yangjian') {
+    if (h.wep) return '#9fe4ff';
+    if (h.buffs && h.buffs.yjPower > 0) return '#ff7a2a';
+    return '#e8a06a';
+  }
+  if (h.def.id === 'baixiangwang') return '#ffd28a';
+  return '#fff6d8';
+}
+/* 动作帧绘制（条图本体 + 受击闪白剪影）；v384 抽成顶层函数，供方向变换分支复用且不产生闭包分配 */
+function paintActFrame(c, actIm, actA, fi, xa, ya, AWa, AHa, fa) {
+  c.drawImage(actIm, fi * actA.fw, 0, actA.fw, actA.fh, xa, ya, AWa, AHa);
+  if (fa > 0) {
+    const fl = actFlashOf(actIm);
+    if (fl) c.drawImage(fl, fi * actA.fw, 0, actA.fw, actA.fh, xa, ya, AWa, AHa);
+  }
+}
 function paintHeroArt(c, hero, cx, cy, sc, face, t, flash, noCloud, noShadow){
   const body = bakeBody(hero.id, hero.skin || 'default');
   /* 默认皮肤的动作动画帧（普攻 / 技能）：有可用序列帧时优先按动作帧画，否则照旧画静态小人 */
@@ -601,13 +668,64 @@ function paintHeroArt(c, hero, cx, cy, sc, face, t, flash, noCloud, noShadow){
     /* 序列帧单元格高 220px：站立角色约占 0.74 格高，换算成和静态小人同高的 26.5 世界单位；脚底基线对齐在 2.5 */
     const AHa = 26.5 / 0.74, AWa = AHa * actA.fw / actA.fh;
     const xa = -AWa / 2, ya = 2.5 + 6 * AHa / actA.fh - AHa;
-    const fi = Math.max(0, Math.min(actA.n - 1, Math.floor((hero.act.p || 0) * actA.n)));
-    c.drawImage(actIm, fi * actA.fw, 0, actA.fw, actA.fh, xa, ya, AWa, AHa);
-    if (fa > 0) {
-      /* 动作帧的闪白：整张序列条图烘一次剪影，按当前帧裁出来叠上（只多一次 drawImage）
-         v359：剪影自带 0.62 像素透明度，这里不再改 globalAlpha（少一次状态切换） */
-      const fl = actFlashOf(actIm);
-      if (fl) c.drawImage(fl, fi * actA.fw, 0, actA.fw, actA.fh, xa, ya, AWa, AHa);
+    const _ap = Math.max(0, Math.min(1, hero.act.p || 0));
+    /* v384：方向性动作表现只在三英雄普攻 / 二郎神三连斩 s0 上启用；字段缺省走 383 原路径 */
+    let _vdir = -1, _vsign = 0, _vstage = 0, _vdir5 = 2;
+    if (hero.act.key === 'atk' && hero.act.sign && (hero.id === 'qingshe' || hero.id === 'yangjian' || hero.id === 'baixiangwang')) {
+      _vdir = hero.act.dir | 0; _vsign = hero.act.sign | 0;
+    } else if (hero.act.key === 's0' && hero.id === 'yangjian' && hero.act.stage) {
+      _vstage = hero.act.stage | 0; _vdir5 = hero.act.dir5 | 0; _vsign = 1;
+    }
+    let fi = Math.max(0, Math.min(actA.n - 1, Math.floor(_ap * actA.n)));
+    if (_vsign) {
+      if (_vstage) {
+        /* 三连斩 1/2/3 段：s0 条图 0~5 / 2~7 / 4~9 帧窗 */
+        const st0 = _vstage === 1 ? 0 : (_vstage === 2 ? 2 : 4);
+        fi = Math.max(0, Math.min(actA.n - 1, st0 + Math.min(5, Math.floor(_ap * 6))));
+      } else {
+        /* AtkSign 1/2：起播帧窗错开 1 帧（0~8 / 1~9），不改动作长度 */
+        const span = Math.max(1, actA.n - 1);
+        fi = Math.max(0, Math.min(actA.n - 1, Math.floor(_ap * span) + (_vsign === 2 ? 1 : 0)));
+      }
+    }
+    if (_vsign) {
+      let _lean = 0, _sx = 1, _sy = 1, _tx = 0, _ty = 0;
+      const _lg = Math.sin(Math.PI * _ap);
+      if (_vstage) {
+        const st = _vstage;
+        const baseLean = _vdir5 === 0 ? -0.28 : (_vdir5 === 1 ? -0.14 : (_vdir5 === 2 ? 0.10 : (_vdir5 === 3 ? 0.22 : 0.30)));
+        _lean = baseLean * (0.85 + 0.12 * st);
+        const lunge = (1.4 + st * 0.9) * _lg;
+        _tx = lunge;
+        _ty = _vdir5 === 0 ? -2.2 : (_vdir5 === 1 ? -1.2 : (_vdir5 === 2 ? 0 : (_vdir5 === 3 ? 1.2 : 2.0)));
+        if (_vdir5 <= 1) _ty -= 0.6 * lunge; else if (_vdir5 >= 3) _ty += 0.6 * lunge;
+        if (_vdir5 >= 3) { _sx = 1.02 + 0.02 * st; _sy = 0.92 - 0.02 * st; }
+        else if (_vdir5 <= 1) { _sy = 1.03; }
+      } else {
+        const sg2 = _vsign === 2 ? 2 : 1;
+        if (_vdir === 1) {
+          /* 朝下：前倾 + 压扁 + 下沉，朝目标方向小幅前冲（不镜像人物，始终朝向目标） */
+          _lean = sg2 === 2 ? 0.17 : 0.24; _sx = sg2 === 2 ? 1.06 : 1.03; _sy = 0.86;
+          _tx = (sg2 === 2 ? 0.9 : -0.7) + 1.4 * _lg; _ty = 1.4 + 1.0 * _lg;
+        } else if (_vdir === 2) {
+          /* 朝上：后仰 + 纵向拉长 + 上提，刀光弧线朝上 */
+          _lean = sg2 === 2 ? -0.09 : -0.16; _sx = 0.95; _sy = 1.06;
+          _tx = (sg2 === 2 ? 0.8 : -0.6) + 1.4 * _lg; _ty = -1.6 - 0.8 * _lg;
+        } else {
+          /* 水平：小前倾 + 轻微左右/前后偏移，左右手帧窗不同 */
+          _lean = sg2 === 2 ? 0.035 : 0.11;
+          _tx = (sg2 === 2 ? 0.8 : -0.7) + 2.0 * _lg; _ty = 0;
+        }
+      }
+      c.save();
+      c.translate(_tx, _ty + 2.5);
+      c.rotate(_lean);
+      c.scale(_sx, _sy);
+      c.translate(0, -2.5);
+      paintActFrame(c, actIm, actA, fi, xa, ya, AWa, AHa, fa);
+      c.restore();
+    } else {
+      paintActFrame(c, actIm, actA, fi, xa, ya, AWa, AHa, fa);
     }
   } else if (body) {
     // 战斗小人贴图（描边已烘进贴图），脚底踩在云上；v363 高度 24→26.5（碰撞仍按 HERO_ART_H=24 不变）
@@ -808,7 +926,7 @@ function actDurFor(id, skin, key){
   return Math.max(0.12, Math.min(a.d || 0.6, key === 'atk' ? 0.45 : 0.8));
 }
 function actCodeOf(k){ return k === 'atk' ? 1 : k === 's0' ? 2 : k === 's1' ? 3 : k === 's2' ? 4 : 0; }
-function startAct(h, key, hold){
+function startAct(h, key, hold, vis){
   if (!h || !h.def) return;
   const skin = (h.skin && h.skin !== 'default') ? h.skin : 'default';
   if (!actDefOf(h.def.id, skin, key)) return;
@@ -824,6 +942,12 @@ function startAct(h, key, hold){
     if (iv > 0.1 && iv < dur) dur = iv;
   }
   h.actKey = key; h.actT = dur; h.actDurD = dur;
+  /* v384：可选纯视觉参数（方向/AtkSign/三连斩段数），缺省不动 = 与 383 一致 */
+  if (vis) {
+    if (vis.dir !== undefined) h.actDir = vis.dir | 0;
+    if (vis.sign !== undefined) h.atkSign = vis.sign | 0;
+    if (vis.stage !== undefined) h.yjDashStage = vis.stage | 0;
+  }
 }
 /* 战斗渲染：把英雄实例上的皮肤选择与当前动作带给 paintHero（预览/头像仍传英雄定义，画默认外观） */
 function heroArtRef(h){
@@ -833,7 +957,16 @@ function heroArtRef(h){
     const a = actDefOf(h.def.id, skin, h.actKey);
     if (a) {
       const dur = h.actDurD || actDurFor(h.def.id, skin, h.actKey);   // v357：按起手时定下的实际时长算进度
-      return { id: h.def.id, skin: skin, act: { key: h.actKey, p: 1 - Math.max(0, h.actT) / dur } };
+      const act = { key: h.actKey, p: 1 - Math.max(0, h.actT) / dur };
+      /* v384：纯视觉字段只在有值时附加（其他英雄保持 383 的 {key,p} 结构） */
+      if (h.actDir !== undefined) act.dir = h.actDir | 0;
+      if (h.atkSign) act.sign = h.atkSign | 0;
+      if (h.actIdx !== undefined) act.idx = h.actIdx | 0;
+      if (h.yjDashStage) {
+        act.stage = h.yjDashStage | 0;
+        if (h.yjDashDir !== undefined) act.dir5 = h.yjDashDir | 0;
+      }
+      return { id: h.def.id, skin: skin, act: act };
     }
   }
   if (skin !== 'default') return { id: h.def.id, skin: skin };
