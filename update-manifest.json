@@ -1,0 +1,286 @@
+{
+  "name": "闹闹天宫 · 像素夺桃",
+  "short_name": "夺桃",
+  "description": "横屏像素 MOBA：四人夺桃、五行符文、联网对战",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "landscape",
+  "background_color": "#120b1e",
+  "theme_color": "#120b1e",
+  "lang": "zh-CN",
+  "build": 382,
+  "version": "1.9.382",
+  "icons": [
+    {
+      "src": "assets/icon192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "files": [
+    {
+      "p": "assets/home_bg.jpg",
+      "sha1": "4bf39878873b067d7944654000e30a5241f4626e",
+      "size": 242445
+    },
+    {
+      "p": "assets/icon192.png",
+      "sha1": "4abc0229ba9495f92ab7c5651cf61fe497249f8d",
+      "size": 82752
+    },
+    {
+      "p": "css/base.css",
+      "sha1": "a88603ede03009cfbaacaa451221ce602a73c59a",
+      "size": 12105
+    },
+    {
+      "p": "css/battle.css",
+      "sha1": "b5db657140d913f375c493d79d32bf0085de9c67",
+      "size": 34065
+    },
+    {
+      "p": "css/heroes-fabao.css",
+      "sha1": "aeadb5c06b5f8a78f83ea069541713d0a2054a00",
+      "size": 18533
+    },
+    {
+      "p": "css/room.css",
+      "sha1": "99d8100fe4cd117860cc5f969e03d523c0996628",
+      "size": 10304
+    },
+    {
+      "p": "css/settings.css",
+      "sha1": "4fe725081ccef5fbde0a8c536e69e909db1b3dcb",
+      "size": 11493
+    },
+    {
+      "p": "index.html",
+      "sha1": "7f4d656b4cbe8d5f7975d5927156c221b9f8724c",
+      "size": 81965
+    },
+    {
+      "p": "js/audio.js",
+      "sha1": "be3268ff00b45880e5e0e3263d85853bb573c760",
+      "size": 34396
+    },
+    {
+      "p": "js/battle-ai.js",
+      "sha1": "bff4502ba877f49531ce73d430bbb7618c8b906c",
+      "size": 26270
+    },
+    {
+      "p": "js/battle-attack.js",
+      "sha1": "8f095691dfce2b8bf465e54ef776d655a81339fe",
+      "size": 11522
+    },
+    {
+      "p": "js/battle-loop.js",
+      "sha1": "0fc14754c5cac48e5153a2ea9beaa7125586e501",
+      "size": 34916
+    },
+    {
+      "p": "js/battle-move.js",
+      "sha1": "5a1036f3cbbbcf289c8f49afc5f337d98cbd1bb6",
+      "size": 26172
+    },
+    {
+      "p": "js/battle-query-status.js",
+      "sha1": "2b429cfe045571bdf0a9e2b366427e76121fd7d4",
+      "size": 39789
+    },
+    {
+      "p": "js/battle-rules.js",
+      "sha1": "90a5464528f1180a12e1f3e83980b942e7200380",
+      "size": 37640
+    },
+    {
+      "p": "js/battle-setup.js",
+      "sha1": "d4001fbdd8eb8f3b753f3a8b52cadc56fb4a3d73",
+      "size": 32350
+    },
+    {
+      "p": "js/battle-skills-cast.js",
+      "sha1": "262f63fdfc11cea64a073e7706a0c4717632169a",
+      "size": 40527
+    },
+    {
+      "p": "js/battle-skills.js",
+      "sha1": "f3666caaf5484932c5125e777ab530d327db48e5",
+      "size": 34858
+    },
+    {
+      "p": "js/battle-state.js",
+      "sha1": "5a9b143ec5366d5dda842fa052bd0377970ea371",
+      "size": 40362
+    },
+    {
+      "p": "js/boot.js",
+      "sha1": "7d5f2b753145280926b74ddfc9ba83a79ec2a0db",
+      "size": 22106
+    },
+    {
+      "p": "js/data.js",
+      "sha1": "52ad841e391e5a618e4bbc1ff221b27a93de9880",
+      "size": 26392
+    },
+    {
+      "p": "js/hero-baixiang.js",
+      "sha1": "843ba9fbeabf78a3ea5990226484e7a8a182df2d",
+      "size": 27886
+    },
+    {
+      "p": "js/hero-liusha.js",
+      "sha1": "7f5ea2057d24125069f02e10eaff7896b0688f12",
+      "size": 9209
+    },
+    {
+      "p": "js/hero-visuals.js",
+      "sha1": "cde131aef6fa13eba2df6910c047cb70577d9930",
+      "size": 56414
+    },
+    {
+      "p": "js/hero-xiaobailong.js",
+      "sha1": "989ce60375912f0254e83d755036b47e9b2c5252",
+      "size": 16879
+    },
+    {
+      "p": "js/hud-icons.js",
+      "sha1": "92a62949b9c40e21266700a9829f8772b6752a5d",
+      "size": 21484
+    },
+    {
+      "p": "js/hud-overhead.js",
+      "sha1": "0e0fcc8d6bcae2a43fa77419612f88d2d6b4dd91",
+      "size": 9188
+    },
+    {
+      "p": "js/hud-skilltree.js",
+      "sha1": "db98b5ccef2ea1b48130462b9c26235d55466fe8",
+      "size": 28102
+    },
+    {
+      "p": "js/log.js",
+      "sha1": "0847a1c298c3e68b25b81628d1f221616e91526d",
+      "size": 47099
+    },
+    {
+      "p": "js/net-seats.js",
+      "sha1": "f18cae67d6132ab36e1ba80d5b2e2c4e48b203dc",
+      "size": 12911
+    },
+    {
+      "p": "js/net-transport.js",
+      "sha1": "448ee3c5ccdf9f6e46b9db07d700b0434a5612bc",
+      "size": 25266
+    },
+    {
+      "p": "js/net.js",
+      "sha1": "641e74ad096fc4e98badee44ee81fa6787c14555",
+      "size": 21810
+    },
+    {
+      "p": "js/render.js",
+      "sha1": "ff0ef8080cd7d271ff9f3922f8db96f332885371",
+      "size": 101306
+    },
+    {
+      "p": "js/result.js",
+      "sha1": "cfc1ffd4cbffc4949a7c39b0e3d9e3f343215296",
+      "size": 8028
+    },
+    {
+      "p": "js/room.js",
+      "sha1": "329624c40b8d765f2fd5b5b3a5d41c779ab78a3d",
+      "size": 28836
+    },
+    {
+      "p": "js/router.js",
+      "sha1": "0bf2c6a8e20c35168f0a19f5f87e9465c7bad436",
+      "size": 12082
+    },
+    {
+      "p": "js/save.js",
+      "sha1": "18ade036e00aea504ece6ff57d5fe46d91e2199e",
+      "size": 7296
+    },
+    {
+      "p": "js/settings.js",
+      "sha1": "c335a051d5379b8d5297b4d7aef3a8a9e793c778",
+      "size": 17648
+    },
+    {
+      "p": "js/sprites.js",
+      "sha1": "04fad25e4a4bb426f551e4ae88d7c7b2123dd7fb",
+      "size": 25965
+    },
+    {
+      "p": "js/sync-input.js",
+      "sha1": "30a934e3528a6aa10d809b28f3df706f956e3fae",
+      "size": 14324
+    },
+    {
+      "p": "js/sync-reconnect.js",
+      "sha1": "c7dd3c84e8a8a8ecbcbd14fd71fe869978cd054b",
+      "size": 16564
+    },
+    {
+      "p": "js/sync-snapshot.js",
+      "sha1": "eab0541f14ef1ac07df8e5210653cab92ea1d6ef",
+      "size": 56308
+    },
+    {
+      "p": "js/ui-fabao.js",
+      "sha1": "c9247e2d807c6f3a58128b34819b09112c4c73ee",
+      "size": 12687
+    },
+    {
+      "p": "js/ui-heroes.js",
+      "sha1": "48f4ce2f4e08b3a75d9e05d86b3053195af853a3",
+      "size": 18638
+    },
+    {
+      "p": "js/ui-home.js",
+      "sha1": "c47a91c8adb2dd62dca5d20303c41507724d7778",
+      "size": 2563
+    },
+    {
+      "p": "js/voice-msg.js",
+      "sha1": "4e000e3dca02100c4ba68db9c963e4b1fa0ebbb9",
+      "size": 14592
+    },
+    {
+      "p": "js/voice-trtc.js",
+      "sha1": "e8837c885c41e905bd8d5b6d754f417f29cc4497",
+      "size": 19481
+    },
+    {
+      "p": "mqtt.min.js",
+      "sha1": "cb8b17a6e4574df30fc590726059b0c0e7ae5938",
+      "size": 329535
+    },
+    {
+      "p": "trtc.js",
+      "sha1": "82dc06f28c62fb005a356435b24efdc42c24deca",
+      "size": 584524
+    }
+  ]
+}

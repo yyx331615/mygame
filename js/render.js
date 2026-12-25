@@ -1,9 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：对局渲染
  * 文件：js/render.js
- * 最后修改：v358（BUILD 358 / 1.9.168，2026-12-23）
- * 本版本改动：v358 受击反馈（只动两小段）——① 英雄 flash 接入受击闪白：h.hurtT>0 时按 hurtT/0.12 给强度（与残血闪烁合并）；
- *               ② 伤害飘字绘制（fx.dmg）：暗描边 + 同窗合并后的累加数字略放大；其余渲染路径一行未动
+ * 最后修改：v382（BUILD 382 / 1.9.382，2026-12-25）
+ * 本版本改动：v382 伤害飘字改回整串精灵（阴影+本色合成 1 张、1 次 drawImage），用独立 LRU 200 缓存不挤占名牌；保留 v381 FIFO 文字缓存；其余渲染路径一行未动
  * （v346 起 原版法宝无常琴 / v357 动作链等渲染路径原样保留）
  * 说明：云海/场景与镜头、施法前摇、哮天犬/英雄/弹道/特效绘制、暂停遮罩
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
@@ -288,7 +287,7 @@ function paintDog(h) {
 var NAME_W_CACHE = {};
 /* v368：文字精灵缓存 —— 把「描边+填充」的两遍文字预渲染成小画布，每帧只 drawImage。
    原来英雄名/据点名/FPS 每帧各一次 strokeText+fillText，文字描边是 Skia 光栅里最贵的操作之一。 */
-let __TXT_SPR = {}, __TXT_N = 0;
+let __TXT_SPR = {}, __TXT_N = 0, __TXT_KEYS = [];
 let __MEAS_CTX = null;
 function txtSprite(text, font, fill, stroke, lw) {
   const key = font + '|' + text + '|' + fill + '|' + (stroke || '') + '|' + (lw || 0);
@@ -313,8 +312,15 @@ function txtSprite(text, font, fill, stroke, lw) {
     if (stroke && lw > 0) { g.lineWidth = lw; g.strokeStyle = stroke; g.strokeText(text, pad, by); }
     g.fillStyle = fill; g.fillText(text, pad, by);
     sp = { cv: cv, w: W, h: H, pad: pad, tw: tw, by: by };
-    if (++__TXT_N > 600) { __TXT_SPR = {}; __TXT_N = 1; }
-    __TXT_SPR[key] = sp;
+    /* v381：缓存满时不再整池清空（会把英雄名/据点名等固定精灵一起打掉，下一帧集中重建）；
+       只按插入顺序淘汰最老的 120 条，保留常用名牌常驻。 */
+    if (__TXT_N >= 600) {
+      for (let i = 0; i < 120 && __TXT_KEYS.length; i++) {
+        const oldK = __TXT_KEYS.shift();
+        if (__TXT_SPR[oldK] !== undefined) { delete __TXT_SPR[oldK]; __TXT_N--; }
+      }
+    }
+    __TXT_SPR[key] = sp; __TXT_KEYS.push(key); __TXT_N++;
   } catch (e) { sp = null; }
   return sp;
 }
@@ -366,6 +372,49 @@ function drawTxt(text, x, y, font, fill, stroke, lw, align) {
   }
   if (align === 'left') X.drawImage(sp.cv, x - sp.pad, y - sp.by, sp.w, sp.h);
   else X.drawImage(sp.cv, x - sp.tw / 2 - sp.pad, y - sp.by, sp.w, sp.h);
+}
+
+/* v382：伤害飘字回到整串精灵（真机 build381 实测逐字图元把「飘字」从 0.04 抬到 0.23ms），
+   但改用独立 LRU 缓存：每串只烘 1 张「阴影+本色」合成精灵、只 drawImage 1 次；
+   缓存上限 200 条、满时只淘汰最老 1 条，不整池清空，也不挤占 txtSprite 里的英雄名/据点名。 */
+let __DMG_SPR = {}, __DMG_KEYS = [], __DMG_N = 0, __DMG_CHW = 0;
+function dmgSprite(text, col) {
+  const key = text + '|' + col;
+  let sp = __DMG_SPR[key];
+  if (sp) return sp;
+  try {
+    if (!__MEAS_CTX) __MEAS_CTX = document.createElement('canvas').getContext('2d');
+    const m = __MEAS_CTX, font = 'bold 12px monospace';
+    if (m.__f !== font) { m.font = font; m.__f = font; }
+    const tw = Math.ceil(m.measureText(text).width);
+    const fs = 12, pad = 2, SS = 2, by = pad + Math.ceil(fs * 1.08);
+    const W = tw + pad * 2, H = Math.ceil(fs * 1.5) + pad * 2;
+    const cv = document.createElement('canvas');
+    cv.width = Math.ceil(W * SS); cv.height = Math.ceil(H * SS);
+    const g = cv.getContext('2d'); g.scale(SS, SS);
+    g.font = font; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.fillStyle = 'rgba(12,8,14,.80)'; g.fillText(text, pad + 1, by + 1);
+    g.fillStyle = col || '#ffb3a7'; g.fillText(text, pad, by);
+    sp = { cv: cv, w: W, h: H, tw: tw, pad: pad, by: by };
+    if (__DMG_N >= 200) {
+      const oldK = __DMG_KEYS.shift();
+      if (oldK !== undefined && __DMG_SPR[oldK]) { delete __DMG_SPR[oldK]; __DMG_N--; }
+    }
+    __DMG_SPR[key] = sp; __DMG_KEYS.push(key); __DMG_N++;
+  } catch (e) { sp = null; }
+  return sp;
+}
+function drawDmgText(text, x, y, col) {
+  if (!text) return;
+  const sp = dmgSprite(text, col || '#ffb3a7');
+  if (sp) {
+    X.drawImage(sp.cv, x - sp.tw / 2 - sp.pad, y - sp.by, sp.w, sp.h);
+    return;
+  }
+  X.save(); X.font = 'bold 12px monospace'; X.textAlign = 'center'; X.textBaseline = 'alphabetic';
+  X.fillStyle = 'rgba(12,8,14,.80)'; X.fillText(text, x + 1, y + 1);
+  X.fillStyle = col || '#ffb3a7'; X.fillText(text, x, y);
+  X.restore();
 }
 
 /* v372：五行符光盘原图 192px 缩到世界 60px（放大 1.5 后约 90 屏幕像素），原来每帧 5 次带
@@ -1834,17 +1883,15 @@ const RUNE_FIX = {
     } else if (fx.txt) {
       const ty = fx.y - (1 - a) * 18;
       if (fx.dmg) {
-        /* v358：伤害飘字暗描边 + 填色；v375：改走文字精灵 drawTxt（只 drawImage，不再每帧 fillText + 切 font/textAlign） */
+        /* v382：伤害飘字走独立 LRU 整串合成精灵（1 次 drawImage，上限 200 条）；其余静态/低频文字仍走 v375 文字精灵。 */
         const k = fx.n > 1 ? Math.min(1.3, 1 + 0.1 * Math.min(3, fx.n - 1)) : 1;
         if (k !== 1) {
           X.save();
           X.translate(fx.x, ty); X.scale(k, k);
-          drawTxt(fx.txt, 1, 1, 'bold 12px monospace', 'rgba(12,8,14,.80)', '', 0, 'center');
-          drawTxt(fx.txt, 0, 0, 'bold 12px monospace', fx.col, '', 0, 'center');
+          drawDmgText(fx.txt, 0, 0, fx.col);
           X.restore();
         } else {
-          drawTxt(fx.txt, fx.x + 1, ty + 1, 'bold 12px monospace', 'rgba(12,8,14,.80)', '', 0, 'center');
-          drawTxt(fx.txt, fx.x, ty, 'bold 12px monospace', fx.col, '', 0, 'center');
+          drawDmgText(fx.txt, fx.x, ty, fx.col);
         }
       } else {
         drawTxt(fx.txt, fx.x, ty, 'bold 12px monospace', fx.col, '', 0, 'center');
