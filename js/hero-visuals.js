@@ -1,0 +1,839 @@
+/* ============================================================
+ * 夺桃像素版 · 功能模块：英雄/野怪对战贴图与动作帧
+ * 文件：js/hero-visuals.js
+ * 最后修改：v358（BUILD 358 / 1.9.168，2026-12-23）
+ * 本版本改动：v358 受击反馈——paintHeroArt 的 flash 支持 0..1 强度（受击闪白随 hurtT 衰减），静态小人贴图与动作序列帧都能叠闪白
+ *               （actFlashOf：序列条图烘一张剪影，WeakMap 缓存）；v357 的 startAct(hold)/actDurD 原样保留
+ * 说明：野怪贴图、英雄对战小人、皮肤 3D 蒙皮图、默认/皮肤动作序列帧、贴图烘焙、脚下祥云、paintHero
+ * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
+ *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
+ * ============================================================ */
+/* 野怪贴图：小怪（抱桃小妖）、精英（踏云桃神），均取自原游戏素材 */
+var CREEP_SPR = {
+  small: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UTAGbhv9ao99HmxuXwXcxOkVn7b",
+  elite: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OyD2bfbevoHDguxynYDcot9rn5g"
+};
+var CREEPIMG = {};
+function loadCreepArt() {
+  if (typeof Image === 'undefined') return;
+  for (var k in CREEP_SPR) {
+    if (CREEPIMG[k]) continue;
+    var im = new Image(); im.crossOrigin = 'anonymous'; im.src = CREEP_SPR[k]; CREEPIMG[k] = im;
+  }
+}
+/* 战斗小人贴图：直接从官方客户端模拟器里截取的原版对战形象（3D 小人截图 → 抠底 → 96px 高） */
+var HERO_BODY = {
+  ouyi: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VfjxbMai1onxRixhF84cJXurnNe",
+  honghaier: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SMhrby3szoR0rJxZjObcT4gJnxd",
+  qingshe: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PFOCbx88IoqHlcxSgcpcZ31hnNc",
+  change: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Oaohb0k2yoigSwx4AqbcZtTlnGe",
+  anglidaxian: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Xa2Yb5v7MoTcTixaAoXcVNtonOe",
+  jinjiao: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SNEKbbzFtooBlGxiLiucfaVtnyc",
+  yangjian: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NhoQbdc3eoSnqAxYFTScoi3bnWg",
+  julingshen: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Dy9MbSdwWop8Ttxeq1rcurkynqh",
+  liushadawang: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/X1ALbJmiGo6UtOxOF7ScSqDjn29",
+  baixiangwang: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZvFTbJzKeo1x0RxSrSQc2sfonkd",
+  xiaobailong: "https://aka.doubaocdn.com/s/3acJcDkuGA"
+};
+/* 原版皮肤局内对战形象：从官方客户端皮肤 3D 模型 + 皮肤专属贴图直接软件蒙皮渲染（默认待机姿势，侧前 3/4 视角），
+   键名 skin1..skinN 对应英雄展示页的皮肤按钮；默认皮肤仍用上面 HERO_BODY 的官方对战截图 */
+var HERO_SKIN_BODY = {
+  ouyi: {
+    skin1: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ERsnbT7tJopFgFxnxdfc8Mkpnkh'
+  },
+  honghaier: {
+    skin1: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OOtobdW3dotqSOxE9UgcyIaDnbf',
+    skin2: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OfLJbPYe3oG5IzxNiA2cgkLqncv'
+  },
+  qingshe: {
+    skin1: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OnKWbBvfXodS5txxUSpcSc7enrf',
+    skin2: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Ro7PbiPPwojlI6x8tlKcURfengf',
+    skin3: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TQ94bUPYiokOvwxZl2IcY7qxnjg',
+    skin4: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TZDfbGd00oKxEUxFuYqcfWDEnbd'
+  },
+  change: {
+    skin1: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Q6t1bLxNtod5drxeDKFctCTRngf',
+    skin2: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/W0T4b4LM9oBZFGxelrwcRvcmnOd',
+    skin3: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZKMSb3U2NoTUgcxchttcUUScnxh',
+    skin4: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FPeqbyBkdoEVPdxGZM3cGQUqnOb'
+  },
+  anglidaxian: {
+    skin1: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/S3AfbLYeeosz5CxC9mIcYv1UnXg',
+    skin2: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Ps8WbXpojofLRZxi0VmcfxI9nFb'
+  },
+  jinjiao: {
+    skin1: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Dw1MbyaNSoB1puxUPqac6yBGnPd',
+    skin2: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XzV9bhYFUo9CV3xlHPHcLeTnnrh',
+    skin3: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/B2sxbJrfHoosfKx4ESZc04EDnFh'
+  },
+  yangjian: {
+    skin1: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/X2ttb2GjyopfnhxN3WzcyprUn0e',
+    skin2: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UIejb0d3woqeCcx4VQgco5FRnvX',
+    skin3: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HoyCboG1Yom0ARxIk9EcgBnGnBf',
+    skin4: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IMhSb8NdfoTYcNxv80ycL2lZnTc',
+    skin5: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YASQbnYRJoUM1zx9k6gc6j6Gnmb'
+  },
+  julingshen: {
+    skin1: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CSIfbrAP1oNwolxMaHtcFvYjnsf',
+    skin2: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LLTTbAdtAoX3CFxnN8CcDxY3nSg',
+    skin3: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LbzLbQ7nQo6Pojx6zxdcvP24nZe'
+  },
+  liushadawang: {
+    skin1: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RqpMbgTYFoEqiwxdMlZcKmyKnNf',
+    skin2: 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JIz0bpnvhox9F1xwCM7cKTUynnc'
+  },
+  baixiangwang: {
+    skin1: 'https://aka.doubaocdn.com/s/TU0zBroPdz',
+    skin2: 'https://aka.doubaocdn.com/s/08ju7NDhJy',
+    skin3: 'https://aka.doubaocdn.com/s/hV34qKAmjY'
+  },
+  xiaobailong: {
+    skin1: 'https://aka.doubaocdn.com/s/god9Qt8Lhy',
+    skin2: 'https://aka.doubaocdn.com/s/EOHily0bpc',
+    skin3: 'https://aka.doubaocdn.com/s/NLVTUqxywV',
+    skin4: 'https://aka.doubaocdn.com/s/dyD3KkHLJK'
+  }
+};
+/* 默认英雄动作序列帧（v236）：每个英雄 普攻 atk + 3 个技能 s0/s1/s2；
+   u=托管图 URL（横向 n 帧透明拼图），fw/fh=单元格宽高，d=原版片段时长（局内播放时压缩封顶） */
+var HERO_ACTIONS = {
+  ouyi: {
+    atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PbRVbLqyAowigUxwvt8c4VarnDf", fw: 160, fh: 220, n: 10, d: 1.467 },
+    s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XGhUbcTGNoFw0rxeGq2cpgWZnfc", fw: 164, fh: 220, n: 10, d: 0.767 },
+    s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/N0MxbZombor5wRx35ZccdHnMnQc", fw: 160, fh: 220, n: 10, d: 1.567 },
+    s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GYwFbBA4roQWfcx5PplcxGS7nGg", fw: 164, fh: 220, n: 10, d: 1.467 },
+  },
+  honghaier: {
+    atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FwdAb6zGYosh6ExWODoc54kMnih", fw: 160, fh: 220, n: 10, d: 0.433 },
+    s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XvGYb3hReowAMOxeXUucrUpQnph", fw: 160, fh: 220, n: 10, d: 0.333 },
+    s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BT1EbLT27osKimxxQtlc2h7xnqc", fw: 160, fh: 220, n: 10, d: 0.567 },
+    s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KRjlbRhvLoNOVvxEozhcdv8knDh", fw: 164, fh: 220, n: 10, d: 1.2 },
+  },
+  qingshe: {
+    atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BPDPbLzDsohyVbxzTcrclN6Rnog", fw: 300, fh: 220, n: 10, d: 1.1 },
+    s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NTTLbfieVou3Sqx5R8ecnhTpn7d", fw: 288, fh: 220, n: 10, d: 1.1 },
+    s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OCE3bRtLioJErWxo0Hscb0d3nib", fw: 268, fh: 220, n: 10, d: 0.9 },
+    s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/T2VNbLwmoo7aGkxfFK6cnttDnIh", fw: 416, fh: 220, n: 10, d: 1.4 },
+  },
+  change: {
+    atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VTHKbmmSLoOUIgx9b3Oc9KtTntf", fw: 240, fh: 220, n: 10, d: 1.1 },
+    s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Y8c8b20QZoT4QLxdiXMcJv1ynVg", fw: 208, fh: 220, n: 10, d: 2.0 },
+    s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KeSYbGgTAo3nb8xROI3cC3AFnlg", fw: 240, fh: 220, n: 10, d: 1.433 },
+    s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VJ0mbzaFIoti0IxHsATcQ8cwnKd", fw: 212, fh: 220, n: 10, d: 1.6 },
+  },
+  anglidaxian: {
+    atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Toz9bP9tForPkTxPnn8cwdscn7c", fw: 160, fh: 220, n: 10, d: 1.2 },
+    s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YlYSboG8hoa1ggxzddXc9gkFngf", fw: 184, fh: 220, n: 10, d: 1.2 },
+    s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/I8tRbfkdUoBEoFx77MYccSCMnme", fw: 164, fh: 220, n: 10, d: 1.367 },
+    s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Jiyab1Y8so92kjxzouAcllPwnHg", fw: 164, fh: 220, n: 10, d: 1.433 },
+  },
+  jinjiao: {
+    atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TZlYbVr9FoulUyxgVmFcvUFwnbh", fw: 160, fh: 220, n: 10, d: 1.2 },
+    s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LMt3b9XitorNThxTZiDcTdOCnRf", fw: 160, fh: 220, n: 10, d: 1.333 },
+    s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CkFabTUt6onG4bx6c1Uc7xaQn9c", fw: 160, fh: 220, n: 10, d: 1.333 },
+    s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RRwybCFTCo9EdgxzH2CcyPnxnBf", fw: 160, fh: 220, n: 10, d: 2.167 },
+  },
+  yangjian: {
+    atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RQfgb5BjAoq8KYx2iK0cDKbHnXc", fw: 272, fh: 220, n: 10, d: 1.0 },
+    s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HMoFbo4WFosNxIxfrBdcLhUAnTc", fw: 272, fh: 220, n: 10, d: 1.067 },
+    s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ErdZbJUGRobTSTx4ZKCcO3hxnBY", fw: 212, fh: 220, n: 10, d: 1.167 },
+    s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/EsVqbD8iToWHfDxQi14cF8f4ndI", fw: 212, fh: 220, n: 10, d: 1.4 },
+  },
+  julingshen: {
+    atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CXf5boQGAoYVSlxDVVFcwTHWnMb", fw: 336, fh: 220, n: 10, d: 1.6 },
+    s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DnsqbXNrloIrHdxjK7Xc5xl5n5g", fw: 312, fh: 220, n: 10, d: 0.7 },
+    s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/D8rSbJlfDoPlt1xZfNmcVrdvndf", fw: 300, fh: 220, n: 10, d: 1.233 },
+    s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/R8g6bM2E0olTHzxNFwgc5IoHnpg", fw: 228, fh: 220, n: 10, d: 2.367 },
+  },
+  liushadawang: {
+    atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IqzmbNnfwosTvAxoFS9cb67bneh", fw: 256, fh: 220, n: 10, d: 1.333 },
+    s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/I0dOb9MtMowSRvx8N1xcCvSDnYb", fw: 160, fh: 220, n: 10, d: 0.867 },
+    s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UOnHb6GUmoZSE0xtSTDcHXWKn5b", fw: 236, fh: 220, n: 10, d: 1.533 },
+    s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/A4RebAbSmoHlM5xxze3cESSZnqh", fw: 172, fh: 220, n: 10, d: 1.333 },
+  },
+  baixiangwang: {
+    atk: { u: "https://aka.doubaocdn.com/s/Uqzuj5Fs3l", fw: 208, fh: 220, n: 10, d: 1.333 },
+    s0: { u: "https://aka.doubaocdn.com/s/8m8ZBae503", fw: 284, fh: 220, n: 10, d: 1.333 },
+    s1: { u: "https://aka.doubaocdn.com/s/RO4SGgYT0r", fw: 160, fh: 220, n: 10, d: 1.5 },
+    s2: { u: "https://aka.doubaocdn.com/s/UGQrHvrT01", fw: 160, fh: 220, n: 10, d: 1.5 },
+  },
+  /* 小白龙默认皮肤：原版无 Attack01，按原版技能图标映射 atk(龙斩)=Skill01、s0(龙突)=Skill02、s1(龙舞)=Skill03、s2(龙威)=Skill04 */
+  xiaobailong: {
+    atk: { u: "https://aka.doubaocdn.com/s/7Qljze7u45", fw: 280, fh: 220, n: 10, d: 1.667 },
+    s0: { u: "https://aka.doubaocdn.com/s/quEosl3ebj", fw: 224, fh: 220, n: 10, d: 1.267 },
+    s1: { u: "https://aka.doubaocdn.com/s/S9CvDceo94", fw: 316, fh: 220, n: 10, d: 1.533 },
+    s2: { u: "https://aka.doubaocdn.com/s/UawQZKoyfr", fw: 228, fh: 220, n: 10, d: 1.4 },
+  },
+};
+/* 原版皮肤动作序列帧（v237）：结构 HERO_SKIN_ACTIONS[英雄id][skinN][动作]，字段同 HERO_ACTIONS */
+var HERO_SKIN_ACTIONS = {
+  ouyi: {
+    skin1: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LNu9bCIp8ooDaAxSkxNcirX9nvh", fw: 160, fh: 220, n: 10, d: 1.467 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZZf2b4pAkoDSGPxqrfVc2EE5nwh", fw: 164, fh: 220, n: 10, d: 0.767 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Y4K4bVtIWoVdjfxKsp4csSOnnMg", fw: 160, fh: 220, n: 10, d: 1.567 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Gl0WbG8CWov3VOxJrqgcNtRrn4d", fw: 164, fh: 220, n: 10, d: 1.467 },
+    },
+  },
+  honghaier: {
+    skin1: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UtgQbp9PiodWO2xTQe9cP5DGnpe", fw: 160, fh: 220, n: 10, d: 0.433 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FAzVbCkcnozQRIxEwkgc2MPknNg", fw: 160, fh: 220, n: 10, d: 0.333 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YK87bTnSMoLsY8xzWMmcAboZnyh", fw: 160, fh: 220, n: 10, d: 0.567 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WvdobBfEronhcexDazBcmkPnn5b", fw: 164, fh: 220, n: 10, d: 1.2 },
+    },
+    skin2: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JUfFb7BqbotFz2xRlIYczolInag", fw: 160, fh: 220, n: 10, d: 0.433 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Dm9WbnqF5owMZ6xNdNIcaGcunSd", fw: 160, fh: 220, n: 10, d: 0.333 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SPpTbNwzPoZpfSx0AFIcl6W9ndT", fw: 160, fh: 220, n: 10, d: 0.567 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/D7MlbrxP7oE0OyxttzNcPZc0nIg", fw: 160, fh: 220, n: 10, d: 1.2 },
+    },
+  },
+  qingshe: {
+    skin1: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BIafbHl1RooYh6xHKMkcqeTnnEb", fw: 280, fh: 220, n: 10, d: 1.1 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IDk2bq1Kcoa4gQxxHX1cNhtincg", fw: 272, fh: 220, n: 10, d: 1.1 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CLXLb02J7oVyBlxX5AdcvlGQnzb", fw: 252, fh: 220, n: 10, d: 0.9 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VM4fboYweopXexxi4l3clyyHnOb", fw: 388, fh: 220, n: 10, d: 1.4 },
+    },
+    skin2: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RnzvbK7rTotdS8xKdz1cV3rinoe", fw: 300, fh: 220, n: 10, d: 1.1 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BfCRb1InlopYiIxUxtlcGtnwnDh", fw: 288, fh: 220, n: 10, d: 1.1 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Qrs6buYhGoCyAbxJAFsczKrDnJ6", fw: 268, fh: 220, n: 10, d: 0.9 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/EIfSbjeUmojeYlxbwYzcGwaHnzd", fw: 416, fh: 220, n: 10, d: 1.4 },
+    },
+    skin3: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XUiubEQe6oQ5XUxGkPlcXdSYnog", fw: 268, fh: 220, n: 10, d: 1.1 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SJ0wbXjYPo37f0xe69kcTfp5nue", fw: 256, fh: 220, n: 10, d: 1.1 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XIyabnS0WozwZcxz5qwc1NMRnrc", fw: 236, fh: 220, n: 10, d: 0.9 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RmV8bcnmUopFnUxVCUWczIlznFh", fw: 360, fh: 220, n: 10, d: 1.4 },
+    },
+    skin4: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IZq8btPyMoFJMsxNI76cQielnMe", fw: 280, fh: 220, n: 10, d: 1.1 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DeC0bYRr5ozx6fxtLWJc5Z3rnhx", fw: 260, fh: 220, n: 10, d: 1.1 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TctzbvlxnosQjZxJStccqwfSnCf", fw: 236, fh: 220, n: 10, d: 0.9 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FpXbbobq9osu48xJzoQchhS6ntg", fw: 380, fh: 220, n: 10, d: 1.4 },
+    },
+  },
+  change: {
+    skin1: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Faytb2pLOo3UTaxp9s7cXXNAnbc", fw: 240, fh: 220, n: 10, d: 1.1 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DJeXbgF5bohStzxOJt4cvVGbnje", fw: 216, fh: 220, n: 10, d: 2.0 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ImdobNMKjoatvnxc5CocJxTUnHf", fw: 236, fh: 220, n: 10, d: 1.433 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Aj4LbsJHmomQZNxlhSkc1QVLndf", fw: 216, fh: 220, n: 10, d: 1.6 },
+    },
+    skin2: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TTwUbQIX4o6Iypx2WyXckbXmnPc", fw: 264, fh: 220, n: 10, d: 1.1 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AwLXbjGGkoEEptx4aNZckCIWnEb", fw: 184, fh: 220, n: 10, d: 2.0 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Bn17brlTwopkWqxTqVQcykCCngr", fw: 224, fh: 220, n: 10, d: 1.433 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Lku2biPrnoZM3pxmvMscOOF9n9c", fw: 232, fh: 220, n: 10, d: 1.6 },
+    },
+    skin3: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PXBqbySdLoXLHXxeXyFcJNNKn2g", fw: 232, fh: 220, n: 10, d: 1.1 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UhcxbelctoudZUx4xrfcjs2anTc", fw: 240, fh: 220, n: 10, d: 2.0 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UJytbQWMxo6t2OxEtKwckHPgn0f", fw: 224, fh: 220, n: 10, d: 1.433 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WXXxbeSVQog61txV0JaczGJandP", fw: 220, fh: 220, n: 10, d: 1.6 },
+    },
+    skin4: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IJlVbHyltopmzdxoDTlc15gSnYd", fw: 256, fh: 220, n: 10, d: 1.1 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NnRcbcogPoRsKExaoVAcCERnnT1", fw: 208, fh: 220, n: 10, d: 2.0 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RkQlbmRhcobYUox9hOYcONJjnDf", fw: 220, fh: 220, n: 10, d: 1.433 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UYeab8jAboPauWxLpdKcyZHLnrc", fw: 228, fh: 220, n: 10, d: 1.6 },
+    },
+  },
+  anglidaxian: {
+    skin1: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SduAbSu9Noh9DQxEGcfckgV6nQg", fw: 160, fh: 220, n: 10, d: 1.2 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OszkbVo3VoCOG0x3ExucLzcPnVc", fw: 184, fh: 220, n: 10, d: 1.2 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/W2yhbXfk0okAsPxPWcKcmNF8n4g", fw: 164, fh: 220, n: 10, d: 1.367 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZaBIbArkpoIH6YxfeyicZ96ynhd", fw: 164, fh: 220, n: 10, d: 1.433 },
+    },
+    skin2: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LGrtbTaJeohaxkx0ViHccjlRnwg", fw: 164, fh: 220, n: 10, d: 1.2 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/D3FKbGbwMoD89txAZGVcxWNEnsd", fw: 184, fh: 220, n: 10, d: 1.2 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LaxRbhTQuoLxrCxkVxVcWjcvnBh", fw: 164, fh: 220, n: 10, d: 1.367 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PEORbxUC5oBAD7xhJtqcxvO9nmd", fw: 168, fh: 220, n: 10, d: 1.433 },
+    },
+  },
+  jinjiao: {
+    skin1: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/I8YVbYoOAoLleHxFPclc9wdmnag", fw: 160, fh: 220, n: 10, d: 1.2 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JBQ1bvVadoyZotxtldfc3XI1n8U", fw: 160, fh: 220, n: 10, d: 1.333 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OafHbTOGZoOygixx3n7cYy7WnEh", fw: 160, fh: 220, n: 10, d: 1.333 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CfykbgEV8ojMYaxHE99cmn9ynqb", fw: 160, fh: 220, n: 10, d: 2.167 },
+    },
+    skin2: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IH5TbAQYComIWcxnwt0coZCInod", fw: 160, fh: 220, n: 10, d: 1.2 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PFeWb2XXromgWXx3i8zcHxYhnOh", fw: 160, fh: 220, n: 10, d: 1.333 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LGpXbeXLmo8PjsxdNRscZmc6nAY", fw: 160, fh: 220, n: 10, d: 1.333 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Q45tbJbJvoLYj9x06OqcxioSnqe", fw: 160, fh: 220, n: 10, d: 2.167 },
+    },
+    skin3: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SxL4bkVyZoh5LrxqPtYchl97nwf", fw: 164, fh: 220, n: 10, d: 1.2 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WZP9bYrRNoeWfFxktV5cpF7pnaf", fw: 160, fh: 220, n: 10, d: 1.333 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/D5G0badtQoLnp8xLVbyc2n6GnQf", fw: 160, fh: 220, n: 10, d: 1.333 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WjwIbo4YLo0q26xU2rocBrLbnXe", fw: 168, fh: 220, n: 10, d: 2.167 },
+    },
+  },
+  yangjian: {
+    skin1: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZsjjbJsDqoY5IKxf8DmcQSb3nOe", fw: 272, fh: 220, n: 10, d: 1.0 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/I6K3bZJyFouNtsxN4rMcxeKYn0c", fw: 272, fh: 220, n: 10, d: 1.067 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PWF1bEaMhomYchx7zvYcAe45nFh", fw: 212, fh: 220, n: 10, d: 1.167 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DwECbpMz4o1SFBxjVM8cClLknTb", fw: 212, fh: 220, n: 10, d: 1.4 },
+    },
+    skin2: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RRvUb7UFLomtIcxHbbScDDRinod", fw: 264, fh: 220, n: 10, d: 1.0 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XAmBblarIooVC9xnoPWcxLyBnGf", fw: 272, fh: 220, n: 10, d: 1.067 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JWGXbkrVSoZzhZxuVdEcL7lBnDz", fw: 212, fh: 220, n: 10, d: 1.167 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Wqx3bEsKio4O80xGJgPcb9lJnLd", fw: 208, fh: 220, n: 10, d: 1.4 },
+    },
+    skin3: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KAkwbIDPLoZVt5xAuxDcUG7Inpg", fw: 264, fh: 220, n: 10, d: 1.0 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HJJEb8gIDoN3wfxrQJ7cqqQHnud", fw: 248, fh: 220, n: 10, d: 1.067 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BH8Rb4RAWoqvpexU56Kcj2eVnEb", fw: 204, fh: 220, n: 10, d: 1.167 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Grzpbsu7koCFWFxw6C3ce6ZNn5c", fw: 168, fh: 220, n: 10, d: 1.4 },
+    },
+    skin4: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/J59CbpcpPotahZx4bd2cO3H6nzf", fw: 188, fh: 220, n: 10, d: 1.0 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CaanbKRiCoxXoFxt8QCcCd9Qnne", fw: 176, fh: 220, n: 10, d: 1.067 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RjrsbEaTKoO7z4x3llvcpsLMnFf", fw: 160, fh: 220, n: 10, d: 1.167 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Py5RbTRa8oNrVExyGwlcprhonQh", fw: 160, fh: 220, n: 10, d: 1.4 },
+    },
+    skin5: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IT4Cbs5t3oU7O9xh9rqcVXqynAg", fw: 264, fh: 220, n: 10, d: 1.0 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SCNMbvldsoRCW7xAPwSc1p8Enlg", fw: 268, fh: 220, n: 10, d: 1.067 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OfsjbQWPjo9Mfcx9ErOcGkfVn2g", fw: 204, fh: 220, n: 10, d: 1.167 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UzqcbgNtaoT5p8xnRQocRvEMn2e", fw: 212, fh: 220, n: 10, d: 1.4 },
+    },
+  },
+  julingshen: {
+    skin1: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FSl8bFYrXoXKrSx09YXcdjXMn5g", fw: 396, fh: 220, n: 10, d: 1.6 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GMNBbMDTmo3eHtxPzXrc8ORHn9c", fw: 352, fh: 220, n: 10, d: 0.7 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VFlnbBSktoM8FrxuMBecjhzOnEc", fw: 352, fh: 220, n: 10, d: 1.233 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/N5NFb4cRrobxtcxHLEAcWA0SnYf", fw: 264, fh: 220, n: 10, d: 2.367 },
+    },
+    skin2: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GLk2bTFEpoNYA6xzGepc0sxGnvf", fw: 336, fh: 220, n: 10, d: 1.6 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TQHnb41p3oovkox46zUcDAGwnPg", fw: 312, fh: 220, n: 10, d: 0.7 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HtrpbDGoCoiUV7xDDukchmsInQc", fw: 300, fh: 220, n: 10, d: 1.233 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Kp6AbE358ozzvvxmdpscbTlvn7g", fw: 228, fh: 220, n: 10, d: 2.367 },
+    },
+    skin3: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HGWcbnzbOosOhZxvxP7cV030nch", fw: 284, fh: 220, n: 10, d: 1.6 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/EShQbnFtEoSH0QxaqICcLH26n4g", fw: 304, fh: 220, n: 10, d: 0.7 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SEv4b3nHYoYdQwxKBbLct6F4nKf", fw: 232, fh: 220, n: 10, d: 1.233 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/U42SbyQGQoZ4MhxRtqKcJAAMn4c", fw: 188, fh: 220, n: 10, d: 2.367 },
+    },
+  },
+  liushadawang: {
+    skin1: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DriCbHe0AodE07xizwqciVUXnOc", fw: 256, fh: 220, n: 10, d: 1.333 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/MQE9bnoYSobHn2xAjNxclnmBnvb", fw: 160, fh: 220, n: 10, d: 0.867 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Ukm9bwXbAoTUI8xvgkQcb5RZnJg", fw: 236, fh: 220, n: 10, d: 1.533 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TV1YbyoWwoQ6m9xKHUWcDDEhnmc", fw: 172, fh: 220, n: 10, d: 1.333 },
+    },
+    skin2: {
+      atk: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KDUAbyFBeohkOFxAbRlc3tRanEd", fw: 260, fh: 220, n: 10, d: 1.333 },
+      s0: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/W5cabAVP9o5ffrxXJD9c4vbYnyg", fw: 160, fh: 220, n: 10, d: 0.867 },
+      s1: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BVAqbQAPmohFXGxCGkwcCBNAnsf", fw: 216, fh: 220, n: 10, d: 1.533 },
+      s2: { u: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Ig6HbsqyOoWGy3xGJmgcbsYFnGc", fw: 168, fh: 220, n: 10, d: 1.333 },
+    },
+  },
+  baixiangwang: {
+    skin1: {
+      atk: { u: "https://aka.doubaocdn.com/s/IINtifI5hH", fw: 208, fh: 220, n: 10, d: 1.333 },
+      s0: { u: "https://aka.doubaocdn.com/s/j0IVevaXq2", fw: 284, fh: 220, n: 10, d: 1.333 },
+      s1: { u: "https://aka.doubaocdn.com/s/1AG8V0Y5hj", fw: 160, fh: 220, n: 10, d: 1.5 },
+      s2: { u: "https://aka.doubaocdn.com/s/VshRDTU0QV", fw: 160, fh: 220, n: 10, d: 1.5 },
+    },
+    skin2: {
+      atk: { u: "https://aka.doubaocdn.com/s/PNZcD47FJN", fw: 216, fh: 220, n: 10, d: 1.333 },
+      s0: { u: "https://aka.doubaocdn.com/s/wGd4DMWHiW", fw: 284, fh: 220, n: 10, d: 1.333 },
+      s1: { u: "https://aka.doubaocdn.com/s/C2NawwIY3Q", fw: 160, fh: 220, n: 10, d: 1.5 },
+      s2: { u: "https://aka.doubaocdn.com/s/KjxpnifjgY", fw: 160, fh: 220, n: 10, d: 1.5 },
+    },
+    skin3: {
+      atk: { u: "https://aka.doubaocdn.com/s/JdFgSAhXZP", fw: 204, fh: 220, n: 10, d: 1.333 },
+      s0: { u: "https://aka.doubaocdn.com/s/DvaUEpsNyw", fw: 320, fh: 220, n: 10, d: 1.333 },
+      s1: { u: "https://aka.doubaocdn.com/s/UwBZSOKUpS", fw: 164, fh: 220, n: 10, d: 1.5 },
+      s2: { u: "https://aka.doubaocdn.com/s/yILYoC4crt", fw: 160, fh: 220, n: 10, d: 1.5 },
+    },
+  },
+  xiaobailong: {
+    skin1: {
+      atk: { u: "https://aka.doubaocdn.com/s/nxmSJKPXDk", fw: 276, fh: 220, n: 10, d: 1.667 },
+      s0: { u: "https://aka.doubaocdn.com/s/Wwxq8s6arv", fw: 212, fh: 220, n: 10, d: 1.267 },
+      s1: { u: "https://aka.doubaocdn.com/s/zzK0BTwq0Q", fw: 324, fh: 220, n: 10, d: 1.533 },
+      s2: { u: "https://aka.doubaocdn.com/s/8Q5V3NUExo", fw: 232, fh: 220, n: 10, d: 1.4 },
+    },
+    skin2: {
+      atk: { u: "https://aka.doubaocdn.com/s/4TbosOXuz6", fw: 280, fh: 220, n: 10, d: 1.667 },
+      s0: { u: "https://aka.doubaocdn.com/s/ml782SAH8j", fw: 224, fh: 220, n: 10, d: 1.267 },
+      s1: { u: "https://aka.doubaocdn.com/s/CJjVzRV9fV", fw: 316, fh: 220, n: 10, d: 1.533 },
+      s2: { u: "https://aka.doubaocdn.com/s/Ofu8gNGgGH", fw: 228, fh: 220, n: 10, d: 1.4 },
+    },
+    skin3: {
+      atk: { u: "https://aka.doubaocdn.com/s/HGDCdvZPLk", fw: 196, fh: 220, n: 10, d: 1.667 },
+      s0: { u: "https://aka.doubaocdn.com/s/EgFVVMHRJc", fw: 224, fh: 220, n: 10, d: 1.133 },
+      s1: { u: "https://aka.doubaocdn.com/s/Uwb5T8fU3z", fw: 192, fh: 220, n: 10, d: 1.533 },
+      s2: { u: "https://aka.doubaocdn.com/s/5UEKDUHI60", fw: 184, fh: 220, n: 10, d: 1.4 },
+    },
+    skin4: {
+      atk: { u: "https://aka.doubaocdn.com/s/fQMVAKbVXv", fw: 280, fh: 220, n: 10, d: 1.667 },
+      s0: { u: "https://aka.doubaocdn.com/s/aXIkvKRm7D", fw: 260, fh: 220, n: 10, d: 1.267 },
+      s1: { u: "https://aka.doubaocdn.com/s/U80mQWLtPS", fw: 316, fh: 220, n: 10, d: 1.533 },
+      s2: { u: "https://aka.doubaocdn.com/s/hfUyl9VY3F", fw: 240, fh: 220, n: 10, d: 1.4 },
+    },
+  },
+};
+var CLOUD_URL = "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Pnf9buWg0oimC4x5jkrcUuY6nad";
+var CLOUDIMG = null;
+function loadCloudArt() {
+  if (typeof Image === 'undefined' || CLOUDIMG) return;
+  CLOUDIMG = new Image(); CLOUDIMG.crossOrigin = 'anonymous'; CLOUDIMG.src = CLOUD_URL;
+}
+/* 仙鹤形态：原版 npc/xianhe_01 飞行动画 Fly02 序列帧（12 帧，v336 原版复刻） */
+var CRANE_SPR_URL = "https://aka.doubaocdn.com/s/rFuGUyUcVQ";
+var CRANEIMG = null;
+var CRANE_SHEET = { fw: 212, fh: 152, n: 12, d: 1.067 };
+function loadCraneArt() {
+  if (typeof Image === 'undefined' || CRANEIMG) return;
+  CRANEIMG = new Image(); CRANEIMG.crossOrigin = 'anonymous'; CRANEIMG.src = CRANE_SPR_URL;
+}
+/* 战斗小人 / 皮肤贴图：改为按需加载（首页预览只拉当前出战英雄，进入战斗再拉本局用到的英雄） */
+var BODYIMG = {}, BODYBAKE = {};
+function heroBodyKey(k, skin) {
+  if (skin && skin !== 'default' && typeof HERO_SKIN_BODY !== 'undefined' && HERO_SKIN_BODY[k] && HERO_SKIN_BODY[k][skin]) return k + '|' + skin;
+  return k;
+}
+function heroBodySrc(key) {
+  var p = String(key || '').split('|');
+  if (p.length > 1) {
+    var m = HERO_SKIN_BODY[p[0]];
+    if (m && m[p[1]]) return m[p[1]];
+  }
+  return HERO_BODY[key] || '';
+}
+function ensureBodyImg(k, skin) {
+  if (typeof Image === 'undefined') return null;
+  var key = heroBodyKey(k, skin);
+  if (BODYIMG[key]) return BODYIMG[key];
+  var src = heroBodySrc(key);
+  if (!src) return null;
+  var im = new Image(); im.crossOrigin = 'anonymous';
+  im.onload = function () { BODYBAKE[key] = null; try { bakeBody(key, 'default'); } catch (e) {} };
+  im.src = src; BODYIMG[key] = im;
+  return im;
+}
+/* 战斗素材总预加载：进入战斗前按本局英雄加载，或在首页空闲时后台预热 */
+function preloadBattleArt(pairs) {
+  if (typeof Image === 'undefined') return;
+  try { loadCreepArt(); loadCloudArt(); loadCraneArt(); } catch (e) {}
+  if (pairs && pairs.length) {
+    for (var i = 0; i < pairs.length; i++) {
+      var p = pairs[i]; if (!p) continue;
+      var id = p[0] || p.id; var skin = p[1] || p.skin || 'default';
+      if (!id) continue;
+      ensureBodyImg(id, 'default');
+      ensureBodyImg(id, skin);
+    }
+  } else {
+    for (var k in HERO_BODY) ensureBodyImg(k, 'default');
+  }
+  try { if (typeof spritesLoadBattleArt === 'function') spritesLoadBattleArt(); } catch (e) {}
+  try { if (typeof liushaLoadBattleArt === 'function') liushaLoadBattleArt(); } catch (e) {}
+  try { if (typeof hhPreloadArt === 'function') hhPreloadArt(); } catch (e) {}
+}
+/* 通用烘焙：把"描边 + 本体 + 闪白版"烘成小图，战斗里每个单位只需 1~2 次 drawImage */
+function bakeSprite(im, ink, pad) {
+  pad = pad || 2;
+  var W = im.naturalWidth, H = im.naturalHeight;
+  var sil = document.createElement('canvas');
+  sil.width = W; sil.height = H;
+  var sx = sil.getContext('2d');
+  sx.drawImage(im, 0, 0);
+  sx.globalCompositeOperation = 'source-in';
+  sx.fillStyle = ink; sx.fillRect(0, 0, W, H);
+  var cv = document.createElement('canvas');
+  cv.width = W + pad * 2; cv.height = H + pad * 2;
+  var x = cv.getContext('2d');
+  x.imageSmoothingEnabled = false;
+  for (var dx = -pad; dx <= pad; dx += pad) for (var dy = -pad; dy <= pad; dy += pad) x.drawImage(sil, pad + dx, pad + dy);
+  x.drawImage(sil, pad, pad);
+  x.drawImage(im, pad, pad);
+  var fl = document.createElement('canvas');
+  fl.width = W; fl.height = H;
+  var fx2 = fl.getContext('2d');
+  fx2.drawImage(sil, 0, 0);
+  fx2.globalCompositeOperation = 'source-in';
+  fx2.fillStyle = '#fff6e2'; fx2.fillRect(0, 0, W, H);
+  return { cv: cv, flash: fl, w: W + pad * 2, h: H + pad * 2, ow: W, oh: H, pad: pad };
+}
+/* 画布是否全空（图片还没解码完就 bake 会得到空图，不能缓存） */
+function cvBlank(cv){
+  try {
+    var d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+    for (var i = 3; i < d.length; i += 4 * 5) { if (d[i] > 10) return false; }
+    return true;
+  } catch (e) { return false; }
+}
+/* 把"描边 + 立绘"烘到一张小图里：战斗里每个英雄只需一次 drawImage（原来要十来次） */
+function bakeBody(k, skin){
+  var key = heroBodyKey(k, skin);
+  var im = ensureBodyImg(k, skin);
+  if (!im || !im.naturalWidth) return null;
+  if (BODYBAKE[key]) return BODYBAKE[key];
+  var b = bakeSprite(im, '#241318', 3);
+  if (cvBlank(b.cv)) return null;          // 图还没解码好，下一帧再烘
+  BODYBAKE[key] = b;
+  try { if (typeof MSLOG !== 'undefined' && MSLOG.pfBake) MSLOG.pfBake(); } catch (e0) {}
+  return BODYBAKE[key];
+}
+/* 贴图加载完成后的预烘由 ensureBodyImg 的 onload 处理（仅针对实际用到的英雄/皮肤） */
+/* 英雄脚下的祥云：单路径并集填充，先灰蓝轮廓再填白色，无内部接缝
+   —— 祥云是纯静态图形，预烘焙成 3 倍超采样精灵，每帧只 drawImage 一次
+   （原来每朵云每帧要建 14 个圆 + 2 次并集填充，一屏 4~8 个单位就是上百次 arc） */
+var CLOUD_SPR = null, CLOUD_SPR_R = 12, CLOUD_SPR_W = 2.6, CLOUD_SPR_H = 1.7;
+function drawCloudShape(c, cx, cy, r) {
+  const lobes = [
+    [-0.78, 0.10, 0.34], [-0.38, 0.18, 0.40], [0.06, 0.20, 0.42], [0.50, 0.14, 0.36],
+    [-0.44, -0.06, 0.34], [0.00, -0.14, 0.38], [0.42, -0.04, 0.32]
+  ];
+  function lobesPath(k) {
+    c.beginPath();
+    for (var i = 0; i < lobes.length; i++) {
+      var dx = lobes[i][0], dy = lobes[i][1], rr = lobes[i][2];
+      var x = cx + dx * r, y = cy + dy * r, rad = rr * r * k;
+      c.moveTo(x + rad, y);
+      c.arc(x, y, rad, 0, 6.283);
+    }
+    c.fill();
+  }
+  c.save();
+  c.globalAlpha = 0.10; c.fillStyle = '#3a4658';
+  c.beginPath(); c.ellipse(cx, cy + r * 0.70, r * 0.84, r * 0.13, 0, 0, 6.283); c.fill();
+  c.globalAlpha = 1;
+  c.fillStyle = '#b8c7dc'; lobesPath(1.14);
+  c.fillStyle = '#fdfeff'; lobesPath(1.0);
+  c.globalAlpha = 0.5; c.fillStyle = '#e7eff9';
+  c.beginPath(); c.ellipse(cx, cy + r * 0.34, r * 0.70, r * 0.18, 0, 0, 6.283); c.fill();
+  c.restore();
+}
+function cloudHeroSprite() {
+  if (CLOUD_SPR) return CLOUD_SPR;
+  const r = CLOUD_SPR_R, SS = 3;
+  const W = CLOUD_SPR_W * r, H = CLOUD_SPR_H * r;
+  const cv = document.createElement('canvas');
+  cv.width = Math.ceil(W * SS); cv.height = Math.ceil(H * SS);
+  const g = cv.getContext('2d');
+  g.scale(SS, SS);
+  g.translate(W / 2 + 0.13 * r, H / 2 - 0.13 * r);
+  drawCloudShape(g, 0, 0, r);
+  CLOUD_SPR = cv;
+  return cv;
+}
+function paintCloud(c, cx, cy, r) {
+  r = r || 10;
+  const spr = cloudHeroSprite();
+  const W = CLOUD_SPR_W * r, H = CLOUD_SPR_H * r;
+  c.drawImage(spr, cx - W / 2 - 0.13 * r, cy - H / 2 + 0.13 * r, W, H);
+}
+function AHW(body) { return 24 * body.w / body.h; }
+/* 脚没露出来（坐在坐骑里）的英雄不画祥云：红孩儿坐火轮小车 */
+var FEET_HIDDEN = { honghaier: 1 };
+/* v375：英雄脚下椭圆影子预烘焙成小精灵（0.30 黑椭圆，3x），每帧 1 次 drawImage 取代 改 alpha + fillStyle + beginPath + ellipse + fill */
+var HSHADOW_SPR = null;
+function heroShadowSprite() {
+  if (HSHADOW_SPR) return HSHADOW_SPR;
+  var W = 11.6, H = 4.4, SS = 4;
+  var cv = document.createElement('canvas');
+  cv.width = Math.ceil(W * SS); cv.height = Math.ceil(H * SS);
+  var g = cv.getContext('2d'); g.scale(SS, SS);
+  g.fillStyle = 'rgba(0,0,0,0.30)';
+  g.beginPath(); g.ellipse(W / 2, H / 2, 5.4, 1.8, 0, 0, 6.283); g.fill();
+  HSHADOW_SPR = cv; return cv;
+}
+
+/* v377：英雄脚下「影子 + 祥云」合成为一张底盘精灵（两者相对身体坐标固定，只依赖祥云半径与开关）。
+   原来每英雄每帧 2 次 drawImage，现 1 次；按 (祥云半径, 是否有影子) 缓存，条目极少。 */
+var HERO_BASE_CV = {};
+function heroBaseSprite(cloudR, shadow) {
+  const key = (cloudR ? cloudR.toFixed(2) : '0') + '|' + (shadow ? 1 : 0);
+  let sp = HERO_BASE_CV[key];
+  if (sp) return sp;
+  const SS = 3, W = 40, H = 26, ox = 21, oy = 5;
+  const cv = document.createElement('canvas');
+  cv.width = W * SS; cv.height = H * SS;
+  const g = cv.getContext('2d'); g.scale(SS, SS);
+  if (shadow) g.drawImage(heroShadowSprite(), -5.8 + ox, 6 - 2.2 + oy, 11.6, 4.4);
+  if (cloudR) {
+    const cw = CLOUD_SPR_W * cloudR, ch = CLOUD_SPR_H * cloudR;
+    g.drawImage(cloudHeroSprite(), -cw / 2 - 0.13 * cloudR + ox, 6.5 - ch / 2 + 0.13 * cloudR + oy, cw, ch);
+  }
+  sp = { cv: cv, ox: ox, oy: oy, W: W, H: H };
+  HERO_BASE_CV[key] = sp;
+  return sp;
+}
+function paintHeroArt(c, hero, cx, cy, sc, face, t, flash, noCloud, noShadow){
+  const body = bakeBody(hero.id, hero.skin || 'default');
+  /* 默认皮肤的动作动画帧（普攻 / 技能）：有可用序列帧时优先按动作帧画，否则照旧画静态小人 */
+  const actKey = (hero.act && hero.act.key) || null;
+  const actSkin = hero.skin || 'default';
+  const actA = actKey ? actDefOf(hero.id, actSkin, actKey) : null;
+  const actIm = actA ? actImg(hero.id, actSkin, actKey) : null;
+  if (!body && !actIm) { try { if (typeof MSLOG !== 'undefined' && MSLOG.pfNotReady) MSLOG.pfNotReady(); } catch (e0) {} return false; }   // 贴图没就绪就不画，不再退回旧版程序化像素小人
+  /* v358：flash 可以是 0..1 的强度（受击闪白随 hurtT 衰减：render.js 传 hurtT/0.12），也可以是 true/false（残血闪烁）。
+     与 sprites.js 里 creep 的闪白分支同一套：烘好的 #fff6e2 剪影按 0.62×强度 叠一次 */
+  const fa = typeof flash === 'number' ? Math.max(0, Math.min(1, flash || 0)) : (flash ? 1 : 0);
+  const bob = Math.sin((t||0)*6)*0.9;
+  c.save(); c.translate(cx, cy + (actIm ? bob * 0.2 : bob * 0.5)); c.scale(sc*(face<0?-1:1), sc);
+  // 影子（v362：低画质档省掉所有英雄脚下椭圆影子）
+  var _qsh = (typeof QUALITY === 'undefined' || !QUALITY.param) ? 1 : QUALITY.param.shadows;
+  var _sh = !noShadow && !!_qsh;
+  // 没有坐骑的英雄脚下踩一朵祥云（红孩儿有自己的小车，不踩云）；noCloud=true 时由调用方另外画不随身体旋转的云
+  var _cr = (body && !noCloud && !FEET_HIDDEN[hero.id]) ? Math.max(9, Math.min(13.5, AHW(body) * 0.85)) : 0;
+  if (_sh || _cr) { const _bs = heroBaseSprite(_cr, _sh); c.drawImage(_bs.cv, -_bs.ox, -_bs.oy, _bs.W, _bs.H); }
+  var _qp = (typeof QUALITY === 'undefined' || !QUALITY.param) ? null : QUALITY.param;
+  var _wantSm = !(_qp && _qp.smooth === 0);
+  if (c.imageSmoothingEnabled !== _wantSm) c.imageSmoothingEnabled = _wantSm;   // v374：同值不重复设状态
+  if (actIm) {
+    /* 序列帧单元格高 220px：站立角色约占 0.74 格高，换算成和静态小人同高的 26.5 世界单位；脚底基线对齐在 2.5 */
+    const AHa = 26.5 / 0.74, AWa = AHa * actA.fw / actA.fh;
+    const xa = -AWa / 2, ya = 2.5 + 6 * AHa / actA.fh - AHa;
+    const fi = Math.max(0, Math.min(actA.n - 1, Math.floor((hero.act.p || 0) * actA.n)));
+    c.drawImage(actIm, fi * actA.fw, 0, actA.fw, actA.fh, xa, ya, AWa, AHa);
+    if (fa > 0) {
+      /* 动作帧的闪白：整张序列条图烘一次剪影，按当前帧裁出来叠上（只多一次 drawImage）
+         v359：剪影自带 0.62 像素透明度，这里不再改 globalAlpha（少一次状态切换） */
+      const fl = actFlashOf(actIm);
+      if (fl) c.drawImage(fl, fi * actA.fw, 0, actA.fw, actA.fh, xa, ya, AWa, AHa);
+    }
+  } else if (body) {
+    // 战斗小人贴图（描边已烘进贴图），脚底踩在云上；v363 高度 24→26.5（碰撞仍按 HERO_ART_H=24 不变）
+    const AH = 26.5, AW = AH * body.w / body.h;
+    const x0 = -AW / 2, y0 = 2.5 - AH;
+    c.drawImage(body.cv, x0, y0, AW, AH);
+    if (fa > 0) {
+      const fx0 = x0 + AW * body.pad / body.w, fy0 = y0 + AH * body.pad / body.h;
+      c.globalAlpha = 0.62 * fa;
+      c.drawImage(body.flash, fx0, fy0, AW * body.ow / body.w, AH * body.oh / body.h);
+      c.globalAlpha = 1;
+    }
+  }
+  c.restore();
+  return true;
+}
+function paintHero(c, hero, cx, cy, sc, face, t, flash, noCloud, noShadow){
+  paintHeroArt(c, hero, cx, cy, sc, face, t, flash, noCloud, noShadow);
+}
+/* 动作序列帧：默认皮肤在 HERO_ACTIONS，24 个原版皮肤在 HERO_SKIN_ACTIONS[hero][skin]；按需懒加载 PNG 条图 */
+var ACTIMG = {};
+var ACT_CODE = ['', 'atk', 's0', 's1', 's2'];
+function actDefOf(id, skin, key){
+  if (typeof HERO_ACTIONS === 'undefined') return null;
+  if (skin && skin !== 'default') {
+    const sd = (typeof HERO_SKIN_ACTIONS !== 'undefined') && HERO_SKIN_ACTIONS[id];
+    const ss = sd && sd[skin];
+    return (ss && ss[key]) || null;
+  }
+  const defs = HERO_ACTIONS[id];
+  return (defs && defs[key]) || null;
+}
+function actImg(id, skin, key){
+  const a = actDefOf(id, skin || 'default', key);
+  if (!a || !a.u) return null;
+  if (typeof Image === 'undefined') return null;
+  const k = id + '|' + (skin || 'default') + '|' + key;
+  let im = ACTIMG[k];
+  if (!im) {
+    im = new Image(); im.crossOrigin = 'anonymous';
+    /* v359：剪影在图片加载完成时就烘好（actPreload 预热 atk/s0/s1/s2 时一并完成），受击当帧只读缓存，不再同步建 canvas */
+    im.onload = function(){ bakeActFlash(im); };
+    im.src = a.u; ACTIMG[k] = im;
+    if (im.complete && im.naturalWidth) bakeActFlash(im);
+    return null;
+  }
+  if (im.complete && im.naturalWidth) { if (!ACTFLASH.get(im)) bakeActFlash(im); return im; }
+  try { if (typeof MSLOG !== 'undefined' && MSLOG.pfNotReady) MSLOG.pfNotReady(); } catch (e0) {}   // v360（收尾B）：序列帧图还没就绪（本帧画不出动作帧）
+  return null;
+}
+/* v358：动作序列帧的闪白剪影（受击闪白用）——每张动作条图只烘一次，弱引用缓存，不占额外常驻内存
+   v359：烘焙只在图片 onload / actPreload 时做；actFlashOf 只查缓存（受击帧只允许一次 drawImage） */
+var ACTFLASH = (typeof WeakMap !== 'undefined') ? new WeakMap() : null;
+/* v359：剪影直接烘成「带透明度」的 canvas（fillStyle rgba(...,0.62) → 像素 alpha 自带 0.62），
+   叠画时不再改 globalAlpha（省掉每次切 alpha 的状态切换），受击帧只多一次 drawImage。
+   与 sprites.js 里 creep 的闪白同一套语义：hurtT>0 期间整段为定强度闪白，hurtT 随 dt 衰减到 0 即结束、不叠加时长 */
+function bakeActFlash(im){
+  if (!im || !ACTFLASH) return null;
+  var cv = ACTFLASH.get(im);
+  if (cv) return cv;
+  var W = im.naturalWidth, H = im.naturalHeight;
+  if (!W || !H) return null;
+  cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  var x = cv.getContext('2d');
+  x.drawImage(im, 0, 0);
+  x.globalCompositeOperation = 'source-in';
+  x.fillStyle = 'rgba(255,246,226,0.62)'; x.fillRect(0, 0, W, H);
+  try { if (typeof MSLOG !== 'undefined' && MSLOG.pfBake) MSLOG.pfBake(); } catch (e0) {}   // v360（收尾B）：战斗中烘焙应恒 0，预烘发生在加载期
+  ACTFLASH.set(im, cv);
+  return cv;
+}
+function actFlashOf(im){
+  if (!im || !ACTFLASH) return null;
+  return ACTFLASH.get(im) || null;
+}
+function actPreload(id, skin){
+  skin = skin || 'default';
+  ['atk', 's0', 's1', 's2'].forEach(function(k){
+    var a = actDefOf(id, skin, k);
+    if (!a || !a.u) return;
+    var im = actImg(id, skin, k);           // 未加载：onload 里烘；已加载：这里立刻烘
+    if (im) bakeActFlash(im);
+  });
+}
+/* v365：开局预热（进战斗前完成，解决每局前 40s 固定 5 帧 >70ms / run70=2）。
+   对本次对局会出现的全部英雄：默认皮肤本体 + 实际皮肤本体 bakeBody、atk/s0/s1/s2 动作帧烘焙、
+   spritesLoadBattleArt() 等地形/野怪/特效贴图 decode() 完成；只烘焙/解码，不改任何逻辑或数值。 */
+function prewarmImgReady(im, timeoutMs) {
+  return new Promise(function (resolve) {
+    if (!im) return resolve(false);
+    var done = false;
+    function fin(ok) { if (done) return; done = true; clearTimeout(timer); resolve(!!ok); }
+    var timer = setTimeout(function () { fin(!!(im.complete && im.naturalWidth)); }, timeoutMs || 3200);
+    function afterLoad() {
+      if (done) return;
+      if (typeof im.decode === 'function') {
+        try {
+          im.decode().then(function () { fin(!!im.naturalWidth || !!im.complete); },
+            function () { fin(!!(im.complete && im.naturalWidth)); });
+          return;
+        } catch (e) {}
+      }
+      fin(!!(im.complete && im.naturalWidth));
+    }
+    if (im.complete) { afterLoad(); return; }
+    im.addEventListener('load', afterLoad, { once: true });
+    im.addEventListener('error', function () { fin(false); }, { once: true });
+  });
+}
+var PREWARM_LAST_MS = 0;
+function prewarmBattleArt(pairs) {
+  if (typeof Image === 'undefined' || typeof Promise === 'undefined') return Promise.resolve(null);
+  var t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  var bStart0 = 0;
+  try { if (typeof MSLOG !== 'undefined' && MSLOG.pf) bStart0 = MSLOG.pf.bakePre | 0; } catch (e) {}
+  var list = [], seenPair = {};
+  if (pairs && pairs.length) {
+    for (var i = 0; i < pairs.length; i++) {
+      var p = pairs[i]; if (!p) continue;
+      var id = p[0] || p.id; var skin = p[1] || p.skin || 'default';
+      if (!id) continue;
+      var pk = id + '|' + skin;
+      if (seenPair[pk]) continue;
+      seenPair[pk] = 1; list.push([id, skin]);
+    }
+  }
+  if (!list.length) { for (var hid in HERO_BODY) list.push([hid, 'default']); }
+  /* 每个本局英雄都先保证默认皮肤（bakeBody(id,'default')），有非默认皮肤时再补该皮肤 */
+  var allPairs = [], seenAll = {};
+  list.forEach(function (p) {
+    var kd = p[0] + '|default';
+    if (!seenAll[kd]) { seenAll[kd] = 1; allPairs.push([p[0], 'default']); }
+    if (p[1] && p[1] !== 'default') {
+      var ks = p[0] + '|' + p[1];
+      if (!seenAll[ks]) { seenAll[ks] = 1; allPairs.push([p[0], p[1]]); }
+    }
+  });
+  try { preloadBattleArt(list); } catch (e) {}          // 含 spritesLoadBattleArt()/liusha/hh/野怪/云/鹤
+  allPairs.forEach(function (p) {
+    try { ensureBodyImg(p[0], p[1]); } catch (e) {}
+    try { actPreload(p[0], p[1]); } catch (e) {}
+  });
+  var imgs = [], seenImgs = [];
+  function addIm(im) { if (im && typeof im === 'object' && seenImgs.indexOf(im) < 0) { seenImgs.push(im); imgs.push(im); } }
+  function addMap(obj) { if (!obj) return; for (var k in obj) { try { addIm(obj[k]); } catch (e) {} } }
+  allPairs.forEach(function (p) {
+    try { addIm(BODYIMG[heroBodyKey(p[0], p[1])]); } catch (e) {}
+    ['atk', 's0', 's1', 's2'].forEach(function (k) {
+      var im = ACTIMG[p[0] + '|' + (p[1] || 'default') + '|' + k];
+      if (im) addIm(im);
+    });
+  });
+  try { addIm(MAPIMG); addIm(MAPSMALL); } catch (e) {}
+  try { if (typeof RUNE_IMGS !== 'undefined') addMap(RUNE_IMGS); } catch (e) {}
+  try { if (typeof CREEPIMG !== 'undefined') addMap(CREEPIMG); } catch (e) {}
+  try { if (typeof LIUSHA_IMG !== 'undefined') addMap(LIUSHA_IMG); } catch (e) {}
+  try { if (typeof BAIXIANG_FX_IMG !== 'undefined') addMap(BAIXIANG_FX_IMG); } catch (e) {}
+  try { if (typeof _hhImg !== 'undefined') addMap(_hhImg); } catch (e) {}
+  try { if (typeof CLOUDIMG !== 'undefined') addIm(CLOUDIMG); } catch (e) {}
+  try { if (typeof CRANEIMG !== 'undefined') addIm(CRANEIMG); } catch (e) {}
+  return Promise.all(imgs.map(function (im) { return prewarmImgReady(im, 5000); })).then(function () {
+    var b0 = bStart0;
+    allPairs.forEach(function (p) {
+      try { bakeBody(p[0], p[1]); } catch (e) {}
+      try { actPreload(p[0], p[1]); } catch (e) {}
+      ['atk', 's0', 's1', 's2'].forEach(function (k) {
+        var im = ACTIMG[p[0] + '|' + (p[1] || 'default') + '|' + k];
+        if (im && im.naturalWidth) { try { bakeActFlash(im); } catch (e) {} }
+      });
+    });
+    var b1 = 0;
+    try { if (typeof MSLOG !== 'undefined' && MSLOG.pf) b1 = MSLOG.pf.bakePre | 0; } catch (e) {}
+    var t1 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    PREWARM_LAST_MS = Math.round(t1 - t0);
+    try {
+      if (typeof MSLOG !== 'undefined') {
+        if (!MSLOG.prewarm) MSLOG.prewarm = { runs: 0, imgs: 0, bakes: 0, lastMs: 0, lastAt: 0, bakePre: 0 };
+        MSLOG.prewarm.runs++;
+        MSLOG.prewarm.imgs += imgs.length;
+        MSLOG.prewarm.bakes += Math.max(0, b1 - b0);
+        MSLOG.prewarm.lastMs = PREWARM_LAST_MS;
+        MSLOG.prewarm.lastAt = Date.now();
+        MSLOG.prewarm.bakePre = b1;
+        MSLOG.prewarm.lastBakes = Math.max(0, b1 - b0);
+      }
+    } catch (e) {}
+    return { ms: PREWARM_LAST_MS, imgs: imgs.length, bakes: Math.max(0, b1 - b0) };
+  });
+}
+function actDurFor(id, skin, key){
+  const a = actDefOf(id, skin || 'default', key);
+  if (!a) return 0;
+  /* 原版动作片段较长（1~2.4 秒），压缩到符合对战节奏：普攻 ≤0.45s，技能 ≤0.8s */
+  return Math.max(0.12, Math.min(a.d || 0.6, key === 'atk' ? 0.45 : 0.8));
+}
+function actCodeOf(k){ return k === 'atk' ? 1 : k === 's0' ? 2 : k === 's1' ? 3 : k === 's2' ? 4 : 0; }
+function startAct(h, key, hold){
+  if (!h || !h.def) return;
+  const skin = (h.skin && h.skin !== 'default') ? h.skin : 'default';
+  if (!actDefOf(h.def.id, skin, key)) return;
+  actPreload(h.def.id, skin);
+  let dur = actDurFor(h.def.id, skin, key);
+  /* v357：动作时长自适应（只影响表现，不影响任何判定）
+     ① hold：技能前摇比动作片段长（嫦娥·月光 1.0s、小白龙·龙舞 0.9s 都超过 0.8s 的压缩上限）时，把这段动作拉长到盖住整个前摇 + 一小段收招，
+        出手（前摇结束）那一刻动作还在播 → 接着播完，不再「前摇播完先回站立、出手又从第 0 帧重播一次」；
+     ② 普攻：攻速加成把普攻间隔压到比动作片段还短时（巨灵狂击 ×4 攻速 0.225s < 0.45s），把动作压进一个间隔里播完，不被下一刀中途打断回起手。 */
+  if (hold && hold > dur) dur = hold;
+  if (key === 'atk' && h.atkCd > 0 && typeof atkInterval === 'function') {
+    const iv = atkInterval(h) * 0.96;
+    if (iv > 0.1 && iv < dur) dur = iv;
+  }
+  h.actKey = key; h.actT = dur; h.actDurD = dur;
+}
+/* 战斗渲染：把英雄实例上的皮肤选择与当前动作带给 paintHero（预览/头像仍传英雄定义，画默认外观） */
+function heroArtRef(h){
+  if (!h || !h.def) return h;
+  const skin = (h.skin && h.skin !== 'default') ? h.skin : 'default';
+  if (h.alive !== false && h.actT > 0 && h.actKey) {
+    const a = actDefOf(h.def.id, skin, h.actKey);
+    if (a) {
+      const dur = h.actDurD || actDurFor(h.def.id, skin, h.actKey);   // v357：按起手时定下的实际时长算进度
+      return { id: h.def.id, skin: skin, act: { key: h.actKey, p: 1 - Math.max(0, h.actT) / dur } };
+    }
+  }
+  if (skin !== 'default') return { id: h.def.id, skin: skin };
+  return h.def;
+}
+

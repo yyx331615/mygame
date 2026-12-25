@@ -1,0 +1,150 @@
+/* ============================================================
+ * 夺桃像素版 · 样式模块：重置 / 舞台框架 / 首页 / 通用列表页
+ * 文件：css/base.css
+ * 最后修改：v348（BUILD 348 / 1.9.158，2026-12-22）
+ * 本版本改动：v348 恢复网页链接直接进入游戏，撤销 v347 的仅 APK 判断
+ * 说明：全局重置、横屏舞台框架、首页、通用列表页与卡片样式
+ * 加载顺序：以 index.html 中 <link> 顺序为准，勿随意调整。
+ * ============================================================ */
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#0b0812;color:#ffe9c4;overflow:hidden;
+    font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;-webkit-user-select:none;user-select:none;
+    touch-action:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;
+    -webkit-text-size-adjust:100%}
+  body{position:fixed;inset:0;width:100%;height:100%}
+  /* 关掉平台注入的“豆包AI生成”水印与顶部那条带翻转箭头的悬浮层 */
+  #miaoda-html-comment,#ccm-html-header-ssr,#ccm-html-header{display:none !important}
+  html{padding-top:0 !important}
+  canvas{image-rendering:pixelated}
+  /* 舞台：整块按“横屏”比例渲染。手机竖握时整块转 90°（转手机即得横屏），不依赖浏览器自动旋转 */
+  #app{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;background:#0b0812;
+    transition:transform .18s ease-out}
+  body.rot #app{transform:rotate(90deg) translateY(-100%);transform-origin:0 0}
+  body.rot.flip #app{transform:rotate(-90deg) translateX(-100%)}
+  #flipBtn{display:none !important}
+  .screen{position:absolute;inset:0;display:none;overflow:auto;-webkit-overflow-scrolling:touch}
+  .screen.on{display:block}
+  /* ---------- 首页（v340：原版夏日海滩背景 + 左下功能栏 + 右侧模式栏） ---------- */
+  #home{overflow:hidden;background:linear-gradient(#3d94cf 0%,#86cfe6 52%,#eed7a5 100%)}
+  #home.on{display:flex;flex-direction:column}
+  .homeBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 44%;
+    z-index:0;pointer-events:none;user-select:none;-webkit-user-drag:none}
+  #home::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+    background:linear-gradient(180deg,rgba(6,28,44,.46) 0,rgba(6,28,44,.1) 15%,rgba(6,28,44,0) 32%,rgba(20,42,34,0) 72%,rgba(44,18,10,.28) 100%)}
+  .homeMain{position:relative;z-index:2;flex:1;display:block;max-width:none;width:100%;margin:0 auto;padding:0;pointer-events:none}
+  .hd{display:flex;align-items:center;justify-content:space-between;padding:6px 16px;
+    background:linear-gradient(180deg,rgba(7,26,40,.72),rgba(7,26,40,.18));border-bottom:1px solid rgba(255,214,130,.28);
+    position:sticky;top:0;z-index:5}
+  .logo{font-size:20px;font-weight:700;letter-spacing:3px;color:#ffe08a;
+    font-family:"KaiTi","STKaiti","Songti SC",serif;text-shadow:0 2px 0 #6a3210,0 2px 8px rgba(0,0,0,.45)}
+  .logo i{font-style:normal;font-size:11px;letter-spacing:2px;color:#fff1cf;margin-left:8px;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+  .pinfo{display:flex;gap:14px;align-items:center;font-size:13px;color:#fff1d6;padding-right:72px;text-shadow:0 1px 2px rgba(0,0,0,.55)}
+  .pinfo b{color:#ffe08a}
+  .heroBox{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);display:flex;flex-direction:column;
+    align-items:center;gap:4px;padding:0;min-height:0;pointer-events:auto;z-index:3}
+  /* 首页玩家名字：位于出战英雄头像正上方，点击打开改名弹窗 */
+  .homeNameBtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;max-width:92%;
+    padding:2px 10px 2px 12px;border:1px solid rgba(240,201,122,.85);border-radius:14px;
+    background:linear-gradient(rgba(64,30,18,.82),rgba(38,20,14,.82));color:#fff0cc;font-family:"KaiTi","STKaiti","Songti SC",serif;
+    font-size:clamp(13px,2.2vh,18px);font-weight:700;letter-spacing:1px;line-height:1.35;cursor:pointer;
+    white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.36);text-shadow:0 1px 2px #3a1608;transition:border-color .12s}
+  .homeNameBtn:hover{border-color:#ffe5a0}
+  .homeNameBtn:active{transform:translateY(1px)}
+  .homeNameBtn span{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .homeNameBtn.none span{color:#ffe0b8;font-weight:400}
+  .homeNameBtn em{font-style:normal;font-size:10px;font-weight:400;color:#e9c998;letter-spacing:0;
+    border-left:1px solid rgba(240,201,122,.55);padding-left:6px}
+  .pv{height:min(48vh,260px);aspect-ratio:176/280;max-width:100%;background:none;border:none;border-radius:0;
+    flex:0 1 auto;position:relative;overflow:visible;filter:drop-shadow(0 10px 8px rgba(25,35,28,.3));
+    -webkit-mask-image:linear-gradient(#000 0,#000 84%,transparent 100%);
+    mask-image:linear-gradient(#000 0,#000 84%,transparent 100%)}
+  .pv img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;
+    opacity:0;transition:opacity .15s}
+  .pv img.ready{opacity:1}
+  .pv img.ready ~ canvas{display:none}
+  .pv img.fail{display:none}
+  .pv canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+  .pvTxt{flex:0 0 auto;width:100%;min-width:0;text-align:center}
+  .pvTxt h2{margin:0;font-size:23px;color:#fff6dd;font-family:"KaiTi","STKaiti","Songti SC",serif;
+    letter-spacing:2px;line-height:1.1;text-shadow:0 2px 0 #7a3512,0 2px 6px rgba(0,0,0,.55)}
+  .pvTxt .hint{text-align:center;margin:4px auto 0;max-width:360px;color:#fff0d2;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+  .stats{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 0;font-size:12px;color:#a99ab8}
+  .stats span b{color:#ffd479}
+  .stats span i{font-style:normal;font-size:10px;color:#8d7ba3;margin-left:2px}
+  /* 右侧中部：休闲 / 排位 / 联网对战 / 测试，圆形大按钮纵向等距对齐（v341：整体放大一倍并左移10px） */
+  .modes{position:absolute;right:34px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;
+    align-items:center;gap:8px;padding:0;margin:0;width:auto;pointer-events:auto;z-index:4}
+  .mode{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:96px;
+    padding:0;border:none;border-radius:0;background:none;cursor:pointer;transition:transform .15s;text-align:center}
+  .mode:hover{transform:translateY(-1px) scale(1.03)}
+  .mode:active{transform:scale(.97)}
+  .mode .ic{width:88px;height:88px;border-radius:50%;background:radial-gradient(circle at 50% 32%,rgba(86,54,28,.72),rgba(28,24,20,.48));
+    border:2px solid rgba(255,234,186,.82);display:flex;align-items:center;justify-content:center;font-size:46px;
+    line-height:1;flex:0 0 auto;box-shadow:inset 0 0 0 3px rgba(255,224,160,.16),0 3px 12px rgba(0,0,0,.35);
+    backdrop-filter:blur(1px);-webkit-backdrop-filter:blur(1px);transition:.15s}
+  .mode:hover .ic{border-color:#ffe9ae;box-shadow:inset 0 0 0 3px rgba(255,224,160,.25),0 0 16px rgba(255,206,120,.45),0 3px 12px rgba(0,0,0,.35)}
+  .mode b.mLabel{font-family:"KaiTi","STKaiti","Songti SC",serif;font-size:16px;font-weight:700;
+    color:#fff4dc;letter-spacing:1px;line-height:1.05;white-space:nowrap;
+    text-shadow:0 1px 2px rgba(40,14,4,.95),0 0 4px rgba(0,0,0,.55)}
+  .mode.main .ic{border-color:#ffe29a;box-shadow:inset 0 0 0 3px rgba(255,224,160,.28),0 0 16px rgba(255,190,80,.62),0 3px 12px rgba(0,0,0,.35)}
+  .mode.main b.mLabel{color:#ffe28c}
+  .mode.lock{opacity:.82;cursor:not-allowed}
+  /* 左下角：英雄 / 法宝 / 背包 / 商城 / 排行，仿原版暗红纹样底栏 + 金边圆徽章 */
+  .nav{position:absolute;left:0;bottom:0;display:flex;align-items:center;gap:0;padding:0 24px 0 8px;
+    height:58px;margin:0;width:auto;max-width:calc(100% - 74px);pointer-events:auto;z-index:4;
+    background:
+      radial-gradient(circle at 50% 100%,transparent 58%,rgba(255,214,160,.17) 60%,rgba(255,214,160,.17) 66%,transparent 68%) 0 0/26px 16px repeat,
+      radial-gradient(circle at 50% 100%,transparent 58%,rgba(255,214,160,.11) 60%,rgba(255,214,160,.11) 66%,transparent 68%) 13px 8px/26px 16px repeat,
+      linear-gradient(180deg,#a6402c 0%,#8b2d25 52%,#6c1c19 100%);
+    border-top:1px solid rgba(255,220,150,.6);
+    box-shadow:0 -4px 14px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,232,180,.22);
+    clip-path:polygon(0 0,100% 0,calc(100% - 18px) 100%,0 100%)}
+  .navItem{display:flex;align-items:center;gap:7px;height:46px;padding:4px 10px 4px 6px;background:none;border:none;
+    border-radius:26px;cursor:pointer;font-family:"KaiTi","STKaiti","Songti SC",serif;font-size:17px;
+    font-weight:700;letter-spacing:1px;color:#fff4d8;white-space:nowrap;position:relative;
+    text-shadow:0 1px 2px #4d0e08,0 1px 4px rgba(0,0,0,.45);transition:background .15s,transform .15s}
+  .navItem:hover{background:rgba(255,220,160,.14);color:#fff}
+  .navItem:active{transform:translateY(1px)}
+  .navItem .niIc{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    flex:0 0 auto;font-size:19px;font-weight:700;font-style:normal;line-height:1;color:#ffe4a0;
+    background:radial-gradient(circle at 36% 28%,#dc5238 0,#93251a 58%,#5c100e 100%);
+    border:2px solid #f2c66f;
+    box-shadow:0 0 0 2px #8b2418,0 0 0 3px rgba(255,214,130,.42),0 2px 6px rgba(0,0,0,.45),
+      inset 0 1px 2px rgba(255,244,206,.45),inset 0 -2px 4px rgba(50,4,4,.55);
+    text-shadow:0 1px 0 #6c160c,0 0 4px rgba(255,206,110,.45)}
+  .navItem b{font-weight:700;line-height:1}
+  .navItem.lock{opacity:.86;cursor:not-allowed}
+  .navItem.lock .niIc{filter:saturate(.78) brightness(.9)}
+  #bigStart{display:block;margin:2px 22px;padding:14px 0;font-size:19px;font-weight:800;
+    letter-spacing:6px;color:#3a1c00;cursor:pointer;border:none;border-radius:6px;
+    font-family:inherit;background:linear-gradient(#ffd479,#e0a336);
+    box-shadow:0 0 0 3px #7a4a12,0 8px 22px #0008;animation:pulse 2.2s infinite}
+  #bigStart:hover{background:linear-gradient(#ffe9a8,#f0b74a)}
+  #bigStart:active{transform:translateY(2px)}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 3px #7a4a12,0 8px 22px #0008}
+    50%{box-shadow:0 0 0 3px #b9781f,0 8px 30px #ffb00055}}
+  /* ---------- 通用列表页 ---------- */
+  .page{padding:0 0 34px}
+  .ttl{display:flex;align-items:center;gap:10px;padding:12px 18px;background:#150e1e;
+    border-bottom:2px solid #6b4a1f;position:sticky;top:0;z-index:4}
+  .ttl h1{margin:0;font-size:17px;color:#ffd479;letter-spacing:2px}
+  .ttl .back{margin-left:auto;border:1px solid #5b4526;background:#241a12;color:#c9b391;
+    padding:5px 12px;border-radius:3px;cursor:pointer;font-size:12px}
+  .grid{max-width:1000px;margin:14px auto 0;padding:0 16px;display:grid;gap:12px;
+    grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}
+  .card{background:linear-gradient(#241830,#160e20);border:2px solid #3d2b50;border-radius:5px;
+    padding:8px;cursor:pointer;position:relative;transition:.15s}
+  .card:hover{border-color:#b98a3c;transform:translateY(-2px)}
+  .card.sel{border-color:#ffd479;box-shadow:0 0 0 2px #7a4a12}
+  .card canvas{width:100%;height:96px;display:block;background:
+.card img.hart{width:100%;height:96px;display:block;object-fit:cover;object-position:50% 16%;background:#12091c;image-rendering:auto}
+    radial-gradient(circle at 50% 65%,#4a2b70 0,#211430 70%);border-radius:3px}
+  .card h3{margin:6px 0 2px;font-size:14px;color:#ffe0a3;display:flex;justify-content:space-between}
+  .card h3 em{font-style:normal;font-size:10px;color:#9c8bb0;font-weight:400}
+  .card p{margin:0;font-size:10px;color:#8d7ba3;height:26px;overflow:hidden;line-height:1.3}
+  .card .bt{margin-top:6px;font-size:11px;text-align:center;padding:4px 0;border-radius:3px;
+    background:#2c2038;color:#c9b391;border:1px solid #4a3358}
+  .card .bt.on{background:#c98b2c;color:#2a1600;font-weight:700;border-color:#ffd479}
+  .card .bt.no{background:#3a2430;color:#8b6b74;border-color:#523242}
+  .card .tag{position:absolute;top:5px;right:5px;font-size:10px;background:#2a1a3d;
+    border:1px solid #6b4a1f;color:#ffd479;padding:1px 5px;border-radius:2px}

@@ -1,0 +1,134 @@
+/* ============================================================
+ * 夺桃像素版 · 样式模块：联网房间 / 聊天 / 语音 / 录制提示
+ * 文件：css/room.css
+ * 最后修改：v335（BUILD 335 / 1.9.145，2026-12-22）
+ * 本版本改动：v335 联网房间右上角新增设置按钮；非局内对战时局内设置栏目灰名禁用
+ * 说明：房间模式三栏布局、座位、聊天日志、语音与录制横条样式
+ * 加载顺序：以 index.html 中 <link> 顺序为准，勿随意调整。
+ * ============================================================ */
+  /* ---------- 房间模式（联网对战） ---------- */
+  #room{background:radial-gradient(circle at 50% -10%,#2d2356 0,#1a1230 52%,#0c0817 100%)}
+  #room.on{display:flex;flex-direction:column}
+  .rTop{display:flex;align-items:center;gap:8px;padding:6px 12px;flex:0 0 auto;
+    background:linear-gradient(#261b40,#171027);border-bottom:2px solid #453464}
+  .rBack{cursor:pointer;padding:5px 10px;border:1px solid #6b4a1f;border-radius:4px;
+    background:#241a12;color:#c9b391;font-size:13px;flex:0 0 auto}
+  .rTitle{flex:1;text-align:center;font-size:16px;font-weight:700;letter-spacing:3px;color:#d6dcff;text-shadow:0 2px 0 #2a1d55}
+  .rTitle em{font-style:normal;font-size:11px;color:#8f86b8;letter-spacing:1px;margin-left:6px}
+  .rCode{font-size:11px;color:#9b90c4;border:1px solid #3b2f57;padding:4px 8px;border-radius:4px;flex:0 0 auto}
+  .rBody{flex:1;min-height:0;display:flex;flex-direction:row;gap:10px;padding:8px 12px 0;align-items:stretch}
+  .rSeatsWrap{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px;min-height:0}
+  .rSideWrap{display:flex;align-items:center;gap:6px;font-size:11px;color:#8f86b8;padding:0 2px}
+  .rSideWrap b{font-size:12px;color:#9fb4ff;letter-spacing:1px}
+  .rSideWrap b.r{color:#ff9f9f}
+  .rSeats{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,minmax(0,1fr));
+    gap:7px;flex:0 0 80%;width:80%;height:80%;margin:auto;min-height:0}
+  .seat{position:relative;border-radius:6px;background:linear-gradient(#241a36,#150e22);
+    border:2px solid #3b2f57;padding:17px 5px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    min-height:0;cursor:pointer;transition:.14s;overflow:hidden}
+  .seat.blue{border-color:#2f6a9f;background:linear-gradient(#16273d,#0e1726)}
+  .seat.red{border-color:#9f4444;background:linear-gradient(#3a1a1e,#241014)}
+  .seat .ava{flex:1 1 auto;min-height:0;width:100%;max-width:84px;border-radius:4px;overflow:hidden;background:#0b0813;
+    display:flex;align-items:center;justify-content:center}
+  .seat .ava img{width:100%;height:100%;object-fit:contain;object-position:50% 50%}
+  .seat .info{flex:0 0 auto;min-width:0;max-width:100%;display:flex;flex-direction:column;gap:1px;align-items:center}
+  .seat .nm{font-size:13px;line-height:16px;color:#ffdfae;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+  .seat .meTag{font-style:normal;font-size:10px;color:#2a1600;background:#ffd479;border-radius:3px;
+    padding:0 3px;margin-left:3px;vertical-align:1px}
+  .seat .st{font-size:11px;line-height:14px;color:#7d6a92;letter-spacing:1px}
+  .seat .snBtns{position:absolute;top:3px;right:3px;display:flex;gap:3px;z-index:3}
+  .seat .snBtns b{font-weight:400;font-size:10px;line-height:14px;padding:0 4px;border-radius:3px;cursor:pointer;
+    background:rgba(10,7,18,.74);border:1px solid #4a3a6a;color:#bda9e6}
+  .seat .snBtns b.add{color:#8fe3a8;border-color:#3d7a52}
+  .seat .snBtns b.kick{color:#ff9d9d;border-color:#7a3d3d;font-size:13px;line-height:13px;padding:0 5px}
+  .seat .snBtns b:active{background:#3a2b5c}
+  .seat .snBtns b.off{opacity:.26}
+  .seat.isM{border-color:#6a4f9f;background:linear-gradient(#221a3a,#141024)}
+  .seat.isM .nm{color:#c9b3ff}
+  .seat.me{box-shadow:0 0 0 2px #ffd479,0 0 14px #ffb00055}
+  .seat.rdy .st{color:#7ce0a0;font-weight:700}
+  .seat.rdy::after{content:"";position:absolute;left:5px;top:6px;width:8px;height:8px;border-radius:50%;
+    background:#41d97e;box-shadow:0 0 8px #41d97e}
+  .seat.empty{justify-content:center;border-style:dashed;border-color:#4a3a6a;background:#14102280;color:#6f6390}
+  .seat.empty .ph{font-size:11px;text-align:center;line-height:1.5;letter-spacing:1px}
+  .seat.empty:active{background:#20183a}
+  .rLogWrap{flex:0 0 33%;min-width:0;display:flex;flex-direction:column;border:2px solid #3b2f57;border-radius:6px;
+    background:#100c1c;overflow:hidden}
+  .rLogTabs{flex:0 0 auto;display:flex;gap:5px;padding:6px 8px;background:linear-gradient(#231a38,#1a1428);border-bottom:1px solid #2e2547}
+  .rLogTab{flex:1;text-align:center;font-size:11px;line-height:1.5;padding:3px 0;border-radius:4px;border:1px solid #3b2f57;
+    background:#1a1430;color:#8f86b8;cursor:pointer;user-select:none;letter-spacing:1px;white-space:nowrap}
+  .rLogTab.on{color:#ffe9c4;border-color:#c8a24a;background:linear-gradient(#4a3a18,#2a2010);box-shadow:0 0 8px #ffcd5733;font-weight:700}
+  .rLogTab:active{transform:translateY(1px)}
+  .rLog{flex:1;min-height:0;overflow-y:auto;padding:7px 9px;display:flex;flex-direction:column;gap:5px;
+    -webkit-overflow-scrolling:touch}
+  .msg{font-size:12px;line-height:1.45;color:#b7aacd;word-break:break-all}
+  .msg.sys{color:#8f86b8;font-size:11px}
+  .msg.me{color:#ffd479}
+  .msg.me b{color:#ffe9c4}
+  .msg.other{color:#c9d6ff}
+  .msg.other b{color:#9fb4ff}
+  .msg.diag{color:#ffb3b3;font-size:11px;line-height:1.5}
+  .rFoot{flex:0 0 auto;display:flex;gap:7px;padding:7px 12px;align-items:center;
+    background:linear-gradient(#150e22,#0d0916);border-top:2px solid #3b2f57}
+  .rInput{flex:1;min-width:0;padding:7px 10px;border-radius:5px;border:1px solid #4a3a6a;background:#0b0813;
+    color:#ffe9c4;font-size:13px;font-family:inherit;outline:none;-webkit-user-select:text;user-select:text}
+  .rInput:focus{border-color:#8a6bd0}
+  .rBtn{flex:0 0 auto;padding:7px 16px;border-radius:5px;border:none;cursor:pointer;font-family:inherit;
+    font-size:13px;font-weight:700;letter-spacing:2px;color:#3a1c00;
+    background:linear-gradient(#ffd479,#e0a336);box-shadow:0 2px 0 #7a4a12}
+  .rBtn:active{transform:translateY(1px)}
+  .rBtn.send{background:linear-gradient(#9fb4ff,#6a7ede);color:#0d1233;box-shadow:0 2px 0 #3a4780}
+  .rBtn.on{background:linear-gradient(#7ce0a0,#41b273);color:#04220f;box-shadow:0 2px 0 #1d6b3f}
+  .rBtn.dis{opacity:.5}
+  .rMic{flex:0 0 auto;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    background:#1b1330;border:1px solid #4a3a6a;color:#8fa6ff;cursor:pointer;transition:.15s}
+  .rMic:active{background:#2a1f45}
+  .rMic.on{background:#1d3a2a;border-color:#3d7a52;color:#7ce0a0}
+  .seat.dup{animation:seatPop .5s}
+  @keyframes seatPop{0%{transform:scale(1)}45%{transform:scale(1.12)}100%{transform:scale(1)}}
+  /* 联机：真人座位 / 在线状态 / 语音 */
+  .rCode.on{color:#8fe3a8;border-color:#3d7a52;background:#12281c}
+  .rRight{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+  .rRj{font-size:12px;font-weight:700;letter-spacing:1px;padding:5px 11px;border-radius:4px;cursor:pointer;
+    border:1px solid #3b2f57;background:#1d1530;color:#8f86b8;white-space:nowrap;user-select:none}
+  .rRj.hot{border-color:#c8a24a;background:linear-gradient(#4a3a18,#2a2010);color:#ffd76b;box-shadow:0 0 10px #ffcd5733}
+  .rRj.guest{border-color:#4d6fa8;background:linear-gradient(#172a4a,#101d33);color:#bcd0ff}
+  .rRj:active{transform:translateY(1px)}
+  /* v335：联网对战房间右上角设置按钮（与首页/局内同款样式） */
+  #roomSetBtn{position:static;right:auto;bottom:auto;min-width:0;height:auto;padding:5px 11px;
+    font-size:12px;letter-spacing:1px;line-height:1.2;border:1px solid #6b4a1f;border-bottom:1px solid #6b4a1f;
+    border-radius:4px;background:linear-gradient(#3a291a,#241a12);color:#e6cfa5;box-shadow:none;
+    white-space:nowrap;pointer-events:auto;cursor:pointer;z-index:1}
+  #roomSetBtn:active{transform:translateY(1px)}
+  .seat.isP{border-color:#6f8bd6}
+  .seat.isP .nm{color:#cdd9ff}
+  .seat.isP .st{color:#8fa6ff}
+  .seat.gaming .st{color:#ffd76b;font-weight:700}
+  .seat.off .ava{filter:grayscale(.9) brightness(.58)}
+  .seat.off .nm{color:#a99bb8}
+  .seat.off .st{color:#ff8d8d}
+  .seat.empty.lock{border-color:#3c335f;color:#62577f;background:#120e2080}
+  .seat.empty.lock:active{background:#120e2080}
+  .rMic.rec{background:#3a1420;border-color:#a33d54;color:#ff8fa3;animation:micPulse 1s ease-in-out infinite}
+  .rMic.peer{background:#1d2a3a;border-color:#3d6a7a;color:#7cd8e0}
+  /* v239 实时语音通话：电话键（房间 + 战斗各一个），点击开/关，绿色=正在通话，蓝色=对方正在说话 */
+  .rCall{flex:0 0 auto;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;
+    background:#1b1330;border:1px solid #4a3a6a;color:#8fa6ff;cursor:pointer;transition:.15s}
+  .rCall:active{background:#2a1f45}
+  .rCall.live{background:#1d3a2a;border-color:#3d7a52;color:#7ce0a0;animation:micPulse 1.6s ease-in-out infinite}
+  .rCall.peer{background:#1d2a3a;border-color:#3d6a7a;color:#7cd8e0}
+  .rCall.off::after,.bCall.off::after{content:"";position:absolute;left:50%;top:50%;width:74%;height:2px;border-radius:2px;
+    background:#ff5267;box-shadow:0 0 2px #160d22,0 0 5px #ff526766;transform:translate(-50%,-50%) rotate(-45deg);pointer-events:none}
+  @keyframes micPulse{0%{box-shadow:0 0 0 0 #ff5a7a66}70%{box-shadow:0 0 0 10px #ff5a7a00}100%{box-shadow:0 0 0 0 #ff5a7a00}}
+  .recHud{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.94);display:none;
+    align-items:center;gap:9px;padding:12px 18px;border-radius:8px;background:#120b1aee;border:1px solid #c98b2c;
+    box-shadow:0 8px 26px #000a;z-index:60;pointer-events:none}
+  .recHud.show{display:flex}
+  .recHud.cancel{border-color:#c94a5e}
+  .recDot{width:9px;height:9px;border-radius:50%;background:#ff5a7a;animation:micPulse 1s ease-in-out infinite}
+  .recHud.cancel .recDot{background:#888;animation:none}
+  .recBd{display:flex;flex-direction:column;gap:2px;line-height:1.3}
+  .recBd b{font-size:14px;color:#ffe0a3;font-weight:700}
+  .recHud.cancel .recBd b{color:#ff9d9d}
+  .recBd span{font-size:10px;color:#9b90c4;letter-spacing:1px}
+

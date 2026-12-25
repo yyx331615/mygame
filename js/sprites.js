@@ -1,0 +1,373 @@
+/* ============================================================
+ * 夺桃像素版 · 功能模块：通用贴图与绘制工具
+ * 文件：js/sprites.js
+ * 最后修改：v350（BUILD 350 / 1.9.160，2026-12-22）
+ * 本版本改动：v350 白象王4套皮肤改用原版全身展示动画，默认战斗改用全身贴图
+ * 说明：角色基础贴图、仙鹤/野怪/皮肤/技能图标等素材引用、数组压缩/色值缓存、五行符底座、底图预览
+ * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
+ *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
+ * ============================================================ */
+/* ============ 角色贴图与变形绘制 ============ */
+/* 仙鹤形态：v336 原版复刻 —— 用原版 npc/xianhe_01 模型 Fly02 拍翅序列帧；v343 按参数表移除起手/落地金光特效 */
+var CRANESPR = null;
+function craneBake(){
+  if (CRANESPR) return CRANESPR;
+  if (!CRANEIMG && typeof loadCraneArt === 'function') { try { loadCraneArt(); } catch (e) {} }
+  var im = CRANEIMG;
+  if (!im || !im.naturalWidth || typeof CRANE_SHEET === 'undefined') return null;
+  var H = 64, W = Math.round(H * CRANE_SHEET.fw / CRANE_SHEET.fh);
+  CRANESPR = { img: im, fw: CRANE_SHEET.fw, fh: CRANE_SHEET.fh, n: CRANE_SHEET.n, d: CRANE_SHEET.d, w: W, h: H };
+  return CRANESPR;
+}
+function paintCrane(c, cx, cy, face, tc, t){
+  const f = face >= 0 ? 1 : -1;
+  c.save(); c.translate(cx, cy); c.scale(f, 1);
+  c.globalAlpha = 0.24; c.fillStyle = '#dff4ff';
+  c.beginPath(); c.ellipse(0, 22, 26, 7, 0, 0, 6.283); c.fill(); c.globalAlpha = 1;
+  const b = craneBake();
+  if (b){
+    const fr = Math.floor((((t || 0) % b.d) / b.d) * b.n) % b.n;
+    c.drawImage(b.img, fr * b.fw, 0, b.fw, b.fh, -b.w * 0.50, -b.h * 0.62, b.w, b.h);
+  }
+  c.restore();
+}
+/* 野怪立绘：小怪抱桃、精英踏云（原游戏形象），带描边和出手弹动 */
+const CREEPBAKE = {};
+function bakeCreep(k) {
+  if (!CREEPIMG[k] && typeof loadCreepArt === 'function') { try { loadCreepArt(); } catch (e) {} }
+  const im = CREEPIMG[k];
+  if (!im || !im.naturalWidth) return null;
+  if (CREEPBAKE[k]) return CREEPBAKE[k];
+  CREEPBAKE[k] = bakeSprite(im, '#1b1410', 2);
+  return CREEPBAKE[k];
+}
+function paintCreepSprite(X, c, t){
+  const k = c.elite ? 'elite' : 'small';
+  const b = bakeCreep(k);
+  if (!b) { try { if (typeof MSLOG !== 'undefined' && MSLOG.pfNotReady) MSLOG.pfNotReady(); } catch (e0) {} return false; }   // v360: 野怪贴图未就绪计数
+  const H = c.elite ? 66 : 36;
+  const W = H * b.w / b.h;
+  const bob = Math.sin((t || 0) * 5 + c.x * 0.013) * (c.elite ? 1.6 : 1.0);
+  const pop = c.throwT > 0 ? 1 + 0.11 * (c.throwT / 0.26) : 1;
+  const baseY = c.y + (c.elite ? 10 : 12);
+  X.save();
+  X.translate(c.x, baseY + bob);
+  X.scale(c.face < 0 ? -1 : 1, 1);
+  X.imageSmoothingEnabled = false;
+  const w = W * pop, h = H * pop;
+  X.drawImage(b.cv, -w / 2, -h, w, h);
+  if (c.hurtT > 0) {
+    const fx0 = -w / 2 + w * b.pad / b.w, fy0 = -h + h * b.pad / b.h;
+    X.globalAlpha = 0.62 * (c.hurtT / 0.12);
+    X.drawImage(b.flash, fx0, fy0, w * b.ow / b.w, h * b.oh / b.h);
+    X.globalAlpha = 1;
+  }
+  X.restore();
+  return true;
+}
+function paintCreep(c, t){ paintCreepSprite(X, c, t); }
+var HERO_ART = {
+  ouyi: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GxCjb3OxAoa0F2xb7GCcoGj8nTb",
+  honghaier: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JbNkbYc14oYoGaxjPKFcBNthn82",
+  qingshe: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/C8HSbkPRRoDt0pxYsxaci0LFnCc",
+  change: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YiB7bwm6moWUccxa65kcMpRYnOe",
+  anglidaxian: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Fe2nb5voSod1q5xvQWKcCSdRn9f",
+  jinjiao: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LwSObVBYAoXLPQxoY6RcWwvJnSd",
+  yangjian: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NByHbXCAAo0EmxxZXpGcldirnpg",
+  julingshen: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AjYgbLsxLo1T17xiiqfcjLfBnQh",
+  liushadawang: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FhqTbGxMSo1wBdxy29EcHWf7nRf",
+  baixiangwang: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SCzWbcm34o0038xn7lvcIMKWnJe",
+  xiaobailong: "https://aka.doubaocdn.com/s/9pmb2ojken"
+};
+var HERO_SPR = {
+  ouyi: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/X1UKbkcjQoGa9Tx4wflcOdtZn4f",
+  honghaier: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WToKbXEjzo0TVUxkYXlcWUYQnbh",
+  qingshe: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AVzobOPd9oXUZOxZOXicWrNbnL4",
+  change: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Y8kobczbwoKUEbxpXxHcFqYYnwe",
+  anglidaxian: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Ilbubyb6no9vfdxP0LocR9dkn8b",
+  jinjiao: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Vt5xbFooqoUwnExca8WcBaOQnbb",
+  yangjian: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HvuubCP3Vo2HGGxoj9NcHIN8nEc",
+  julingshen: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LN5vbg5EQoEJywxefRqc4GpTnTb",
+  liushadawang: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/F9twbhJVboOuloxHh5hcrfSsnzA",
+  baixiangwang: "https://aka.doubaocdn.com/s/zBlAZV4CBO",
+  xiaobailong: "https://aka.doubaocdn.com/s/rhMFOTVln1"
+};
+/* 原版英雄展示皮肤立绘（从 APK ui/icon/heroviewicon 解包，176x280 透明底原画；对应 TbSkin 表 皮肤2..N） */
+var HERO_SKINS = {
+  ouyi: [ {name:"烈阳战神",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Tt5Eb1ZeRo5d6BxHM7mcs02Sn3f"} ],
+  honghaier: [ {name:"超级玩具车",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/C0K7bX2Qso7387xxF87cYqHpnZf"}, {name:"赤熊山大王",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Iahyb4lhCoonN3x2np5c0v1lnid"} ],
+  qingshe: [ {name:"小青依",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RdnqbXjZ8obuOmxO7zMc0x9zn8c"}, {name:"小藏青",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/MQRbbgs9Xo7YuHxlKAXcAKMnneA"}, {name:"红殇",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XtDobRAYfoL2bcx8JW3c5AoinCb"}, {name:"素衣剑客",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ShxCbGLnFoxOamx8ZHScMwyznwd"} ],
+  change: [ {name:"玉环",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZyJWbISE5otivvxi3Ktc5UC5nMf"}, {name:"晚安安",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SRLBbAEVboAZRMxt2mdch4sinhc"}, {name:"蚕蛾",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/W8KYbbQS8o5K2CxMG6Hck0IQn3e"}, {name:"婵娟",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KLQmb5nEQoCDs0xditgc6YGenog"} ],
+  anglidaxian: [ {name:"七月半",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/MDa4bRfF0opNucxmeE7cNbvfnyf"}, {name:"师爷",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XQVPbVDN2olO3gxmzpGce8vwnRg"} ],
+  jinjiao: [ {name:"橙色道长",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FC5Rb1z7kokYWHx6SuacRZonnfg"}, {name:"金丹丹",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NsuobD2zPoEICoxgo4hcg0Vqnqc"}, {name:"秦琼观阵",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SE80bRUGCoOiaOxXeKicPooxnCf"} ],
+  yangjian: [ {name:"七月半",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FepRbMPSdonBPZxOt4QcnG4EnHb"}, {name:"林冲",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ME1tbLlqdoOQI2xYwTic5Dwqnoc"}, {name:"猎户莫日根",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RU70bSMfsocqIcxFjN1cyswlnqS"}, {name:"天陨",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/V5qVblxzSoDuI4xXpEacmoc4nFg"}, {name:"吕布",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CmQabBpTIoC2YLxiEyNcDBALnLb"} ],
+  julingshen: [ {name:"年年有鱼",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZTwmb4ej0oZc2SxnhYwcL8Bdn7e"}, {name:"敦煌守卫",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IaiIb8iiroAf1dxdxoxczQQPnfd"}, {name:"一锤定音",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XtqybvlO7oRlLFxNRldcNNEOn9b"} ],
+  liushadawang: [ {name:"荒野沙王",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NhEHbByrnoWUGUxtT7xcHzbHnJb"}, {name:"沙悟净",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/R50CbOVAOozDVNxlS2ecRhytnAh"} ],
+  baixiangwang: [ {name:"小可汗",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DLhHbcndtohOxfxmzjOcXvkLnrd"}, {name:"白老板",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UYaabTKNKoYIc9xgq3accEUDnHd"}, {name:"伽内什之子",art:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Bn1UboZQ5oPJ1oxGKIEc6bl1nW8"} ],
+  xiaobailong: [ {name:"任堂惠",art:"https://aka.doubaocdn.com/s/v3WssMx2wh"}, {name:"鬼吏",art:"https://aka.doubaocdn.com/s/hehEfn5VRZ"}, {name:"御猫",art:"https://aka.doubaocdn.com/s/yhxspydYpk"}, {name:"春游",art:"https://aka.doubaocdn.com/s/plO6qVOIAk"} ]
+};
+/* 原版技能图标：破云·逃生（仙鹤变身键） */
+var CRANE_ICON = "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QouFbljrCol5byxyDfOcvxCZnkg";
+var ROLL_ICON = "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XJDXb8fYUoSQ8JxQ0Rgcw4eqnVh";   // 巨灵神·巨灵滚滚状态图标
+var ATK_ICON = "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JfIybxPeKoccDDxEjQoccxwvnzd";   // 原版普攻图标（红底白爪，已抠成透明底）
+/* 原地压缩数组：每帧那些 list = list.filter(...) 会不停新建数组喂给 GC，改成原地挪更省 */
+function compact(arr, keep) {
+  var n = 0;
+  for (var i = 0; i < arr.length; i++) { var v = arr[i]; if (keep(v)) arr[n++] = v; }
+  arr.length = n;
+  return arr;
+}
+/* 十六进制色 + 透明度（结果缓存：每帧多次调用会不停新建字符串，是 GC 的主要来源之一） */
+var HEXA_MEM = {};
+function hexA(c, a) {
+  if (!c || c[0] !== '#') return c;
+  var k = c + a;
+  var m = HEXA_MEM[k];
+  if (m !== undefined) return m;
+  var h = c.slice(1);
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+  var r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  m = 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+  HEXA_MEM[k] = m;
+  return m;
+}
+/* 原版五行符底座（地图上已有贴图，用于符文浮现位置标记） */
+var RUNE_BASE_IMG = "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/C8Z4b7DB6oIZeax1mbQcfDR4nDg";
+var MAPBG = "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WnY0bopR5oEAXUxObsMczN8pnOd";
+/* 底图 / 五行符只在战斗里用：改为进入战斗或战斗渲染需要时再加载，避免首页启动就抢带宽 */
+var MAPIMG = null;
+var MAPBG_SMALL = "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JMMlb3t0aoeTN5xC4MzcwsFinLf";
+var MAPSMALL = null;
+var _MAP_ART_LOADED = false;
+/* v372：地表碎屑（358 个静态小装饰，按颜色合成 8 条全图大路径）以前每帧 8 次 fill，
+   每条路径的包围盒都近乎整张地图 → GPU 每帧要做 8 次整屏抗锯齿掩码。现在在底图加载完后
+   把底图 + 碎屑一次性烘成一张同尺寸离屏图，每帧只剩 1 次底图 drawImage。低/中档（不画碎屑）不烘。 */
+var MAP_DECOR_CV = null, MAP_DECOR_SRC = null, MAP_DECOR_IMG = null;
+function mapDecorComposite() {
+  var MI = MAPIMG;
+  if (!MI || !MI.complete || !MI.naturalWidth) return null;
+  if (typeof G === 'undefined' || !G || !G.decor) return null;
+  if (MAP_DECOR_CV && MAP_DECOR_IMG === MI && MAP_DECOR_SRC === G.decor) return MAP_DECOR_CV;
+  try {
+    var W = MI.naturalWidth, H = MI.naturalHeight, mh = PY1 - PY0;
+    var cv = (MAP_DECOR_CV && MAP_DECOR_IMG === MI) ? MAP_DECOR_CV : document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var g = cv.getContext('2d');
+    g.clearRect(0, 0, W, H);
+    g.drawImage(MI, 0, 0, W, H);
+    g.save();
+    g.scale(W / WORLD, H / mh);
+    g.translate(0, -PY0);
+    var dps = decorPaths();
+    for (var i = 0; i < dps.length; i++) { g.fillStyle = dps[i].col; g.fill(dps[i].path); }
+    g.restore();
+    cv.naturalWidth = W; cv.naturalHeight = H;   // v373：补上 <canvas> 缺失的 naturalWidth/Height，调用方无需区分 Image/Canvas
+    MAP_DECOR_CV = cv; MAP_DECOR_IMG = MI; MAP_DECOR_SRC = G.decor;
+    return cv;
+  } catch (e) { MAP_DECOR_CV = null; return null; }
+}
+function mapBest() {
+  if (!MAPIMG && !MAPSMALL && typeof spritesLoadBattleArt === 'function') { try { spritesLoadBattleArt(); } catch (e) {} }
+  if (MAPIMG && MAPIMG.complete && MAPIMG.naturalWidth) {
+    var qdeco = true;
+    try { if (typeof QUALITY !== 'undefined' && QUALITY && QUALITY.param) qdeco = !!QUALITY.param.deco; } catch (e0) {}
+    if (qdeco) { var cp = mapDecorComposite(); if (cp) return cp; }
+    return MAPIMG;
+  }
+  if (MAPSMALL && MAPSMALL.complete && MAPSMALL.naturalWidth) return MAPSMALL;
+  return null;
+}
+/* 五行符：从原版底图「已点亮的底座」里抠出的真实符文光盘，按五行染色，游戏内原样贴回底座中央 */
+var RUNE_PIC = {
+  金: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HI0ibYsM1okrnWxTHTwcjTIWn1e",
+  木: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/B1kAb8wGYoKgtWx9ouCc41e9nRc",
+  水: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/EaJHb6Vc0oMLw2x6kfDcz5WRnn3",
+  火: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OjSxbFdtXoax6uxX7ruc0DB7n0v",
+  土: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SYz2b7xFNooIhixvP1KcCODfncb"
+};
+var RUNE_IMGS = {};
+var _RUNE_ART_LOADED = false;
+function spritesLoadBattleArt() {
+  if (typeof Image === 'undefined') return;
+  if (!_MAP_ART_LOADED) {
+    _MAP_ART_LOADED = true;
+    MAPIMG = new Image(); MAPIMG.crossOrigin = 'anonymous'; MAPIMG.src = MAPBG;
+    MAPSMALL = new Image(); MAPSMALL.crossOrigin = 'anonymous'; MAPSMALL.src = MAPBG_SMALL;
+  }
+  if (!_RUNE_ART_LOADED) {
+    _RUNE_ART_LOADED = true;
+    Object.keys(RUNE_PIC).forEach(function (k) {
+      var m = new Image(); m.crossOrigin = 'anonymous'; m.src = RUNE_PIC[k]; RUNE_IMGS[k] = m;
+    });
+  }
+}
+/* ============ v360（第 5 项）：高频特效对象池 + 同屏按类型上限 ============
+   只用于「每帧/每次命中都新建」的高频特效：命中火花 spark、伤害/文字飘字 txt/dmg、拖尾/光线 line、粒子 bolt 等。
+   低频实体（G.projs / casts / waves / breaths / balls / liushaPearls / shades / blades）每次施法才建 1 个，数量本来就被技能冷却限死，保持 new、不进池。
+   视觉参数（字段名、时长 t、颜色、半径）与原来 G.fx.push({...}) 逐字段一致，render.js 一处未改。
+   回收：battle-loop 到点（t<=0）→ fxPoolRelease(对象) 放回同类 free 栈；同类型达到 FX_CAP 时 fxPoolEmit 直接回收最旧那条的对象来复用（不是无限 push）。 */
+var FX_POOL_STAT = { made: 0, reuse: 0, evict: 0, sweep: 0 };
+var FX_POOL_ON = true;   // 对照验证开关：置 false 即退化为「每次 new 字面量 + 不限量」（池化前行为），正常战斗恒为 true
+var FX_POOLS = {};
+var FX_CAP = { dmg: 16, spark: 48, ring: 64, boom: 40, arc: 24, line: 24, txt: 48, dust: 8, bolt: 24, breath: 16, other: 64 };
+/* ============ v362（第 2 步）：移动端画质档 ============
+   只调「数量 / 层数」：同屏特效上限与各类粒子数、地面阴影、描边/外发光层、非必要装饰；
+   不改逻辑步长与 LOOP_STEP，不改顿帧/闪白/飘字/击退语义与预算，不改任何数值与视觉参数定义
+   （低档只是少画/合并，高档 = 与 v361 完全一致的原绘制）。 */
+var QUALITY_P = [
+  { name: 'high', deco: 1, shadows: 1, glow: 1, fxMax: 140, capMul: 1, sparkN: 6, dustN: 6, boomRays: 4, chainN: 12, flameN: 16, trail: 1, beamGlow: 1, nameStroke: 1, runeSmooth: 1, smooth: 1 },
+  { name: 'mid',  deco: 1, shadows: 1, glow: 0, fxMax: 88,  capMul: 0.70, sparkN: 5, dustN: 4, boomRays: 3, chainN: 8,  flameN: 9,  trail: 1, beamGlow: 0, nameStroke: 1, runeSmooth: 0, smooth: 1 },
+  { name: 'low',  deco: 0, shadows: 0, glow: 0, fxMax: 48,  capMul: 0.45, sparkN: 3, dustN: 2, boomRays: 2, chainN: 5,  flameN: 6,  trail: 0, beamGlow: 0, nameStroke: 0, runeSmooth: 0, smooth: 0 }
+];
+var QUALITY = {
+  modes: ['auto', 'high', 'mid', 'low'], mode: 'auto', tier: 0, param: QUALITY_P[0],
+  fpsAvg: 0, _inst: 0, _lastFps: 0, lowN: 0, highN: 0, switches: 0, lastSwitch: 0, upBlockUntil: 0
+};
+function qualityNowMs() { try { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); } catch (e) { return Date.now(); } }
+function qualityModeTier(m) { return m === 'mid' ? 1 : (m === 'low' ? 2 : 0); }
+function qualityLoad() {
+  var m = 'auto';
+  try { if (typeof SAVE !== 'undefined' && SAVE && (SAVE.quality === 'auto' || SAVE.quality === 'high' || SAVE.quality === 'mid' || SAVE.quality === 'low')) m = SAVE.quality; } catch (e) {}
+  QUALITY.mode = m; QUALITY.tier = qualityModeTier(m); QUALITY.param = QUALITY_P[QUALITY.tier] || QUALITY_P[0];
+}
+function qualitySetTier(t) { t = Math.max(0, Math.min(2, t | 0)); QUALITY.tier = t; QUALITY.param = QUALITY_P[t]; }
+/* 手动模式：auto / high / mid / low；auto 时按当前实测帧率先落到合适档，再继续自动跟随 */
+function qualitySetMode(m) {
+  if (QUALITY.modes.indexOf(m) < 0) return;
+  QUALITY.mode = m; QUALITY.lowN = 0; QUALITY.highN = 0; QUALITY.switches = 0;
+  QUALITY.lastSwitch = qualityNowMs(); QUALITY.upBlockUntil = QUALITY.lastSwitch + 2500;
+  if (m === 'auto') { var f = QUALITY._lastFps || 0; qualitySetTier(f && f < 48 ? 2 : (f && f < 56 ? 1 : 0)); }
+  else qualitySetTier(qualityModeTier(m));
+  try { if (typeof SAVE !== 'undefined' && SAVE) SAVE.quality = m; } catch (e) {}
+}
+/* 新开一局：重置自动切档的计数与计时（v364：auto 模式按设备类型落开局档——
+   移动端/触屏开局低档 tier=2，桌面开局高档 tier=0）；手动模式不动档 */
+function qualityBattleStart() {
+  QUALITY.lowN = 0; QUALITY.highN = 0; QUALITY.fpsAvg = 0; QUALITY._inst = 0; QUALITY._lastFps = 0;
+  QUALITY.lastSwitch = qualityNowMs(); QUALITY.upBlockUntil = QUALITY.lastSwitch + 2500;
+  QUALITY.switches = 0;
+  if (QUALITY.mode !== 'auto') qualitySetTier(qualityModeTier(QUALITY.mode));
+  else {
+    var isTouch = false;
+    try {
+      isTouch = ((typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches) ||
+                 (typeof navigator !== 'undefined' && navigator && (navigator.maxTouchPoints || 0) > 0));
+    } catch (e) {}
+    qualitySetTier(isTouch ? 2 : 0);
+  }
+}
+/* 每帧调用：连续 30 帧（约 0.4~0.9s）EMA 帧率 < 48fps → 立即降一档（不等待冷却，热机/开局尽快落到低档）；
+   连续 240 帧（约 4s）EMA > 58fps 且距上次切档 ≥ 2.5s / 距上次降档 ≥ 8s → 升一档（滞回，避免来回抖） */
+function qualityTick(dtMs) {
+  if (!(dtMs > 0)) return;
+  var fps = 1000 / dtMs; if (fps > 240) fps = 240; if (fps < 5) fps = 5;
+  if (!QUALITY._inst) QUALITY._inst = fps;
+  QUALITY._inst += (fps - QUALITY._inst) * 0.12;
+  QUALITY.fpsAvg = QUALITY._inst; QUALITY._lastFps = fps;
+  if (QUALITY.mode !== 'auto') return;
+  var now = qualityNowMs();
+  /* v367：真机录像 50~56fps 属常见区间，原阈值 <48 永远不降、>58 又会在空档 4 秒升档后卡住；
+     改为 <52 持续约 1.2 秒降档；升档需持续 8 秒 >58fps，降档后 20 秒冷却；触屏 auto 最高只到「中」，不再升到「高」。 */
+  var maxUp = (typeof IS_TOUCH !== 'undefined' && IS_TOUCH) ? 1 : 0;   // 触屏最多升到 mid(1)；桌面可到 high(0)
+  if (QUALITY.fpsAvg < 52) {
+    QUALITY.highN = 0; QUALITY.lowN++;
+    if (QUALITY.lowN >= 72 && QUALITY.tier < 2) {
+      qualitySetTier(QUALITY.tier + 1); QUALITY.switches++; QUALITY.lastSwitch = now; QUALITY.upBlockUntil = now + 20000;
+      QUALITY.lowN = 0; QUALITY._inst = Math.max(QUALITY.fpsAvg, 50);
+    }
+  } else if (QUALITY.fpsAvg > 58) {
+    QUALITY.lowN = 0; QUALITY.highN++;
+    if (QUALITY.highN >= 480 && QUALITY.tier > maxUp && now - QUALITY.lastSwitch >= 8000 && now > QUALITY.upBlockUntil) {
+      qualitySetTier(QUALITY.tier - 1); QUALITY.switches++; QUALITY.lastSwitch = now; QUALITY.highN = 0; QUALITY._inst = QUALITY.fpsAvg;
+    }
+  } else { QUALITY.lowN = 0; QUALITY.highN = 0; }
+}
+qualityLoad();
+/* 当前档位下某类特效的同屏上限（伤害飘字 dmg / 普通文字 txt 不缩，保证飘字语义不变） */
+function fxCapNow(cat) {
+  var base = FX_CAP[cat] || 64;
+  if (cat === 'dmg' || cat === 'txt') return base;
+  var q = QUALITY && QUALITY.param;
+  if (!q || !(q.capMul < 1)) return base;
+  return Math.max(4, Math.round(base * q.capMul));
+}
+function fxPoolBucket(cat) {
+  var p = FX_POOLS[cat];
+  if (!p) p = FX_POOLS[cat] = { free: [], cap: FX_CAP[cat] || 64 };
+  return p;
+}
+function fxPoolRelease(o) {
+  if (!FX_POOL_ON) return;
+  if (!o || !o.__pc) return;
+  if (o.own && o.own._dmgTxt === o) o.own._dmgTxt = null;   // 归还时断开目标引用，防止对象复用后串号
+  o.own = null;
+  var p = fxPoolBucket(o.__pc);
+  if (p.free.length < (p.cap || 64)) p.free.push(o);
+  delete o.__pc;
+}
+function fxPoolEmit(cat, arr) {
+  if (!arr) return null;
+  if (!FX_POOL_ON) return {};
+  var cap = fxCapNow(cat), cnt = 0, oldest = -1, i, f;
+  for (i = 0; i < arr.length; i++) { f = arr[i]; if (f && f.__pc === cat) { cnt++; if (oldest < 0) oldest = i; } }
+  if (cnt >= cap && oldest >= 0) {
+    var o0 = arr[oldest];
+    arr.splice(oldest, 1);
+    if (o0.own && o0.own._dmgTxt === o0) o0.own._dmgTxt = null;
+    o0.own = null;
+    FX_POOL_STAT.evict++;
+    return o0;
+  }
+  var p = fxPoolBucket(cat), o;
+  if (p.free.length) { o = p.free.pop(); FX_POOL_STAT.reuse++; }
+  else { o = {}; FX_POOL_STAT.made++; }
+  o.__pc = cat;
+  return o;
+}
+function fxSpark(x, y, col, t) {
+  if (typeof G === 'undefined' || !G || !G.fx) return null;
+  var o = fxPoolEmit('spark', G.fx); o.x = x; o.y = y; o.spark = 1; o.t = (t === undefined ? 0.16 : t); o.col = col || '#fff6d8'; G.fx.push(o); return o;
+}
+function fxRing(x, y, r, col, t) {
+  if (typeof G === 'undefined' || !G || !G.fx) return null;
+  var o = fxPoolEmit('ring', G.fx); o.x = x; o.y = y; o.r = r; o.ring = true; o.t = t; o.col = col; G.fx.push(o); return o;
+}
+function fxBoom(x, y, r, col, t) {
+  if (typeof G === 'undefined' || !G || !G.fx) return null;
+  var o = fxPoolEmit('boom', G.fx); o.x = x; o.y = y; o.r = r; o.boom = 1; o.t = t; o.col = col; G.fx.push(o); return o;
+}
+function fxArc(x, y, col, face, t, r) {
+  if (typeof G === 'undefined' || !G || !G.fx) return null;
+  var o = fxPoolEmit('arc', G.fx); o.x = x; o.y = y; o.arc = 1; o.face = face; o.t = t; o.col = col; o.r = r; G.fx.push(o); return o;
+}
+function fxTxt(x, y, txt, t, col) {
+  if (typeof G === 'undefined' || !G || !G.fx) return null;
+  var o = fxPoolEmit('txt', G.fx); o.x = x; o.y = y; o.txt = txt; o.t = t; o.col = col; G.fx.push(o); return o;
+}
+function fxLine(x, y, x2, y2, col, t) {
+  if (typeof G === 'undefined' || !G || !G.fx) return null;
+  var o = fxPoolEmit('line', G.fx); o.x = x; o.y = y; o.x2 = x2; o.y2 = y2; o.line = true; o.t = t; o.col = col; G.fx.push(o); return o;
+}
+function fxBolt(x, y, col, t) {
+  if (typeof G === 'undefined' || !G || !G.fx) return null;
+  var o = fxPoolEmit('bolt', G.fx); o.x = x; o.y = y; o.txt = ''; o.bolt = true; o.t = t; o.col = col; G.fx.push(o); return o;
+}
+/* 非池化的字面量 fx（ring/boom/arc/txt…）也可能被别处继续 push：每个 fx 逻辑步末尾统一按类型上限剪掉最旧的（从数组尾往头数，超过上限的都是更早的） */
+function fxCapSweep(arr) {
+  if (!FX_POOL_ON) return;
+  if (!arr || !arr.length) return;
+  var cnt = {}, i, f, c, cap;
+  for (i = arr.length - 1; i >= 0; i--) {
+    f = arr[i]; if (!f) continue;
+    c = f.dmg ? 'dmg' : f.spark ? 'spark' : f.ring ? 'ring' : f.boom ? 'boom' : f.arc ? 'arc' : f.line ? 'line' : f.txt ? 'txt' : f.dust ? 'dust' : f.bolt ? 'bolt' : f.breath ? 'breath' : 'other';
+    cap = fxCapNow(c);
+    cnt[c] = (cnt[c] || 0) + 1;
+    if (cnt[c] > cap) { fxPoolRelease(f); arr.splice(i, 1); FX_POOL_STAT.sweep++; }
+  }
+}
+/* 新开一局：清空 free 栈与统计（对象本身是纯数据，不持有上一局的任何引用） */
+function fxPoolReset() {
+  for (var k in FX_POOLS) FX_POOLS[k].free.length = 0;
+  FX_POOL_STAT.made = 0; FX_POOL_STAT.reuse = 0; FX_POOL_STAT.evict = 0; FX_POOL_STAT.sweep = 0;
+}
+/* 本局已过期 fx 统一归还（暂停/结算不推进逻辑步，对象原样留在 G.fx，新开局整体丢弃） */
