@@ -1,9 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：英雄/野怪对战贴图与动作帧
  * 文件：js/hero-visuals.js
- * 最后修改：v358（BUILD 358 / 1.9.168，2026-12-23）
- * 本版本改动：v358 受击反馈——paintHeroArt 的 flash 支持 0..1 强度（受击闪白随 hurtT 衰减），静态小人贴图与动作序列帧都能叠闪白
- *               （actFlashOf：序列条图烘一张剪影，WeakMap 缓存）；v357 的 startAct(hold)/actDurD 原样保留
+ * 最后修改：v383（BUILD 383 / 1.9.383，2026-12-25）
+ * 本版本改动：v383 prewarmBattleArt 在本局有二郎神时提前预烘哮天犬静态部件精灵；其余英雄贴图/动作帧逻辑未动（v358 受击闪白等原样保留）
  * 说明：野怪贴图、英雄对战小人、皮肤 3D 蒙皮图、默认/皮肤动作序列帧、贴图烘焙、脚下祥云、paintHero
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
@@ -747,6 +746,10 @@ function prewarmBattleArt(pairs) {
     }
   });
   try { preloadBattleArt(list); } catch (e) {}          // 含 spritesLoadBattleArt()/liusha/hh/野怪/云/鹤
+  /* v383：本局有二郎神时，提前把哮天犬静态部件精灵烘好（进战斗前完成，避免首帧建 canvas） */
+  try {
+    if (list.some(function (p) { return p[0] === 'yangjian'; }) && typeof dogSprites === 'function') dogSprites();
+  } catch (e) {}
   allPairs.forEach(function (p) {
     try { ensureBodyImg(p[0], p[1]); } catch (e) {}
     try { actPreload(p[0], p[1]); } catch (e) {}

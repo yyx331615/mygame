@@ -1,8 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：对局渲染
  * 文件：js/render.js
- * 最后修改：v382（BUILD 382 / 1.9.382，2026-12-25）
- * 本版本改动：v382 伤害飘字改回整串精灵（阴影+本色合成 1 张、1 次 drawImage），用独立 LRU 200 缓存不挤占名牌；保留 v381 FIFO 文字缓存；其余渲染路径一行未动
+ * 最后修改：v383（BUILD 383 / 1.9.383，2026-12-25）
+ * 本版本改动：v383 哮天犬静态部件（影子/尾巴/身体+头+耳眼项圈）预烘成 2x 精灵，每帧只留走步腿与口鼻舌牙矢量；v382 伤害飘字整串合成精灵 LRU 原样保留
  * （v346 起 原版法宝无常琴 / v357 动作链等渲染路径原样保留）
  * 说明：云海/场景与镜头、施法前摇、哮天犬/英雄/弹道/特效绘制、暂停遮罩
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
@@ -226,6 +226,48 @@ function drawQingSword(c, L, col) {
   var sp = qingSwordSprite(L, col);
   c.drawImage(sp.cv, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
 }
+/* v383：哮天犬静态部件预烘成 2x 精灵（影子/尾巴/身体+头/耳眼项圈），每帧只保留
+   走步腿、张口口鼻与舌牙的矢量绘制；原版每帧 8 个路径+1 次描边在 WebView 上偏贵
+   （build 382 真机「哮天犬阵亡」桶 0.42ms）。外形、层级顺序、动画参数均不变，
+   预烘在 prewarmBattleArt 里完成，战斗内不新建 canvas。 */
+let __DOG_SPR = null;
+function dogSprites() {
+  if (__DOG_SPR) return __DOG_SPR;
+  const SS = 2;
+  function bake(x0, y0, w, h, paint) {
+    const cv = document.createElement('canvas');
+    cv.width = Math.ceil(w * SS); cv.height = Math.ceil(h * SS);
+    const g = cv.getContext('2d');
+    g.scale(SS, SS); g.translate(-x0, -y0);
+    paint(g);
+    return { cv: cv, x: x0, y: y0, w: w, h: h };
+  }
+  const shadow = bake(-17, 4, 34, 14, g => {
+    g.fillStyle = 'rgba(0,0,0,.28)';
+    g.beginPath(); g.ellipse(0, 11, 15, 5, 0, 0, 6.283); g.fill();
+  });
+  const tail = bake(-15, -11, 17, 15, g => {
+    g.fillStyle = '#cfc6b4';
+    g.beginPath(); g.moveTo(0, 2); g.quadraticCurveTo(-10, 0, -13, -9);
+    g.quadraticCurveTo(-7, -2, 0, -3); g.closePath(); g.fill();
+  });
+  const base = bake(-17, -29, 40, 32, g => {
+    g.fillStyle = '#eae3d4';
+    g.beginPath(); g.ellipse(-2, -7, 13, 8, 0, 0, 6.283); g.fill();
+    g.fillStyle = '#f2ecdf';
+    g.beginPath(); g.ellipse(12, -13, 8.5, 7.5, 0, 0, 6.283); g.fill();
+    g.fillStyle = '#bdb09a';
+    g.beginPath(); g.moveTo(8.5, -19); g.lineTo(6, -26); g.lineTo(13, -21.5); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(15, -19); g.lineTo(17.5, -26.5); g.lineTo(20, -18.5); g.closePath(); g.fill();
+    g.fillStyle = '#2b2230'; g.fillRect(13.5, -16, 3, 3);
+    g.fillStyle = '#fff'; g.fillRect(13.5, -16, 1.2, 1.2);
+    g.strokeStyle = '#d94b4b'; g.lineWidth = 2.4; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(6.5, -11.5); g.lineTo(10, -5.5); g.stroke();
+  });
+  __DOG_SPR = { shadow: shadow, tail: tail, base: base };
+  try { if (typeof MSLOG !== 'undefined' && MSLOG.pfBake) MSLOG.pfBake(); } catch (e0) {}
+  return __DOG_SPR;
+}
 /* ---------- 哮天犬：像素小狗（跟随、咬人抬头、尾巴摇摆） ---------- */
 function paintDog(h) {
   const d = h.dog; if (!d) return;
@@ -234,30 +276,24 @@ function paintDog(h) {
   const lunge = bite * 9 * f;
   const mv = d.moving || 0;
   const bob = Math.sin(t * 5.5 + (h.seat || 0) * 1.7) * (0.25 + mv * 0.9);   // 只有走动时才明显起伏
+  const sp = dogSprites();
   X.save();
-  X.globalAlpha = 0.28; X.fillStyle = '#000';
-  X.beginPath(); X.ellipse(d.x, d.y + 11, 15, 5, 0, 0, 6.283); X.fill();
-  X.globalAlpha = 1;
+  X.drawImage(sp.shadow.cv, d.x + sp.shadow.x, d.y + sp.shadow.y, sp.shadow.w, sp.shadow.h);
   X.translate(d.x + lunge, d.y + bob); X.scale(f, 1);
   /* 尾巴 */
   const wag = Math.sin(t * 6 + (h.seat || 0)) * 0.3;
   X.save(); X.translate(-13, -7); X.rotate(wag - 0.7);
-  X.fillStyle = '#cfc6b4';
-  X.beginPath(); X.moveTo(0, 2); X.quadraticCurveTo(-10, 0, -13, -9);
-  X.quadraticCurveTo(-7, -2, 0, -3); X.closePath(); X.fill();
+  X.drawImage(sp.tail.cv, sp.tail.x, sp.tail.y, sp.tail.w, sp.tail.h);
   X.restore();
-  /* 身体 */
-  X.fillStyle = '#eae3d4';
-  X.beginPath(); X.ellipse(-2, -7, 13, 8, 0, 0, 6.283); X.fill();
+  /* 身体 + 头（静态烘焙） */
+  X.drawImage(sp.base.cv, sp.base.x, sp.base.y, sp.base.w, sp.base.h);
   /* 四条腿（跑动时小碎步） */
   const g1 = Math.sin(d.phase || 0) * 2 * mv, g2 = -g1;
   X.fillStyle = '#cfc6b4';
   X.fillRect(-12, -1, 4, 8 + g1); X.fillRect(-4, 0, 4, 8 + g2);
   X.fillRect(3, -1, 4, 8 + g2); X.fillRect(9, 0, 4, 8 + g1);
-  /* 头 */
-  X.fillStyle = '#f2ecdf';
-  X.beginPath(); X.ellipse(12, -13, 8.5, 7.5, 0, 0, 6.283); X.fill();
   /* 口鼻（咬人时张开） */
+  X.fillStyle = '#f2ecdf';
   X.beginPath(); X.moveTo(12, -11); X.lineTo(23, -9 + bite * 4); X.lineTo(22, -4 + bite * 7); X.lineTo(11, -6); X.closePath(); X.fill();
   X.fillStyle = '#2b2230';
   X.beginPath(); X.arc(22.5, -7.5 + bite * 4, 1.9, 0, 6.283); X.fill();
@@ -268,16 +304,6 @@ function paintDog(h) {
     X.fillStyle = '#fffdf5';
     X.beginPath(); X.moveTo(14, -9); X.lineTo(20, -8.5); X.lineTo(17, -4.5); X.closePath(); X.fill();
   }
-  /* 耳朵 */
-  X.fillStyle = '#bdb09a';
-  X.beginPath(); X.moveTo(8.5, -19); X.lineTo(6, -26); X.lineTo(13, -21.5); X.closePath(); X.fill();
-  X.beginPath(); X.moveTo(15, -19); X.lineTo(17.5, -26.5); X.lineTo(20, -18.5); X.closePath(); X.fill();
-  /* 眼睛 */
-  X.fillStyle = '#2b2230'; X.fillRect(13.5, -16, 3, 3);
-  X.fillStyle = '#fff'; X.fillRect(13.5, -16, 1.2, 1.2);
-  /* 红项圈 */
-  X.strokeStyle = '#d94b4b'; X.lineWidth = 2.4; X.lineCap = 'round';
-  X.beginPath(); X.moveTo(6.5, -11.5); X.lineTo(10, -5.5); X.stroke();
   X.restore();
 }
 /* v359：伤害飘字描边替代——原 v358 每帧每字 strokeText（实测 +0.12ms 左右）；现在改成
