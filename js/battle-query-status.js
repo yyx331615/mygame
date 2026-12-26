@@ -107,7 +107,7 @@ function respawnPoint(team, fromX, fromY) {
    处于非战斗状态满 2 秒（不需要移动，站着不动也算）→ 原地高速旋转（每秒 5 圈）进入滚动状态，
    转速在起步 1 秒内从 0 线性加速到每秒 5 圈，移速在 3 秒内线性加速到 +30%；
    滚动状态自带霸体（免疫眩晕/减速/停滞等负面状态，战斗状态不属于负面不受影响）；
-   滚动中撞到敌方英雄 / 小怪：造成 200% 攻击伤害并眩晕 1.5 秒，立即结束滚动状态与霸体；
+   滚动中撞到敌方英雄 / 小怪：造成 200% 攻击伤害并眩晕 0.9 秒（v394 原 1.5s -40%），立即结束滚动状态与霸体；
    被其他情况打断（变仙鹤等）走 1 秒减速期（转速渐降到 0）才彻底结束滚动。 */
 const ROLL = {
   run: 2,        // 起滚条件：非战斗状态持续满 2 秒（不需要移动）
@@ -117,7 +117,7 @@ const ROLL = {
   spinRamp: 1,   // 起步加速期：进入滚动前 1 秒转速从 0 线性加到每秒 5 圈
   endRamp: 1,    // 收尾减速期：滚动被破坏后 1 秒内转速从当前线性降到 0，再彻底结束滚动
   ratio: 2.0,    // 撞击伤害 = 攻击力的 200%
-  stun: 1.5,     // 撞击眩晕 1.5 秒
+  stun: ROLL_STUN_DUR,   // v394 撞击眩晕 0.9 秒（原 1.5s -40%）
   touch: 5       // 撞人判定的接触余量（像素）
 };
 /* 战斗状态（全英雄通用）：主动攻击敌人 / 被敌方英雄伤害 → 进入；被小怪打不进入。
@@ -217,7 +217,7 @@ function heroBuffGroups(h) {
   }
   if ((b.liushaSlowT || 0) > 0) {
     push(down, 'liushaSlow', '流沙减速', '沙', b.liushaSlowT,
-      '流沙减速，移动速度降低 20%',
+      '流沙减速，移动速度降低 ' + Math.round(LIUSHA_SLOW * 100) + '%',
       { color: '#f0d08a', bg: '#6b4f1e', src: src.liushaSlow });
   }
   if ((b.markT || 0) > 0) {
@@ -308,7 +308,7 @@ function heroBuffGroups(h) {
       { persist: true, stack: hitN, orderKey: 'bxHit', color: '#ffd28a', bg: '#6b3d18', src: { url: BAIXIANG_PASSIVE_ICON } });
     if (h.bxNextSlash) {
       const pct = Math.round((1 + 0.5 * Math.max(0, Math.min(5, h.pasLv || 0))) * 100);
-      push(up, 'bxNextSlash', '嗜血连击', '斩', 0, '下一次普攻将变为嗜血连击（1 段 ' + pct + '% 直线伤害、减速 30% 2 秒并吸血 40%）',
+      push(up, 'bxNextSlash', '嗜血连击', '斩', 0, '下一次普攻将变为嗜血连击（1 段 ' + pct + '% 直线伤害、减速 15% 2 秒并吸血 40%）',
         { persist: true, orderKey: 'bxSlash', color: '#ffcf8a', bg: '#6b3d18', src: { url: BAIXIANG_PASSIVE_ICON } });
     }
   }
@@ -380,7 +380,7 @@ function heroBuffGroups(h) {
     }
     if (typeof fabaoActive === 'function' && fabaoActive(h, 'wuchangqin')) {
       push(up, 'fbWuchangqin', '无常琴·穿甲', '琴', 0,
-        '造成伤害忽视敌方 8.5% 防御；对生命值低于 20% 的敌人造成伤害时，额外施加 10% 减速，持续 3 秒',
+        '造成伤害忽视敌方 8.5% 防御；对生命值低于 20% 的敌人造成伤害时，额外施加 5% 减速，持续 3 秒',
         { persist: true, orderKey: 'fbWuchangqin', color: '#bde6ff', bg: '#25456b', src: { fabao: 'wuchangqin' } });
     }
     /* v392 共鸣法宝：银龙双刃 / 两刃三尖刀 / 白牙象戟（条件达成与凝势就绪均有 buff 图标提示） */
@@ -405,7 +405,7 @@ function heroBuffGroups(h) {
       }
       if (st.byReady) {
         push(up, 'fbBaiyaReady', '白牙象戟·蓄势', '戟', 0,
-          '下一次普攻触发 80% 伤害的白象王【嗜血连击】（吸血为原技能 20%，即 8%；减速 30% 持续 2 秒）',
+          '下一次普攻触发 80% 伤害的白象王【嗜血连击】（吸血为原技能 20%，即 8%；减速 15% 持续 2 秒）',
           { persist: true, orderKey: 'fbBaiyaReady', color: '#ffe0a3', bg: '#6b4a1e', src: { fabao: 'baiya' } });
       } else {
         const byT = Math.max(0, st.byReadyT || 0);
@@ -806,7 +806,7 @@ function startRoll(h) {
   G.fx.push({ x: h.x, y: h.y - 6, r: 30, ring: true, t: 0.32, col: '#ffb066' });
   try { if (G.heroes[0] === h) SFX.pick(); } catch (e) {}
 }
-/* 撞人：200% 攻击 + 眩晕 1.5 秒 → 立即结束滚动状态（霸体增益随 endRoll 一并取消） */
+/* 撞人：200% 攻击 + 眩晕 0.9 秒（v394 原 1.5s -40%）→ 立即结束滚动状态（霸体增益随 endRoll 一并取消） */
 function rollSlam(h, o) {
   const dmg = h.atk * heroAttackMul(h) * fDmg(h) * ROLL.ratio;
   const got = hurt(h, o, dmg, { skill: true });

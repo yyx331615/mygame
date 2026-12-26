@@ -108,7 +108,7 @@ function tickDash(h, dt) {
         }
       }
       /* v356：奔月沿途魅惑（沿用原瞬移版 pathHit 回调的同一套语义：路径上碰到就算「魅惑」→ 该技能冷却 +5 秒；
-         对方有 buffs 且不免疫控制时再挂 0.8s 眩晕与来源） */
+         对方有 buffs 且不免疫控制时再挂 0.48s 眩晕与来源；v394 原 0.8s -40%） */
       if (q.charmStun > 0) {
         if (q.charmIdx >= 0 && q.charmAdd) h.cds[q.charmIdx] += q.charmAdd;
         if (o.buffs && !controlImmune(o)) {
@@ -131,7 +131,7 @@ function tickDash(h, dt) {
   }
   if (q.left <= 0.5 || mv < 0.4) { h.dash = null; h.dashT = 0; }
 }
-/* 二郎神·天眼追魂：本体直线追着目标英雄飞，贴身就结算 300% + 眩晕 1.5 秒 */
+/* 二郎神·天眼追魂：本体直线追着目标英雄飞，贴身就结算 300% + 眩晕 0.9 秒（v394 原 1.5s -40%） */
 function tickHunt(h, dt) {
   if (!(h.huntT > 0)) return;
   const q = h.hunt;
@@ -514,7 +514,7 @@ function resolveSkill(h, i, ax, ay) {
     /* v295 联机：900ms 内主机不拿从机旧坐标回拉（覆盖 MQTT 中转一个来回的延迟） */
     h.netMoveGraceUntil = Date.now() + 900;
     startDash(h, ux, uy, dd, { speed: s.speed || du(1000), dmg: 0, col: s.color, radius: s.radius || du(80),
-      charmStun: (s.stun || 0.8) * em, charmIdx: i, charmAdd: 5, charmSrc: skillBuffSrc(h, i) });
+      charmStun: (s.stun || 0.48) * em, charmIdx: i, charmAdd: 5, charmSrc: skillBuffSrc(h, i) });
   } else if (s.type === 'moonult') {
     // 嫦娥大招：护盾 + 3 秒内 10 道月光随机打周围敌人；护盾持续时间按技能介绍的 3 秒窗口
     h.buffs.shield += h.maxHp * 0.5 * em; h.buffs.shieldT = (s.shieldDur != null ? s.shieldDur : (s.dur || 3));
@@ -595,7 +595,7 @@ function resolveSkill(h, i, ax, ay) {
       G.fx.push({ x: h.x, y: h.y - 44, txt: '无目标', t: 0.8, col: '#ffb0b0' });
       return;
     }
-    h.hunt = { tg: tg, speed: s.speed || du(500), dmg: power * s.ratio, stun: (s.stun || 1.5) * em, col: s.color,
+    h.hunt = { tg: tg, speed: s.speed || du(500), dmg: power * s.ratio, stun: (s.stun || 0.9) * em, col: s.color,
       fly: s.fly !== false, buffSrc: skillBuffSrc(h, i) };
     h.huntT = 9;                          // 追击不设短时限制：一路飞到人身上才停（9s 足够横穿全图）
     h.face = tg.x >= h.x ? 1 : -1;
@@ -674,7 +674,7 @@ function fireOuyiBird(h, tx, ty) {
     x: h.x + ux * 26, y: h.y - 12 + uy * 26, vx: ux * speed, vy: uy * speed,
     r: 26, dmg: h.atk * heroAttackMul(h) * skillLvMul((h.sklv && h.sklv[2]) || 0) * heroSkillDmgMul(h, 2) * fDmg(h) * 4.5, owner: h, team: h.team,
     life: dist / speed, color: '#ffd166', pierce: true, hit: [], bird: true,
-    maxD: dist, trav: 0, stun: 0.6, skill: 1
+    maxD: dist, trav: 0, stun: OUYI_SUN_STUN, skill: 1
   });
   G.fx.push({ x: h.x, y: h.y - 10, r: 48, ring: true, t: 0.35, col: '#ffdf8a' });
   if (h.isPlayer) SFX.skill();

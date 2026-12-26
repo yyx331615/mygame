@@ -54,7 +54,7 @@ function yangjianBasic(h, t, power) {
     /* 平刺：武器沿朝向直着捅出去，飞满射程就收 */
     life: h.range / sp, color: frost ? '#9fe4ff' : (empowered ? '#ff7a2a' : '#e8a06a'),
     pierce: true, hit: [], halb: frost ? 2 : (empowered ? 3 : 1), len: YJ_HALB_LEN, wid: YJ_HALB_WID,
-    slow: frost ? 0.2 : 0, freeze: freezeHit, ang: a, flat: 1, basic: 1,
+    slow: frost ? YANGJIAN_FROST_SLOW : 0, freeze: freezeHit, ang: a, flat: 1, basic: 1,
     buffSrc: frost ? { hero: 'yangjian', idx: 1 } : null
   });
   G.fx.push({ x: h.x + Math.cos(a) * 22, y: h.y - 8 + Math.sin(a) * 22, r: empowered ? 15 : 10, boom: 1, t: 0.12,

@@ -207,7 +207,7 @@ function testDmgRecord(dmg) {
 /* 红孩儿·三昧真火（v301 按 参数.txt 同步）：
    0 级即生效；自身普攻或技能对敌人造成伤害后有 50% 概率附加真火印记，真火灵弹必定施加（100%）。
    印记为负面状态，持续 6 秒，叠满 3 层立即爆炸：对半径 120 距离内敌人造成
-   0/1/2/3/4/5 级 = 50%/100%/150%/200%/250%/300% 攻击力伤害；眩晕 0/0/0/0/0.25/0.5 秒，随后清空印记。 */
+   0/1/2/3/4/5 级 = 50%/100%/150%/200%/250%/300% 攻击力伤害；眩晕 0/0/0/0/0.15/0.3 秒（v394 原 0.25/0.5s -40%），随后清空印记。 */
 function sanmeiTryMark(src, dst, chance) {
   if (!src || !dst || !src.isHero || !src.def || src.def.id !== 'honghaier') return;
   const P = src.def.pas;
@@ -231,7 +231,7 @@ function sanmeiExplode(src, dst, P) {
   const rr = du(P.radius || 120);
   const ex = dst.x, ey = dst.y;
   const dmg = src.atk * heroAttackMul(src) * fDmg(src) * ratio;
-  const stuns = P.stuns || [0, 0, 0, 0, 0.25, 0.5];
+  const stuns = P.stuns || [0, 0, 0, 0, 0.15, 0.3];
   const stunT = stuns[Math.min(lv, stuns.length - 1)] || 0;
   const stunSrc = { hero: 'honghaier', idx: 2 };
   G.fx.push({ x: ex, y: ey - 8, r: rr, boom: 1, t: 0.3, col: '#ff6b3d', s4: 1 });
@@ -240,7 +240,7 @@ function sanmeiExplode(src, dst, P) {
   foesOf(src).slice().forEach(o => {
     if (o && !o.dead && (!o.isHero || o.alive) && o.hp > 0 && D2(o, { x: ex, y: ey }) <= rr + hitRadius(o)) {
       hurt(src, o, dmg, { sanmeiExplode: true, fbAoe: true });
-      /* 印记爆炸眩晕按天赋等级：0~3级 0秒，4级 0.25秒，5级 0.5秒；技能免疫与霸体不进入眩晕 */
+      /* 印记爆炸眩晕按天赋等级：0~3级 0秒，4级 0.15秒，5级 0.3秒（v394 -40%）；技能免疫与霸体不进入眩晕 */
       if (stunT > 0 && !o.dead && o.buffs && !controlImmune(o)) {
         const oldStun = o.buffs.stunT || 0;
         const st = Math.max(oldStun, stunT);
@@ -645,7 +645,11 @@ function killEntity(dst, src) {
     }
     if (src && src.isHero) addXp(src, dst.xp);
     fabaoOnCreepKill(cr2, dst);
-    // v391：固定点位野怪被击败后不立即原地复活；桃妖每 25 秒、桃精每 120 秒按固定刷新点补缺（原位置存活则跳过）
+    /* v394：桃妖逐只独立计时——该只死亡时登记 25 秒后仅复活同一槽位；桃精仍走全局每 120 秒固定补缺 */
+    if (!dst.elite && dst.isCreep && !dst.summoned && typeof dst.slot === 'number' && dst.slot >= 0) {
+      if (!Array.isArray(G.creepRespawns)) G.creepRespawns = [];
+      G.creepRespawns.push({ slot: dst.slot, t: CFG.creepRespawn });
+    }
   }
 }
 
@@ -666,7 +670,7 @@ function useRune(h, ax, ay) {
     G.fx.push({ x: h.x + ux * dd, y: h.y + uy * dd, r: 28, ring: true, t: 0.32, col: '#6fd3ff' });
   }
   else if (t === '火') { h.buffs.atkUp = Math.max(h.buffs.atkUp, 0.5); h.buffs.atkT = 6; setBuffSrc(h, 'atk', { rune: '火', name: '火符' }); }
-  else if (t === '土') { fireProj(h, ux, uy, h.atk * 3.4, { speed: du(640), color: '#c9a06a', stun: 1.5, r: 24, buffSrc: { rune: '土', name: '土符' } }); }
+  else if (t === '土') { fireProj(h, ux, uy, h.atk * 3.4, { speed: du(640), color: '#c9a06a', stun: RUNE_TU_STUN, r: 24, buffSrc: { rune: '土', name: '土符' } }); }
   G.fx.push({ x: h.x, y: h.y - 46, txt: t + '符', t: 0.9, col: RUNE_INFO[t].c });
   if (h.isPlayer) SFX.skill();
 }

@@ -255,7 +255,7 @@ function startBattle(opt) {
     final: { team: -1, t: 0, fired: false },
     camps: CAMP_DEF.map(c => ({ x: c.x, y: c.y, elite: !!c.elite })),
     nextRune: 0, lastHud: 0, king: null, shk: 0, hs: 0,
-    creepWaveT: CFG.creepWave, eliteT: CFG.eliteWave,   // v391：桃妖 25s / 桃精 120s 定点补缺计时
+    creepRespawns: [], eliteT: CFG.eliteWave,   // v394：桃妖逐只死亡计时队列 / 桃精 120s 固定补缺计时
     /* 测试模式：无对局结算 / 无缩圈 / 右侧输出表数据 */
     testMode: testOpt, testDummy: testOpt ? testDummy : null, testElites: [],
     testDmgLog: [], testDmgTotal: 0, testDmgCount: 0, testDmgLastT: null,
@@ -468,7 +468,7 @@ function makeHero(def, team, isPlayer, name, fabaoIds) {
     faceY: 0, faceYT: 0, faceS: 0, faceHoldT: 0,   // v386 纯本地视觉：朝向纵向档位（+1 朝上/0 水平/-1 朝下）、目标档位、行进水平符号（纯上下=0）；v393 出手后朝向锁定时长
     yaw: team ? Math.PI : 0, yawT: team ? Math.PI : 0,   // v387 纯本地视觉：真实轮盘朝向角 β（弧度；0右/π/2下/π左/-π/2上），仅供方向帧选档，不进快照
     maxHp: hp, hp, atk: Math.round(def.atk), def_: 0, defR: def.defR || 0.7,
-    speed: Math.round(du(def.speed)), range: du(def.atkRange) * HERO_ATK_RANGE_MUL, atkCd: (def.atkCd || 0.8) * HERO_ATK_CD_MUL,
+    speed: Math.round(du(def.speed)), range: du(def.atkRange) * HERO_ATK_RANGE_MUL, atkCd: (def.atkCd || 0.8) * heroAtkCdBaseMul(def),
     atkTimer: 0, peaches: 0, cap: def.cap || CAP[def.id] || 600, kills: 0, deaths: 0, assists: 0,   // v389：战绩栏 K/D/A（deaths/assists 缺省 0，随快照尾部同步）
     level: 1, xp: 0, alive: true, dead: false, respawnT: 0, deathX: 0, deathY: 0,
     dieT: 0, deathFallDir: 1, deathFace: 1, _dieDust: 0,
@@ -592,7 +592,7 @@ function recalcHero(h) {
   if (oldMax) h.hp = Math.min(h.maxHp, h.hp + Math.max(0, h.maxHp - oldMax));
   else h.hp = h.maxHp;
   h.speed = Math.round(du(h.baseSpd) * sm);   /* baseSpd 是「距离/秒」，按固定 1 像素 = 1.6 距离换算成世界像素/秒 */
-  h.atkCd = (d.atkCd || 0.8) * HERO_ATK_CD_MUL / (1 + asBonus);
+  h.atkCd = (d.atkCd || 0.8) * heroAtkCdBaseMul(d) / (1 + asBonus);
   h.defR = clamp((d.defR || 0.7) * dr, 0.2, 1);
   const oldCdMul = h.cdMul || 1;
   h.cdMul = (h.baseCdMul || 1) * h.pasCd;

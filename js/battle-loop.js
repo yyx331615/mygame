@@ -25,7 +25,7 @@ function tickSkillVfx(dt) {
   G.zones.forEach(z => {
     z.life -= dt; z.tick -= dt;
     if (z.liusha) {
-      /* 流沙河·TbSkill 2256：半径 200→317 线性扩张；每 0.5 秒 32% 伤害 + 25% 骨鱼，命中减速 20%（平铺不叠层，0.6 秒） */
+      /* 流沙河·TbSkill 2256：半径 200→317 线性扩张；每 0.5 秒 32% 伤害 + 25% 骨鱼，v394 命中减速 10%（原 20% 减半；平铺不叠层，0.6 秒） */
       z.r = Math.min(z.r1, z.r0 + (z.r1 - z.r0) * clamp(1 - z.life / z.maxLife, 0, 1));
       if (z.tick <= 0) {
         const iv = z.iv || 0.5;
@@ -54,7 +54,7 @@ function tickSkillVfx(dt) {
             o.buffs.slow = Math.max(o.buffs.slow || 0, z.slow); o.buffs.slowT = 1.5;
             if (z.buffSrc) o.buffs.slowSrc = z.buffSrc;
           }
-          if (z.stun && o.buffs && !controlImmune(o)) {           // 发球：炸到的人眩晕 1.5 秒（霸体/控制免疫不生效）
+          if (z.stun && o.buffs && !controlImmune(o)) {           // 发球：炸到的人眩晕 0.9 秒（v394 原 1.5 秒 -40%；霸体/控制免疫不生效）
             const st2 = z.stun;
             o.buffs.stun = Math.max(o.buffs.stun || 0, st2);
             o.buffs.stunT = Math.max(o.buffs.stunT || 0, st2);
@@ -494,10 +494,15 @@ function update(dt) {
     });
   } else {
     G.creeps.forEach(c => neutralTick(c, dt));
-    // v391：桃妖每 25 秒按固定刷新点补缺（原位置存活则跳过），补满 42 只
-    G.creepWaveT = (G.creepWaveT === undefined ? CFG.creepWave : G.creepWaveT) - dt;
-    if (G.creepWaveT <= 0) { G.creepWaveT = CFG.creepWave; spawnCreepWave(false); }
-    // v391：桃精每 120 秒按固定刷新点补缺（原位置存活则跳过），补满 14 只
+    /* v394：桃妖改为每只独立计时——某只桃妖死亡后登记 25 秒，到点只复活该槽位这一只；
+       取消原「每 25 秒按固定刷新点补满 42 只桃妖」的固定波次。 */
+    G.creepRespawns = G.creepRespawns || [];
+    for (let i = G.creepRespawns.length - 1; i >= 0; i--) {
+      const q = G.creepRespawns[i];
+      q.t -= dt;
+      if (q.t <= 0) { G.creepRespawns.splice(i, 1); respawnSmallCreep(q.slot); }
+    }
+    // 桃精刷新模式不变：每 120 秒按固定刷新点补缺（原位置存活则跳过），缺多少补多少（共 14 只）
     G.eliteT = (G.eliteT === undefined ? CFG.eliteWave : G.eliteT) - dt;
     if (G.eliteT <= 0) { G.eliteT = CFG.eliteWave; spawnEliteWave(); }
     compact(G.creeps, c => !c.dead);

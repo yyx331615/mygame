@@ -14,7 +14,7 @@ function drawHomeArt(){
 
 /* ============ 首页渲染 ============ */
 function heroStatRows(h){
-  /* v393：面板展示值同步全局调整（普攻射程 ×0.70、移速 ×0.98、普攻间隔 ×1.10） */
+  /* v393：面板展示值同步全局调整（普攻射程 ×0.70、移速 ×0.98、普攻间隔 ×1.10）；v394 巨灵神额外 ×1/0.90 */
   const rMul = (typeof HERO_ATK_RANGE_MUL === 'number') ? HERO_ATK_RANGE_MUL : 1;
   const sMul = (typeof HERO_MOVE_SPEED_MUL === 'number') ? HERO_MOVE_SPEED_MUL : 1;
   const cMul = (typeof HERO_ATK_CD_MUL === 'number') ? HERO_ATK_CD_MUL : 1;
@@ -22,7 +22,8 @@ function heroStatRows(h){
   const hp = Math.round(h.hp);
   const spd = Math.round(h.speed * sMul);
   const def = Math.round((1-(h.defR||0))*100);
-  const rate = Math.round((1/((h.atkCd || 0.8) * cMul))*100)/100;
+  const cBase = (typeof heroAtkCdBaseMul === 'function') ? heroAtkCdBaseMul(h) : cMul;
+  const rate = Math.round((1/((h.atkCd || 0.8) * cBase))*100)/100;
   return [
     {k:'生命', v:hp},
     {k:'攻击', v:atk},

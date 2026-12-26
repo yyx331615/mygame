@@ -21,6 +21,23 @@ function du(d) { return d / DIST_PER_PX; }   /* 距离 → 世界像素（固定
 const HERO_ATK_RANGE_MUL = 0.70;
 const HERO_MOVE_SPEED_MUL = 0.98;
 const HERO_ATK_CD_MUL = 1.10;
+/* v394 本轮数值口径：
+   · 巨灵神普攻频率额外 -10%：攻击间隔 ÷ 0.90（在全体 ×1.10 基础上叠加）；
+   · 任何英雄造成的敌方减速 -50%：下表各 slow 数值均已 ×0.50；
+   · 任何英雄造成的眩晕时长 -40%：下表各眩晕数值均已 ×0.60（冻结/恐惧/定身保持原时长，不在此列）。 */
+const HERO_SLOW_MUL = 0.50;
+const HERO_STUN_DUR_MUL = 0.60;
+const JULINGSHEN_ATK_FREQ_MUL = 0.90;
+const LIUSHA_SLOW = 0.20 * HERO_SLOW_MUL;          // 流沙河减速 20% → 10%
+const WUCHANGQIN_SLOW = 0.10 * HERO_SLOW_MUL;      // 无常琴减速 10% → 5%
+const BAIXIANG_SLASH_SLOW = 0.30 * HERO_SLOW_MUL;  // 白象王嗜血连击减速 30% → 15%
+const YANGJIAN_FROST_SLOW = 0.20 * HERO_SLOW_MUL;  // 二郎神冰刀减速 20% → 10%
+const OUYI_SUN_STUN = 0.60 * HERO_STUN_DUR_MUL;    // 后羿射日眩晕 0.6s → 0.36s
+const ROLL_STUN_DUR = 1.50 * HERO_STUN_DUR_MUL;    // 巨灵滚滚撞击眩晕 1.5s → 0.9s
+const RUNE_TU_STUN = 1.50 * HERO_STUN_DUR_MUL;     // 土符眩晕 1.5s → 0.9s
+function heroAtkCdBaseMul(def) {
+  return HERO_ATK_CD_MUL * (def && def.id === 'julingshen' ? 1 / JULINGSHEN_ATK_FREQ_MUL : 1);
+}
 const HEROES = [
   {id:'ouyi',name:'后羿',title:'射日神弓',price:0,priceSrc:'新手英雄',color:'#f2c14e',hp:2200,hpGrow:155,atk:110,atkGrow:6.5,defR:0.6796875,speed:190,atkRange:300,atkCd:0.6,cap:500,
    desc:'原版：2200 血 / 110 攻 / 射程 9 / 攻速 0.6s',
@@ -39,7 +56,7 @@ const HEROES = [
   {id:'qingshe',name:'小青',title:'青蛇缠影',price:0,priceSrc:'活动兑换',color:'#4de0a5',hp:1550,hpGrow:118,atk:60,atkGrow:3.69921875,defR:0.6796875,speed:190,atkRange:133,atkCd:0.5,cap:1000,
    desc:'原版：1550 血 / 60 攻 / 射程 4 / 攻速 0.5s',
    skills:[
-     {name:'毒液',cd:9,type:'snake',aim:'point',ratio:0.88,radius:95,dur:6,tick:0.5,range:340,speed:780,slow:0.3,color:'#6ee7a5',desc:'抛出一条毒蛇，落地化成毒水：6秒内每0.5秒造成44%伤害，被毒水伤到的单位减速30%'},
+     {name:'毒液',cd:9,type:'snake',aim:'point',ratio:0.88,radius:95,dur:6,tick:0.5,range:340,speed:780,slow:0.30 * HERO_SLOW_MUL,color:'#6ee7a5',desc:'抛出一条毒蛇，落地化成毒水：6秒内每0.5秒造成44%伤害，被毒水伤到的单位减速15%'},
      {name:'青蛇剑舞',cd:5,type:'blade',ratio:4.0,radius:120,self:true,delay:0.14,color:'#2ecc9b',desc:'点击以自身为中心释放：召出圆形刀阵，凝聚后造成 400% 攻击范围伤害'},
      {name:'千蛇刀阵',cd:15,type:'blade',ratio:4.0,radius:120,self:true,delay:0,head:0.5,span:0.25,waves:2,waveLv:1,lvPower:false,color:'#7ce0c0',desc:'点击以自身为中心释放：头顶先悬一把剑 0.5 秒（期间自身定身且无敌），随后每 0.25 秒落一次刀阵，初始 2 次，每次造成 400% 攻击范围伤害（伤害固定不随等级提升，每加 1 级多召唤 1 次）'}]},
 
@@ -47,13 +64,13 @@ const HEROES = [
    desc:'原版：1750 血 / 54 攻 / 射程 8 / 攻速 0.9s',
    skills:[
      {name:'月光',cd:3,type:'line',aim:'dir',ratio:4.2,length:500,width:100,rampUp:0.5,color:'#cfe0ff',desc:'朝指定方向打出一道月光冲击波（长500、宽100距离），造成420%伤害；越远越痛，最远端额外+50%伤害（独立增伤）'},
-     {name:'奔月',cd:4,type:'charm',aim:'point',dist:280,radius:80,stun:0.8,color:'#a9c7ff',desc:'向指定方向位移，短暂魅惑碰到的目标（每魅惑一个，冷却 +5 秒）'},
+     {name:'奔月',cd:4,type:'charm',aim:'point',dist:280,radius:80,stun:0.80 * HERO_STUN_DUR_MUL,color:'#a9c7ff',desc:'向指定方向位移，短暂魅惑碰到的目标（每魅惑一个，冷却 +5 秒）'},
      {name:'大招',cd:32,type:'moonult',ratio:0.7,ticks:10,dur:3,shieldDur:3,color:'#bcd4ff',desc:'获得50%生命护盾、减伤10%，3秒内打出10道月光，每道造成70%伤害'}]},
 
   {id:'anglidaxian',name:'羊力大仙',title:'冰霜羚羊',price:566,priceSrc:'566闹币',color:'#9fe8ff',hp:1675,hpGrow:105,atk:84,atkGrow:6.5,defR:0.671875,speed:190,atkRange:267,atkCd:0.7,cap:800,
    desc:'原版：1675 血 / 84 攻 / 射程 8 / 攻速 0.7s',
    skills:[
-     {name:'发球',cd:10,type:'ring',aim:'point',ratio:2.4,radius:100,wait:1,stun:1.5,range:420,speed:900,color:'#9fe8ff',desc:'朝目标点丢出一个能量圆环，落地停 1 秒后炸一次，造成 240% 攻击范围伤害并眩晕 1.5 秒'},
+     {name:'发球',cd:10,type:'ring',aim:'point',ratio:2.4,radius:100,wait:1,stun:1.50 * HERO_STUN_DUR_MUL,range:420,speed:900,color:'#9fe8ff',desc:'朝目标点丢出一个能量圆环，落地停 1 秒后炸一次，造成 240% 攻击范围伤害并眩晕 0.9 秒'},
      {name:'火球',cd:10,type:'fireball',aim:'dir',ratio:2.0,radius:32,boomR:75,speed:200,flyT:1.2,iv:0.2,range:420,color:'#ff8a3d',desc:'瞬发：朝指定方向推出一团直径64的火球；碰到就立刻受200%伤害，只要还在火焰范围内就每0.2秒再受200%；火球每秒飞200距离，1.2秒后爆炸，爆炸直径150（对范围内再补一次200%）'},
      {name:'恶羊吞虎',cd:25,type:'homing',heroLock:true,sheep:1,ratio:8.0,hits:1,speed:300,range:700,color:'#bfe9ff',desc:'对700内距离最近的敌方英雄释放一个羊头，以300距离/秒一路追踪，追上后爆炸造成800%伤害；范围里没有敌方英雄会提示“无合适的目标”'}]},
 
@@ -69,16 +86,16 @@ const HEROES = [
    skills:[
      {name:'三连斩',cd:6,charges:3,type:'triDash',aim:'point',ratio:1.5,dist:280,radius:52,speed:1000,color:'#c9d6ff',desc:'可蓄3次，每6秒回一层：按住拖向目标地点松手，冲向该处，沿途敌人各受150%伤害。'},
      {name:'换兵器',cd:3,type:'weapon',color:'#9fd8ff',desc:'3 秒切换一次：切到冰刀直接获得 3 秒冰霜之力，首次普攻冻结敌人 1 秒；切到红刀直接获得 3 秒神力，首次普攻造成 2 倍伤害。效果触发或超时后状态立即消失'},
-     {name:'天眼追魂',cd:20,type:'hunt',ratio:3.0,stun:1.5,speed:500,fly:true,color:'#8fa8ff',desc:'点技能弹出敌方英雄头像，滑到其中一个松手：化作飞鹰飞翔至目标，飞行过程可直接穿过障碍；飞行中可释放其他技能，技能出手后立即结束追魂飞行。命中造成300%伤害并眩晕1.5秒'}]},
+     {name:'天眼追魂',cd:20,type:'hunt',ratio:3.0,stun:1.50 * HERO_STUN_DUR_MUL,speed:500,fly:true,color:'#8fa8ff',desc:'点技能弹出敌方英雄头像，滑到其中一个松手：化作飞鹰飞翔至目标，飞行过程可直接穿过障碍；飞行中可释放其他技能，技能出手后立即结束追魂飞行。命中造成300%伤害并眩晕0.9秒'}]},
 
   {id:'julingshen',name:'巨灵神',title:'法天象地',price:566,priceSrc:'566闹币',color:'#ff9e6b',hp:2300,hpGrow:145,atk:72,atkGrow:4.6015625,defR:0.5390625,speed:190,atkRange:133,atkCd:0.8,cap:600,
    desc:'原版：2300 血 / 72 攻 / 射程 4 / 攻速 0.8s',
    skills:[
-     {name:'巨灵狂击',cd:5,type:'atkFast',atkSpd:3,shots:6,shotsLv:1,color:'#ff9e6b',desc:'攻速提升到4倍（普攻间隔0.8→0.2秒），持续6次普攻',
+     {name:'巨灵狂击',cd:5,type:'atkFast',atkSpd:3,shots:6,shotsLv:1,color:'#ff9e6b',desc:'攻速提升到4倍（普攻间隔0.98→0.24秒），持续6次普攻',
       lvText:['持续7次普攻','持续8次普攻','持续9次普攻','持续10次普攻']},
      // 原版 2123：自身周围固定圆范围，RangeParamArray[0]=5，施法距离 0（自身）；变大技能 2124 为 10。
      // 以普攻 RangeParam=4 对应 atkRange=133 校准原始距离值；du() 会统一换算为世界像素。
-     {name:'双锤互击',cd:9,type:'aoe',ratio:3.36,radius:166,bigRadiusMul:2,slow:0.7,color:'#ff7a3d',desc:'周围造成 336% 攻击范围伤害，减速 70% 持续 1.5 秒'},
+     {name:'双锤互击',cd:9,type:'aoe',ratio:3.36,radius:166,bigRadiusMul:2,slow:0.70 * HERO_SLOW_MUL,color:'#ff7a3d',desc:'周围造成 336% 攻击范围伤害，减速 35% 持续 1.5 秒'},
      {name:'法天象地',cd:22,type:'big',atkUp:0.25,defUp:0.25,shield:0.25,rangeMul:2,skillRangeMul:2,dur:8,visDur:8,visScale:3,color:'#ffb066',desc:'身躯放大3倍持续8秒：攻击与防御+25%、攻击范围和双锤范围翻倍，并获得25%生命护盾'}]},
 
   {id:'liushadawang',name:'流沙大王',title:'流沙河主',price:1888,priceSrc:'1888闹币',color:'#e0b060',hp:2125,hpGrow:125,atk:64,atkGrow:4.80078125,defR:0.62890625,speed:190,atkRange:133,atkCd:0.7,cap:1000,
@@ -87,12 +104,12 @@ const HEROES = [
      {name:'流沙跃击',cd:6,type:'liushaLeap',dist:267,ratio:1.85,stun:1.5,speed:1000,radius:45,color:'#e6b860',desc:'自动冲向267距离内生命最低的敌人，造成185%攻击伤害并定身1.5秒，命中必定触发骨鱼之灵；范围内没有合适目标时提示“无合适的目标”且不进入冷却'},
      {name:'怨骨念珠',cd:5.5,type:'liushaPearl',self:true,range:133,ratio:1.55,dur:5,radius:33,lvMul:[1.4,1.4,1.6,1.6],color:'#e8c26b',desc:'在周围召唤3颗怨骨念珠围绕自己，持续5秒；每颗念珠首次碰到敌人造成155%攻击伤害，并有20%几率触发骨鱼之灵',
       lvText:['技能伤害加40%','技能伤害加40%','技能伤害加60%','召唤4颗怨骨念珠']},
-     {name:'流沙河',cd:24,type:'liushaRiver',self:true,range:200,radius:200,ratio:0.32,dur:4,r0:200,r1:317,tick:0.5,slow:0.2,slowDur:0.6,exitRatio:2.6,exitRadius:117,exitDelay:0.6,color:'#d9a441',desc:'原地召唤缓缓扩大的流沙区域，持续4秒，范围从200扩大到317；流沙大王在河中移速+50%并隐身，敌人每0.5秒受到32%攻击伤害并减速20%；持续4秒后钻出，0.6秒后对周围半径117范围造成260%攻击伤害；受流沙伤害的敌人有25%几率触发骨鱼之灵。'}]},
+     {name:'流沙河',cd:24,type:'liushaRiver',self:true,range:200,radius:200,ratio:0.32,dur:4,r0:200,r1:317,tick:0.5,slow:LIUSHA_SLOW,slowDur:0.6,exitRatio:2.6,exitRadius:117,exitDelay:0.6,color:'#d9a441',desc:'原地召唤缓缓扩大的流沙区域，持续4秒，范围从200扩大到317；流沙大王在河中移速+50%并隐身，敌人每0.5秒受到32%攻击伤害并减速10%；持续4秒后钻出，0.6秒后对周围半径117范围造成260%攻击伤害；受流沙伤害的敌人有25%几率触发骨鱼之灵。'}]},
 
   {id:'baixiangwang',name:'白象王',title:'镇岳象王',price:1888,priceSrc:'1888闹币',color:'#e8dcc0',hp:2500,hpGrow:168,atk:45,atkGrow:3.25,defR:0.5,speed:190,atkRange:167,atkCd:0.7,cap:1000,
    desc:'原版：2500 血 / 45 攻 / 射程 5 / 攻速 0.7s / 防御 50',
    skills:[
-     {name:'象鼻突袭',cd:8,type:'bxNose',aim:'dir',range:300,dist:300,length:350,radius:50,ratio:3.6,speed:1000,stun:1.5,color:'#ffe0a3',desc:'朝指定方向伸出象鼻（最远350距离），对碰到的首个目标造成360%攻击伤害并眩晕1.5秒，0.3秒后将自己拉向目标；命中后下一次普攻立即变为嗜血连击'},
+     {name:'象鼻突袭',cd:8,type:'bxNose',aim:'dir',range:300,dist:300,length:350,radius:50,ratio:3.6,speed:1000,stun:1.50 * HERO_STUN_DUR_MUL,color:'#ffe0a3',desc:'朝指定方向伸出象鼻（最远350距离），对碰到的首个目标造成360%攻击伤害并眩晕0.9秒，0.3秒后将自己拉向目标；命中后下一次普攻立即变为嗜血连击'},
      {name:'破胆象吼',cd:12,type:'bxRoar',self:true,radius:183,fear:1.0,atkDown:0.25,atkDownDur:4.0,color:'#f0d28a',desc:'使周围183距离内的敌方英雄陷入恐惧并朝远离你的方向移动1秒，同时使其攻击降低25%，持续4秒',
       lvText:['恐惧1秒、攻击降低25%持续4秒','同1级（本技能无伤害成长）','同1级（本技能无伤害成长）','同1级（本技能无伤害成长）']},
      {name:'旋枪',cd:6,type:'bxSpear',aim:'point',range:300,radius:120,ratioPath:3.5,ratioTick:0.5,tick:0.2,speed:900,retSpeed:1150,autoRet:4,color:'#e9c97d',desc:'朝指定地点抛出旋枪（最远300距离），对抛出和返回路径上的敌人分别造成350%攻击伤害，并每0.2秒对落点周围120距离内的敌人造成50%攻击伤害；再次点击可收回旋枪。4秒内长枪会自动回收'}
@@ -111,20 +128,20 @@ const HERO_MAP = {}; HEROES.forEach(h=>HERO_MAP[h.id]=h);
 /* ============ 英雄天赋（技能树第 4 格，随加点成长） ============ */
 const PAS = {
   ouyi:        {n:'射日神弓', k:'as',  base:0.05, p:0.05, d:'普攻攻速增加5%'},
-  honghaier:   {n:'三昧真火', k:'sanmei', p:0, max:5, ratios:[0.5, 1.0, 1.5, 2.0, 2.5, 3.0], stuns:[0, 0, 0, 0, 0.25, 0.5], radius:120, maxStack:3, dur:6, markChance:0.5, bombChance:1,
+  honghaier:   {n:'三昧真火', k:'sanmei', p:0, max:5, ratios:[0.5, 1.0, 1.5, 2.0, 2.5, 3.0], stuns:[0, 0, 0, 0, 0.25 * HERO_STUN_DUR_MUL, 0.5 * HERO_STUN_DUR_MUL], radius:120, maxStack:3, dur:6, markChance:0.5, bombChance:1,
                 d:'【被动】红孩儿0级即可施加三昧真火印记（负面状态），自身普攻或技能对敌人造成伤害后有50%概率附加真火印记、真火灵弹必定施加；印记持续6秒，叠加到3层时爆炸，对半径120距离内敌人造成50%攻击伤害并眩晕'},
   qingshe:     {n:'刀意', k:'dao', p:0, max:4, cd:3, ratio:2.0,
                 d:'普通攻击附加刀意：突袭到目标身前斩击，造成 200% 伤害，并把伤害全额转化为自身生命（冷却 3 秒，受冷却缩减影响）'},
   change:      {n:'月光祝福', k:'atk', base:0.05, p:0.05, d:'攻击力每级+5%'},
   anglidaxian: {n:'背水一战', k:'bs',  p:0.15, d:'生命低于 50% 时，最终伤害每级 +15%（满级 +75%）'},
   jinjiao:     {n:'紫金葫芦', k:'cd',  base:0.05, p:0.05, d:'技能冷却每级-5%'},
-  yangjian:    {n:'哮天犬',   k:'dog', baseRatio:0.5, growRatio:0.5, stunChance:0.15, stunT:1,
-                d:'哮天犬自动追击撕咬，普攻造成50%攻击力伤害，并有15%概率眩晕目标1秒。超出英雄300距离会跟上英雄'},
+  yangjian:    {n:'哮天犬',   k:'dog', baseRatio:0.5, growRatio:0.5, stunChance:0.15, stunT:1.0 * HERO_STUN_DUR_MUL,
+                d:'哮天犬自动追击撕咬，普攻造成50%攻击力伤害，并有15%概率眩晕目标0.6秒。超出英雄300距离会跟上英雄'},
   julingshen:  {n:'巨灵之力', k:'pdmg', base:0.20, p:0.15, d:'普攻伤害 +20%，每级再 +15%（满级 +80%）'},
   liushadawang: {n:'骨鱼之灵', k:'liusha', p:0, max:5,
                 d:'【被动】流沙大王造成伤害时有几率召唤骨鱼之灵：对目标及其周围小范围造成100%攻击额外伤害并吸血40%。触发概率：普攻30%、怨骨念珠20%/颗、流沙河25%/跳、流沙跃击100%；0级即生效'},
   baixiangwang: {n:'勇猛战将', k:'bx', p:0, max:5,
-                d:'【被动】常驻2层远程防御，每层提升防御9点，普攻范围内每有1名敌方英雄减少1层；获得一个增益状态：每次普攻计数加1，计数在0~4之间循环，计数到第4次后，下次普攻触发嗜血连击。技能效果：对连线方向造成1段100%攻击直线伤害，减速30%持续2秒并吸血40%'},
+                d:'【被动】常驻2层远程防御，每层提升防御9点，普攻范围内每有1名敌方英雄减少1层；获得一个增益状态：每次普攻计数加1，计数在0~4之间循环，计数到第4次后，下次普攻触发嗜血连击。技能效果：对连线方向造成1段100%攻击直线伤害，减速15%持续2秒并吸血40%'},
   xiaobailong: {n:'龙魂', k:'xbl', p:0, max:5,
                 d:'【被动】使用龙斩、龙突、龙舞中的不同基础式后，6秒内下一招会变为终式；连续使用不同终式会触发终式真伤；0级即可触发6%最大生命值真伤，不同基础式间的连招窗口持续6秒'}
 };
@@ -232,7 +249,7 @@ const FABAO257 = [
     effect:'脱战后每0.5秒恢复4%最大生命值。进入战斗状态后每0.5秒恢复1%最大生命值。' },
   { id:'wuchangqin', origId:26, name:'无常琴', tier:'共鸣', img:'https://aka.doubaocdn.com/s/rs7cGuB3KN',
     intro:'无常琴以音律震慑敌人，无视部分防御；对濒死之敌，琴音更会缠身迟滞。',
-    effect:'造成伤害忽视敌方 8.5% 防御；对生命值低于 20% 的敌人造成伤害时，额外施加 10% 减速效果，持续 3 秒。' },
+    effect:'造成伤害忽视敌方 8.5% 防御；对生命值低于 20% 的敌人造成伤害时，额外施加 5% 减速效果，持续 3 秒。' },
   { id:'yinlong', name:'银龙双刃', tier:'共鸣', img:'img/fabao/yinlong.png',
     intro:'银龙双刃随斩杀精英而愈发锋锐，连番施法后更会引动白龙双旋。',
     effect:'每击败 3 个精英力士，提高自身 4.5% 攻击，该效果最多可叠加至 5 次；每使用 6 次技能后，释放白龙被动【龙斩】第一段双旋技能效果。' },

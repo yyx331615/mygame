@@ -2,7 +2,7 @@
  * 夺桃像素版 · 功能模块：白象王专属模块
  * 文件：js/hero-baixiang.js
  * 最后修改：v392（BUILD 392 / 1.9.392，2026-12-26）
- * 本版本改动：v392 新增共鸣·白牙象戟直线连击（复用嗜血连击直线，80% 伤害/8% 吸血/30% 减速），支持自定义倍率与吸血；v385 及以前原样保留
+ * 本版本改动：v394 白象王嗜血连击/白牙象戟减速由 30% 降为 15%（全局减速 -50%）；v392 新增共鸣·白牙象戟直线连击（80% 伤害/8% 吸血），支持自定义倍率与吸血
  * 说明：白象王粒子/渐变辅助、嗜血连击、恐惧、破胆象吼、象鼻突袭、旋枪、逐帧推进与世界层绘制
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
@@ -95,7 +95,7 @@ function bxSegInfo(ax, ay, bx, by, px, py) {
   const cx = ax + vx * t, cy = ay + vy * t;
   return { t: t, dist: Math.hypot(px - cx, py - cy) };
 }
-/* 普攻替换为嗜血连击：1 段直线伤害（100% 起、随天赋提升至 350%），减速 30% 2 秒并吸血 40%
+/* 普攻替换为嗜血连击：1 段直线伤害（100% 起、随天赋提升至 350%），v394 减速 15% 2 秒并吸血 40%
    两段 Line_06 仅保留原版视觉表现，伤害只在第一段 0.20s 结算一次 */
 function baixiangCastSlash(h, t, power) {
   const dx = t.x - h.x, dy = t.y - h.y, dd = Math.hypot(dx, dy) || 1;
@@ -112,7 +112,7 @@ function baixiangCastSlash(h, t, power) {
   G.bxSlashes.push({ owner: h, x0: h.x, y0: h.y - 8, ux: ux, uy: uy, len: len, w: w, t: 0.40, life: 0.20, delay: 0.20, age: 0, stage: 1, deal: false });
   G.fx.push({ x: h.x, y: h.y - 44, txt: '嗜血连击', t: 0.8, col: '#ffd28a' });
 }
-/* v392 共鸣·白牙象戟：下一次普攻替换为白象王【嗜血连击】80% 伤害版本（吸血 8% = 原 40% 的 20%，减速 30% 2 秒） */
+/* v392 共鸣·白牙象戟：下一次普攻替换为白象王【嗜血连击】80% 伤害版本（吸血 8% = 原 40% 的 20%，v394 减速 15% 2 秒） */
 function fabaoBaiyaCastSlash(h, ux, uy) {
   if (!h || !G) return;
   const dd = Math.hypot(ux, uy) || 1; ux /= dd; uy /= dd;
@@ -143,7 +143,7 @@ function baixiangSlashHit(h, q) {
     if (dmg > 0) { total += dmg; hitN++; }
     if (dmg > 0 && o.hp > 0 && !o.dead) {
       if (o.buffs && !controlImmune(o)) {
-        o.buffs.slow = Math.max(o.buffs.slow || 0, 0.3);
+        o.buffs.slow = Math.max(o.buffs.slow || 0, BAIXIANG_SLASH_SLOW);
         o.buffs.slowT = Math.max(o.buffs.slowT || 0, 2.0);
         setBuffSrc(o, 'slow', slowSrc);
       }
@@ -243,7 +243,7 @@ function baixiangFireNose(h, px, py, s, power, visOnly) {
   G.bxNoses.push({
     owner: h, x: h.x, y: h.y - 10, sx: h.x, sy: h.y - 10, ux: ux, uy: uy,
     speed: s.speed || du(1000), maxD: maxD, trav: 0,
-    dmg: power * (s.ratio || 3.6), root: s.stun || 1.5, r: s.radius || du(50),
+    dmg: power * (s.ratio || 3.6), root: s.stun || 0.9, r: s.radius || du(50),
     col: s.color || '#ffe0a3', vis: visOnly ? 1 : 0, spin: 0
   });
   G.fx.push({ x: h.x, y: h.y - 10, r: 22, boom: true, t: 0.18, col: '#ffe0a3' });

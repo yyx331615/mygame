@@ -25,7 +25,7 @@ const CFG = {
   treeOpen: 0, treeYield: 120, treePool: 100, pickRate: 24, pointGold: 70, goldHold: 3,
   /* v391：野怪改为定点刷新。桃妖初始/补缺后 42 只、每 25 秒补缺；桃精 14 只、每 120 秒补缺。
      creepInitial/eliteWaveN 为定点表长度（固定站位表见 CREEP_SMALL_SPOTS / CREEP_ELITE_SPOTS）。 */
-  creepInitial: 42, creepWave: 25, creepWaveN: 42, eliteWave: 120, eliteWaveN: 14, respawn: 8, dropRatio: 0.5,
+  creepInitial: 42, creepRespawn: 25, eliteWave: 120, eliteWaveN: 14, respawn: 8, dropRatio: 0.5,
   runeCycle: 30, cloudClear: 140, ringStart: 420, captTime: 2.2, captRate: 1
 };
 /* v391：野怪固定站位（取自原版小地图标点，已换算世界坐标并做墙体避让）。
@@ -364,7 +364,7 @@ const RUNE_T = ['金', '木', '水', '火', '土'];
 const RUNE_INFO = {
   金: { c: '#ffd479', d: '吃符回血20%·开符再回20%·无敌1.5s' }, 木: { c: '#7ce07c', d: '吃符回血20%·3秒后回满血' },
   水: { c: '#6fd3ff', d: '吃符回血20%·飞翔至指定地点，可穿过障碍' }, 火: { c: '#ff8a3d', d: '吃符回血20%·攻击+50% 6秒' },
-  土: { c: '#c9a06a', d: '吃符回血20%·掷出晕1.5s' }
+  土: { c: '#c9a06a', d: '吃符回血20%·掷出晕0.9s' }
 };
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
@@ -564,7 +564,7 @@ function fabaoBaiyaNearCount(h){
 function fabaoBaiyaCanTrigger(h){
   return !!(h && h.isHero && !h.dead && h.alive && fabaoActive(h, 'baiya') && h.fbState && h.fbState.byReady);
 }
-/* 白牙象戟：消耗 8 秒凝势，下一次普攻改为白象王【嗜血连击】80% 伤害版本（吸血 8% = 原 40% 的 20%，减速 30% 2 秒） */
+/* 白牙象戟：消耗 8 秒凝势，下一次普攻改为白象王【嗜血连击】80% 伤害版本（吸血 8% = 原 40% 的 20%，v394 减速 15% 2 秒） */
 function fabaoBaiyaTryBasic(h, t, ux, uy){
   if (!fabaoBaiyaCanTrigger(h)) return false;
   if ((ux === undefined || uy === undefined || (!ux && !uy)) && t) { ux = t.x - h.x; uy = t.y - h.y; }
@@ -675,11 +675,11 @@ function fabaoOnDamage(src, dst, dmg, opt){
       }
     }
   }
-  /* v392 共鸣·无常琴：对生命值低于 20% 的敌人造成伤害时，额外施加 10% 减速，持续 3 秒（受霸体/控制免疫阻挡） */
+  /* v392 共鸣·无常琴：对生命值低于 20% 的敌人造成伤害时，额外施加减速，持续 3 秒（受霸体/控制免疫阻挡）；v394 减速 10%→5% */
   if (src && src.isHero && src !== dst && src.fbState && fabaoActive(src,'wuchangqin') && src.alive !== false && src.team !== dst.team &&
       dst && !dst.dead && (!dst.isHero || dst.alive) && dst.hp > 0 && dst.maxHp > 0 && dst.hp < dst.maxHp * 0.20 && dst.buffs) {
     if (!controlImmune(dst)) {
-      dst.buffs.slow = Math.max(dst.buffs.slow || 0, 0.10);
+      dst.buffs.slow = Math.max(dst.buffs.slow || 0, WUCHANGQIN_SLOW);
       dst.buffs.slowT = Math.max(dst.buffs.slowT || 0, 3.0);
       setBuffSrc(dst, 'slow', { fabao: 'wuchangqin' });
       src.fbState.wcProcT = 2.0;

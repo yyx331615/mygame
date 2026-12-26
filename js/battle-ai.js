@@ -335,8 +335,8 @@ function throwPeach(c, tg) {
   const tgv = distGain(c.x, c.y);
   if (tgv > 0.02) sweep(big ? 520 : 700, big ? 240 : 360, 0.16, 'triangle', 0.02 * tgv);
 }
-/* v391：定时定点补缺刷新：遍历固定刷新点，某点原有野怪仍存活则跳过，缺则原地补 1 只；
-   桃妖每 25 秒（补满 42 只）、桃精每 120 秒（补满 14 只）。silent=true 用于开局全刷不出刷新特效。 */
+/* v391 固定点位刷新工具：开局全量、桃精每 120 秒按固定刷新点补缺（原位存活则跳过）。
+   v394 起桃妖不再按固定波次补满 42 只：每只桃妖死亡时登记独立 25 秒计时，到点仅复活该槽位（见 respawnSmallCreep）。 */
 function spawnCreepWave(elite, silent) {
   const e = !!elite;
   const spots = e ? CREEP_ELITE_SPOTS : CREEP_SMALL_SPOTS;
@@ -367,6 +367,19 @@ function spawnCreepWave(elite, silent) {
   return arr;
 }
 function spawnEliteWave(silent) { return spawnCreepWave(true, silent); }
+/* v394：桃妖单只独立刷新——仅复活指定固定槽位的一只小怪；原槽位若已存活则不重复生成（双保险）。 */
+function respawnSmallCreep(slot) {
+  const spots = CREEP_SMALL_SPOTS;
+  if (!(slot >= 0 && slot < spots.length)) return null;
+  if (G.creeps.some(c => !c.dead && !c.elite && c.slot === slot)) return null;
+  const p = spots[slot];
+  const c = makeCreep(p[0], p[1], false);
+  c.slot = slot; c.x = p[0]; c.y = p[1]; c.home = { x: p[0], y: p[1] };
+  c.speed = 0; c.wander = null; c.atk = 0; c.range = 0; c.atkTimer = 999; c.face = -1;
+  G.creeps.push(c);
+  G.fx.push({ x: p[0], y: p[1], r: 18, ring: true, t: 0.3, col: '#e7b86a' });
+  return c;
+}
 /* ---------- 二郎神·哮天犬：一个会走路的普通单位；主人出手才下一次进攻指令 ---------- */
 function makeDog(h) {
   return { x: h.x - h.face * 30, y: h.y + 14, r: 14, face: h.face,

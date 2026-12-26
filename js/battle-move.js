@@ -15,7 +15,7 @@ function heroMoveSpeed(h) {
   if (h.huntT > 0 || h.dashT > 0 || h.daoLock > 0) return 0;
   /* 减速最狠也只压到 85%：任何叠加都不许把英雄彻底钉死；玉如意控制免疫期间减速不生效 */
   const ccImm = (h.buffs.ccImmT || 0) > 0;
-  const lsSlow = (!ccImm && (h.buffs.liushaSlowT || 0) > 0) ? 0.20 : 0;
+  const lsSlow = (!ccImm && (h.buffs.liushaSlowT || 0) > 0) ? LIUSHA_SLOW : 0;
   const slowV = ccImm ? 0 : Math.min(0.85, Math.max(0, h.buffs.slow || 0) + lsSlow);
   let sp = h.speed * HERO_MOVE_SPEED_MUL * (1 + (h.buffs.spdUp || 0)) * (1 - slowV) * fabaoMoveMul(h);
   if (liushaInRiver(h)) sp *= 1.5;              // 流沙河：河中移速 +50%
