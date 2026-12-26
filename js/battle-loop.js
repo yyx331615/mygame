@@ -448,12 +448,13 @@ function update(dt) {
     else {
       /* v386：纯本地视觉朝向平滑（约 0.1~0.15s 到位）；只影响绘制，不改坐标/判定/同步 */
       h.faceY = (h.faceY == null ? 0 : h.faceY) + ((h.faceYT || 0) - (h.faceY == null ? 0 : h.faceY)) * Math.min(1, dt * 10);
-      /* v387：轮盘朝向角 yaw 同步平滑（最短弧，约 0.1~0.15s 到位；纯本地视觉，不入快照、不参与判定） */
+      /* v387：轮盘朝向角 yaw 同步平滑（最短弧，约 0.1~0.15s 到位；纯本地视觉，不入快照、不参与判定）
+         v388 修复：最短弧用完整取模（不再只回卷一次 2π），更新后把 h.yaw 规范到 [-π,π]，防止累计多圈后反向急转 */
       var _ya = (h.yaw == null) ? (h.face < 0 ? Math.PI : 0) : h.yaw;
       var _yb = (h.yawT == null) ? _ya : h.yawT;
-      var _yd = _yb - _ya;
-      if (_yd > Math.PI) _yd -= 6.283185307179586; else if (_yd < -Math.PI) _yd += 6.283185307179586;
+      var _yd = ((_yb - _ya + Math.PI) % 6.283185307179586 + 6.283185307179586) % 6.283185307179586 - Math.PI;
       h.yaw = _ya + _yd * Math.min(1, dt * 10);
+      h.yaw = ((h.yaw + Math.PI) % 6.283185307179586 + 6.283185307179586) % 6.283185307179586 - Math.PI;
     }
   });
 

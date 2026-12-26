@@ -114,8 +114,8 @@
     },
     {
       "p": "js/battle-loop.js",
-      "sha1": "78ce2880a4e0784a91dd178f5568960d7ee520ce",
-      "size": 36388
+      "sha1": "4ce9c9eec628fce7fc06c73a00edf42285213c25",
+      "size": 36630
     },
     {
       "p": "js/battle-move.js",
@@ -264,8 +264,8 @@
     },
     {
       "p": "js/sync-snapshot.js",
-      "sha1": "2e660b71a2c6139aa4ab46c3c726d96e0ba2b91b",
-      "size": 57096
+      "sha1": "c961ebcc64cefdc46a160ce19a6ce86b0296b4be",
+      "size": 57336
     },
     {
       "p": "js/ui-fabao.js",
