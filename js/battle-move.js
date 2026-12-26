@@ -17,7 +17,7 @@ function heroMoveSpeed(h) {
   const ccImm = (h.buffs.ccImmT || 0) > 0;
   const lsSlow = (!ccImm && (h.buffs.liushaSlowT || 0) > 0) ? 0.20 : 0;
   const slowV = ccImm ? 0 : Math.min(0.85, Math.max(0, h.buffs.slow || 0) + lsSlow);
-  let sp = h.speed * (1 + (h.buffs.spdUp || 0)) * (1 - slowV) * fabaoMoveMul(h);
+  let sp = h.speed * HERO_MOVE_SPEED_MUL * (1 + (h.buffs.spdUp || 0)) * (1 - slowV) * fabaoMoveMul(h);
   if (liushaInRiver(h)) sp *= 1.5;              // 流沙河：河中移速 +50%
   if ((h.combatT || 0) > 0) sp *= 1 - COMBAT_SLOW;   // 战斗状态（2 秒内打到过 / 被敌方英雄打到过）：移速 -30%
   if (h.craneT > 0) sp *= fabaoActive(h, 'ruyi') ? 1.5 : 1.4;   // 仙鹤形态：移速 +40%；玉如意 +50%
@@ -73,11 +73,16 @@ function moveHero(h, dirx, diry, dt) {
        faceYT = -dy/len/0.55（竖向分量 ≥0.55 满档，中间线性）；faceS = 行进水平符号，纯上下移动为 0；
        |dirx|<0.25 且 |diry|>0.6 时视为纯上下，不翻转 h.face，避免上下走时左右来回翻面 */
     var _ax = Math.abs(dirx), _ay = Math.abs(diry);
+    /* v393：接近纯上下移动时把「横向分量占比」门槛从 0.25/0.6 提到 |dx|>=0.45|dy|：
+       手机摇杆向上/下稍偏时拇指抖动不会让左右朝向反复翻面（巨灵神/人机左右抽搐的朝向侧原因） */
+    var _side = _ax >= _ay * 0.45;
     h.faceYT = clamp(-diry / len / 0.55, -1, 1);
-    h.faceS = (_ax < 0.25 && _ay > 0.6) ? 0 : (_ax > 0.01 ? (dirx > 0 ? 1 : -1) : 0);
+    h.faceS = _side ? (dirx > 0 ? 1 : -1) : 0;
     /* v387：真实轮盘朝向角 β（弧度；0右/π/2朝下/π左/-π/2朝上）——纯本地视觉，只给杨戬默认皮肤方向帧选档用，不进快照、不参与任何判定 */
     h.yawT = Math.atan2(diry, dirx);
-    if (_ax > 0.2 && !(_ax < 0.25 && _ay > 0.6)) h.face = dirx > 0 ? 1 : -1;
+    /* v393：普攻/施法/动作帧期间锁住朝向（faceHoldT / castT / actT），走路不再马上把出手朝向翻回去；
+       否则人机边绕圈边普攻会「出手朝目标 1 帧、下一帧朝移动方向」反复翻面，看起来就是左右抽搐 */
+    if (_ax > 0.2 && _side && !(h.faceHoldT > 0) && !(h.castT > 0) && !(h.actT > 0)) h.face = dirx > 0 ? 1 : -1;
     h.moved = true;
   }
   if (h.moved && hhRedHero(h)) hhMoveTick(h, dt);

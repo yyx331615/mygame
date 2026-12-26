@@ -467,17 +467,18 @@ function drawBasicAtkRangeHint() {
   const fade = holding ? 1 : clamp(tapLeft / 380, 0, 1);
   X.save();
   X.globalCompositeOperation = 'lighter';
-  X.strokeStyle = 'rgba(255,255,255,' + (0.20 * fade).toFixed(3) + ')';
-  X.lineWidth = 9;
+  /* v393：白圈整体略微淡化（光晕/填充/主圈/外虚线 alpha 约降到原来的 70%~78%，线宽同步收细一档） */
+  X.strokeStyle = 'rgba(255,255,255,' + (0.14 * fade).toFixed(3) + ')';
+  X.lineWidth = 8;
   X.beginPath(); X.arc(me.x, me.y, rad, 0, 6.2832); X.stroke();
   X.globalCompositeOperation = 'source-over';
-  X.fillStyle = 'rgba(255,255,255,' + (0.055 * fade).toFixed(3) + ')';
+  X.fillStyle = 'rgba(255,255,255,' + (0.038 * fade).toFixed(3) + ')';
   X.beginPath(); X.arc(me.x, me.y, rad, 0, 6.2832); X.fill();
-  X.strokeStyle = 'rgba(255,255,255,' + (0.96 * fade).toFixed(3) + ')';
-  X.lineWidth = 2.6;
+  X.strokeStyle = 'rgba(255,255,255,' + (0.78 * fade).toFixed(3) + ')';
+  X.lineWidth = 2.3;
   X.beginPath(); X.arc(me.x, me.y, rad, 0, 6.2832); X.stroke();
-  X.strokeStyle = 'rgba(255,255,255,' + (0.5 * fade).toFixed(3) + ')';
-  X.lineWidth = 1.4;
+  X.strokeStyle = 'rgba(255,255,255,' + (0.36 * fade).toFixed(3) + ')';
+  X.lineWidth = 1.2;
   X.setLineDash([6, 9]); X.lineDashOffset = -(G.t || 0) * 36;
   X.beginPath(); X.arc(me.x, me.y, rad + 5, 0, 6.2832); X.stroke();
   X.setLineDash([]);

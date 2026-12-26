@@ -35,6 +35,28 @@ function nearestEnemyHero(h, r) {
   G.heroes.forEach(o => { if (o === h || o.team === h.team || !o.alive) return; const d = D2(h, o) - hitRadius(o); if (d < bd) { bd = d; best = o; } });
   return best;
 }
+/* v393：带迟滞的最近敌方英雄（普攻选目标 / 人机索敌共用）。
+   旧逻辑每帧/每发都严格取最近，两个敌人一左一右距离只差几像素时目标来回跳、英雄跟着左右翻面抽搐；
+   这里若上一目标仍活着、仍在范围内且不比最近目标远超过 margin，就继续打原目标。 */
+function nearestEnemyHeroSticky(h, r, slot, margin) {
+  let best = null, bd = r === undefined ? 1e9 : r;
+  G.heroes.forEach(o => {
+    if (o === h || o.team === h.team || !o.alive) return;
+    const d = D2(h, o) - hitRadius(o);
+    if (d < bd) { bd = d; best = o; }
+  });
+  const sk = slot || '_atkTg';
+  if (!best) { if (h) h[sk] = null; return null; }
+  const prev = h ? h[sk] : null;
+  if (prev && prev !== best && prev.alive && !prev.dead && prev.team !== h.team) {
+    const pd = D2(h, prev) - hitRadius(prev);
+    const lim = r === undefined ? 1e9 : r;
+    const mg = margin == null ? 16 : margin;
+    if (pd < lim && pd <= bd + mg) best = prev;
+  }
+  if (h) h[sk] = best;
+  return best;
+}
 /* 普攻选目标：射程内最近的敌方英雄优先，没英雄才打最近的小怪/召唤物 */
 function atkTarget(h, r) {
   /* 测试模式：金角木桩、中央 4 精英木桩与上方 4 攻击精英都在场，普攻选射程内最近的一个 */
@@ -43,7 +65,9 @@ function atkTarget(h, r) {
     foesOf(h).forEach(o => { if (o === h) return; const d = D2(h, o) - hitRadius(o); if (d < bd) { bd = d; best = o; } });
     return best;
   }
-  const eh = nearestEnemyHero(h, r);
+  const eh = (typeof nearestEnemyHeroSticky === 'function')
+    ? nearestEnemyHeroSticky(h, r, '_atkTg', 16)
+    : nearestEnemyHero(h, r);
   if (eh) return eh;
   return nearestFoe(h, r);
 }
@@ -431,6 +455,83 @@ function buffIconHTML(item, group) {
   return '<div class="buffIco ' + group + '" style="--bc:' + item.color + ';--bg:' + item.bg +
     '" title="' + item.name + '：' + item.desc + '">' + face + stack + time + '</div>';
 }
+/* v393：状态栏按 id 增量复用 DOM（不再每 0.1 秒整段重建 innerHTML）。
+   释放技能后银龙/白牙/芭蕉等图标会持续改秒数或描述，旧实现每次重建 <img> 与节点、并重启 debuff 动画，
+   视觉上就是左下角图标疯狂闪烁；现在图标节点与 <img> 常驻，只改 <i>/<em> 文本、title 和 CSS 变量。 */
+function buffRowSync(el, items, group) {
+  if (!el || !el.appendChild) return;
+  if (!el._buffRecs) { el._buffRecs = {}; el.innerHTML = ''; }
+  const recs = el._buffRecs;
+  const nTxt = String(Math.max(1, items.length));
+  if (el._bv !== nTxt) { el._bv = nTxt; if (el.style.setProperty) el.style.setProperty('--n', nTxt); }
+  const seen = {}, nodes = [];
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    const id = item.id || item.key || ('bi' + i);
+    let rec = recs[id], node;
+    if (!rec) {
+      node = document.createElement('div');
+      rec = { el: node, imgEl: null, iconUrl: null, glyphEl: null, glyphTxt: null,
+        stackEl: null, stackTxt: null, timeEl: null, timeTxt: '', title: null, bc: null, bg: null };
+      recs[id] = rec;
+    } else node = rec.el;
+    const cls = 'buffIco ' + group;
+    if (node.className !== cls) node.className = cls;
+    if (rec.bc !== item.color) { rec.bc = item.color; node.style.setProperty('--bc', item.color); }
+    if (rec.bg !== item.bg) { rec.bg = item.bg; node.style.setProperty('--bg', item.bg); }
+    const title = item.name + '：' + item.desc;
+    if (rec.title !== title) { rec.title = title; node.title = title; }
+    const iconUrl = item.icon || '';
+    if (iconUrl) {
+      if (!rec.imgEl) {
+        if (rec.glyphEl && rec.glyphEl.parentNode === node) node.removeChild(rec.glyphEl);
+        rec.glyphEl = null; rec.glyphTxt = null;
+        rec.imgEl = document.createElement('img');
+        rec.imgEl.alt = ''; rec.imgEl.draggable = false;
+        node.appendChild(rec.imgEl);
+        rec.iconUrl = null;
+      }
+      if (rec.iconUrl !== iconUrl) { rec.iconUrl = iconUrl; rec.imgEl.src = iconUrl; }
+    } else {
+      if (!rec.glyphEl) {
+        if (rec.imgEl && rec.imgEl.parentNode === node) node.removeChild(rec.imgEl);
+        rec.imgEl = null; rec.iconUrl = null;
+        rec.glyphEl = document.createElement('span');
+        node.appendChild(rec.glyphEl);
+        rec.glyphTxt = null;
+      }
+      if (rec.glyphTxt !== item.glyph) { rec.glyphTxt = item.glyph; rec.glyphEl.textContent = item.glyph; }
+    }
+    const stackTxt = item.stack ? String(item.stack) : '';
+    if (stackTxt) {
+      if (!rec.stackEl) { rec.stackEl = document.createElement('em'); node.appendChild(rec.stackEl); rec.stackTxt = null; }
+      if (rec.stackTxt !== stackTxt) { rec.stackTxt = stackTxt; rec.stackEl.textContent = stackTxt; }
+    } else if (rec.stackEl) {
+      if (rec.stackEl.parentNode === node) node.removeChild(rec.stackEl);
+      rec.stackEl = null; rec.stackTxt = null;
+    }
+    const timeTxt = item.time > 0 ? (item.time >= 10 ? String(Math.ceil(item.time)) : item.time.toFixed(1)) : '';
+    if (timeTxt) {
+      if (!rec.timeEl) { rec.timeEl = document.createElement('i'); node.appendChild(rec.timeEl); rec.timeTxt = null; }
+      if (rec.timeTxt !== timeTxt) { rec.timeTxt = timeTxt; rec.timeEl.textContent = timeTxt; }
+    } else if (rec.timeEl) {
+      if (rec.timeEl.parentNode === node) node.removeChild(rec.timeEl);
+      rec.timeEl = null; rec.timeTxt = '';
+    }
+    seen[id] = 1; nodes.push(node);
+  }
+  /* 先删掉已不存在的状态节点，再按顺序复用/插入；常驻节点不会被移动或重建 */
+  for (const k in recs) {
+    if (!seen[k]) {
+      const r = recs[k];
+      if (r && r.el && r.el.parentNode === el) el.removeChild(r.el);
+      delete recs[k];
+    }
+  }
+  for (let j = 0; j < nodes.length; j++) {
+    if (el.children[j] !== nodes[j]) el.insertBefore(nodes[j], el.children[j] || null);
+  }
+}
 function renderHeroBuffs(h) {
   const upEl = document.getElementById('buffUp');
   const downEl = document.getElementById('buffDown');
@@ -441,16 +542,11 @@ function renderHeroBuffs(h) {
     d: groups.down.map(v => [v.id, v.stack])
   });
   const now = (typeof G !== 'undefined' && G && G.t) || 0;
-  if (h && h._buffStruct === structSig && h._buffUiAt != null && now - h._buffUiAt < 0.1) return;
+  const force = !h || h._buffStruct !== structSig;
+  if (!force && h._buffUiAt != null && now - h._buffUiAt < 0.1) return;
   if (h) { h._buffStruct = structSig; h._buffUiAt = now; }
-  /* v380：生成好的 HTML 与上次相同就不写 DOM（没有状态时原来每 0.1 秒给两个容器重设一次空 innerHTML） */
-  const upH = groups.up.map(v => buffIconHTML(v, 'up')).join('');
-  const dnH = groups.down.map(v => buffIconHTML(v, 'down')).join('');
-  const upN = String(Math.max(1, groups.up.length)), dnN = String(Math.max(1, groups.down.length));
-  if (upEl._bv !== upN) { upEl._bv = upN; if (upEl.style.setProperty) upEl.style.setProperty('--n', upN); }
-  if (downEl._bv !== dnN) { downEl._bv = dnN; if (downEl.style.setProperty) downEl.style.setProperty('--n', dnN); }
-  if (upEl._hv !== upH) { upEl._hv = upH; upEl.innerHTML = upH; }
-  if (downEl._hv !== dnH) { downEl._hv = dnH; downEl.innerHTML = dnH; }
+  buffRowSync(upEl, groups.up, 'up');
+  buffRowSync(downEl, groups.down, 'down');
 }
 
 /* v300：测试模式·金角木桩头顶状态栏。
@@ -687,7 +783,7 @@ function isRoller(h) { return !!(h && h.isHero && h.def && h.def.id === 'julings
 function hasSuperArmor(h) { return !!(h && h.buffs && h.buffs.superArmor); }
 function endRoll(h) {
   if (!h || !h.roll) return;
-  h.roll = 0; h.rollT = 0; h.rollSpin = 0; h.rollBreakT = 0; h.rollDustT = 0; h.runT = 0;
+  h.roll = 0; h.rollT = 0; h.rollSpin = 0; h.rollDir = 0; h.rollBreakT = 0; h.rollDustT = 0; h.runT = 0;
   if (h.buffs) h.buffs.superArmor = 0;          // 结束滚动：自动取消霸体增益
   h._rlx = h.x; h._rly = h.y;
 }
@@ -703,7 +799,7 @@ function rollSpinFactor(h) {
   return Math.max(0, Math.min(1, (h.rollT || 0) / ROLL.spinRamp));
 }
 function startRoll(h) {
-  h.roll = 1; h.rollT = 0; h.rollSpin = 0; h.rollBreakT = 0; h.rollDustT = 0; h.runT = 0;
+  h.roll = 1; h.rollT = 0; h.rollSpin = 0; h.rollDir = h.face < 0 ? -1 : 1; h.rollBreakT = 0; h.rollDustT = 0; h.runT = 0;
   if (h.buffs) h.buffs.superArmor = 1;          // 进入滚动：自动附加霸体增益
   h._rlx = h.x; h._rly = h.y;
   G.fx.push({ x: h.x, y: h.y - 54, txt: '巨灵滚滚', t: 1.0, col: '#ffb066' });

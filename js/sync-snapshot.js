@@ -501,7 +501,7 @@ function netHeroFast(h, a, now) {
     if (h.buffs) h.buffs.superArmor = 1;       // 减速期仍属滚动，霸体延续
   } else {
     if (h.buffs) h.buffs.superArmor = 0;
-    if (h.roll) { h.roll = 0; h.rollT = 0; h.rollSpin = 0; h.rollBreakT = 0; h.rollDustT = 0; }
+    if (h.roll) { h.roll = 0; h.rollT = 0; h.rollSpin = 0; h.rollDir = 0; h.rollBreakT = 0; h.rollDustT = 0; }
   }
   h.combatT = fComb / 10;                       // 战斗状态剩余秒数：从机给自机预测移速用
   /* 动作帧同步：普攻/技能动画剩余时长 + 动作码（只取更长，本地自然衰减） */
@@ -511,6 +511,9 @@ function netHeroFast(h, a, now) {
   /* 自己以外的人一律进插值缓冲（人机额外用本地行走，锚点也放进来对齐） */
   if (!h.isPlayer) snapPush(h, a[0], a[1], jump > 140 ? 0 : 200);
   h.face = a[2] || h.face;
+  /* v393：从机滚动中同样锁定本次滚动朝向/旋向，避免快照左右转向把旋转与镜像来回翻 */
+  if (h.roll) { if (!h.rollDir) h.rollDir = h.face < 0 ? -1 : 1; }
+  else h.rollDir = 0;
   /* 血量不硬跳：记目标值，由 netGuestTick 缓动逼近（掉血快、回血慢），血条不再 55ms 一抖 */
   h.hpTar = a[3];
   if (typeof h.hp !== 'number') h.hp = a[3];
@@ -975,7 +978,7 @@ function netGuestTick(dt) {
         const kd = Math.max(0, Math.min(1, h.rollBreakT / ROLL.endRamp));
         h.rollSpin = (h.rollSpin || 0) + dt * ROLL.rev * 6.2831853 * kd;
         h.rollBreakT -= dt;
-        if (h.rollBreakT <= 0) { h.roll = 0; h.rollT = 0; h.rollSpin = 0; h.rollBreakT = 0; h.rollDustT = 0; if (h.buffs) h.buffs.superArmor = 0; }
+        if (h.rollBreakT <= 0) { h.roll = 0; h.rollT = 0; h.rollSpin = 0; h.rollDir = 0; h.rollBreakT = 0; h.rollDustT = 0; if (h.buffs) h.buffs.superArmor = 0; }
       } else {
         h.rollT = (h.rollT || 0) + dt;
         const ks = Math.max(0, Math.min(1, h.rollT / ROLL.spinRamp));

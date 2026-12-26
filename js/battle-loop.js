@@ -333,6 +333,7 @@ function update(dt) {
     if (h.pick > 0) h.pick -= dt;
     if (h.atkAnim > 0) h.atkAnim = Math.max(0, h.atkAnim - dt);
     if (h.actT > 0) h.actT = Math.max(0, h.actT - dt);
+    if (h.faceHoldT > 0) h.faceHoldT = Math.max(0, h.faceHoldT - dt);   // v393：出手后朝向锁定倒计时
     /* v384：二郎神三连斩段数 3 秒窗口（纯视觉；超时回第 1 段） */
     if (h.yjDashT > 0) {
       h.yjDashT = Math.max(0, h.yjDashT - dt);
@@ -402,6 +403,7 @@ function update(dt) {
         if (typeof prepAtkVisual === 'function') prepAtkVisual(h, t);   // v384：三英雄 AI 普攻方向/AtkSign（纯视觉）
         startAct(h, 'atk');
         h.face = t.x >= h.x ? 1 : -1;
+        h.faceHoldT = atkInterval(h) + 0.06;
         const power = basicPower(h);
         if (typeof fabaoBaiyaTryBasic === 'function' && fabaoBaiyaTryBasic(h, t)) {
           /* v392 白牙象戟：本发普攻已替换为 80% 伤害的嗜血连击 */

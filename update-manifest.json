@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 392,
-  "version": "1.9.392",
+  "build": 393,
+  "version": "1.9.393",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -109,7 +109,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "24fed5d8d8060e94c3de4a40f1f7cb4a308602de",
+      "sha1": "e7f932e779fb5a30cfbae80dcae0c8970aa31aad",
       "size": 82451
     },
     {
@@ -119,28 +119,28 @@
     },
     {
       "p": "js/battle-ai.js",
-      "sha1": "422c1180293ddf66d97658d520f5ddffe37014be",
-      "size": 25154
+      "sha1": "d2c03c0faff277cd0d03e974a8b85ff3131e27bd",
+      "size": 27771
     },
     {
       "p": "js/battle-attack.js",
-      "sha1": "f63acd9a6a45967199654592f262c545af22866a",
-      "size": 13331
+      "sha1": "964b351c5ccf4b7b821a5a0b36dee2925c981fe2",
+      "size": 13514
     },
     {
       "p": "js/battle-loop.js",
-      "sha1": "c944b4e0817b9c1cd7f268fa1cd5a9b0008e7385",
-      "size": 36818
+      "sha1": "a82eab246c10339b1660e18c5ba06d5055e05287",
+      "size": 36976
     },
     {
       "p": "js/battle-move.js",
-      "sha1": "d8c79bd61be922f3bc28f4d2042c15d451682735",
-      "size": 26923
+      "sha1": "9d987a8818683016e0e0e33870cb5f35323f7edb",
+      "size": 27499
     },
     {
       "p": "js/battle-query-status.js",
-      "sha1": "097c3ad71b7ed04853bec47094b39e6c997475cb",
-      "size": 42309
+      "sha1": "a1b859cbd4a591ccfe6e2d86b4a86464dbd81d08",
+      "size": 46769
     },
     {
       "p": "js/battle-rules.js",
@@ -159,23 +159,23 @@
     },
     {
       "p": "js/battle-skills.js",
-      "sha1": "88c0db5f15339ee9e02b30136b57c5b49028418a",
-      "size": 36436
+      "sha1": "6cb9e29e79bee2a15628b982b27a882333edd3c0",
+      "size": 36573
     },
     {
       "p": "js/battle-state.js",
-      "sha1": "0e22f04e29e80b7be086ea00ee567b21ac4013fa",
-      "size": 41896
+      "sha1": "2ee85c8dfa8770f0fb657fa13fffa967a9a34e9c",
+      "size": 42098
     },
     {
       "p": "js/boot.js",
-      "sha1": "f8a13f63f5bed192f94eadf29b60e9c1330d581d",
+      "sha1": "17697851891cf4999bc0db2e55d26f5a31712421",
       "size": 22211
     },
     {
       "p": "js/data.js",
-      "sha1": "815163b272d16e23872fcc8c7b36dc3151b3c2dc",
-      "size": 28257
+      "sha1": "1a17c15c63a4c20a8048f4ae8f3420e2012966b0",
+      "size": 28580
     },
     {
       "p": "js/hero-baixiang.js",
@@ -239,8 +239,8 @@
     },
     {
       "p": "js/render.js",
-      "sha1": "78428debd16b32a114f139f8ea86230f829d524f",
-      "size": 105908
+      "sha1": "b47eec9f551ad92833c70f733f2296dde9cd1160",
+      "size": 106075
     },
     {
       "p": "js/result.js",
@@ -284,8 +284,8 @@
     },
     {
       "p": "js/sync-snapshot.js",
-      "sha1": "6747d31543426c54cc04ee663609e57d6603a070",
-      "size": 59656
+      "sha1": "eae89bcc22ab410b173c6bd3f3dd2c57de1247b8",
+      "size": 59897
     },
     {
       "p": "js/ui-fabao.js",
@@ -299,8 +299,8 @@
     },
     {
       "p": "js/ui-home.js",
-      "sha1": "c47a91c8adb2dd62dca5d20303c41507724d7778",
-      "size": 2563
+      "sha1": "796e4764360bb1dfe4da083cf6c1f8360e62e795",
+      "size": 2952
     },
     {
       "p": "js/voice-msg.js",

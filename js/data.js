@@ -16,6 +16,11 @@
    防御值 = 受到伤害的系数（巨灵神 0.54 最肉） */
 const DIST_PER_PX = 1.6;   /* 固定换算：1 世界像素 = 1.6 距离 */
 function du(d) { return d / DIST_PER_PX; }   /* 距离 → 世界像素（固定基准，不随屏幕变化） */
+/* v393 全局英雄基础普攻/移速微调（所有英雄统一口径，技能射程/技能速度/弹道速度不受影响）：
+   普攻范围 ×0.70、移速 ×0.98、普攻间隔 ×1.10（即普攻频率约 -9.1%） */
+const HERO_ATK_RANGE_MUL = 0.70;
+const HERO_MOVE_SPEED_MUL = 0.98;
+const HERO_ATK_CD_MUL = 1.10;
 const HEROES = [
   {id:'ouyi',name:'后羿',title:'射日神弓',price:0,priceSrc:'新手英雄',color:'#f2c14e',hp:2200,hpGrow:155,atk:110,atkGrow:6.5,defR:0.6796875,speed:190,atkRange:300,atkCd:0.6,cap:500,
    desc:'原版：2200 血 / 110 攻 / 射程 9 / 攻速 0.6s',

@@ -465,10 +465,10 @@ function makeHero(def, team, isPlayer, name, fabaoIds) {
   const h = {
     isHero: true, def, hero: def, team, isPlayer, name, color: def.color,
     x: 0, y: 0, r: 15, face: team ? -1 : 1,
-    faceY: 0, faceYT: 0, faceS: 0,   // v386 纯本地视觉：朝向纵向档位（+1 朝上/0 水平/-1 朝下）、目标档位、行进水平符号（纯上下=0）
+    faceY: 0, faceYT: 0, faceS: 0, faceHoldT: 0,   // v386 纯本地视觉：朝向纵向档位（+1 朝上/0 水平/-1 朝下）、目标档位、行进水平符号（纯上下=0）；v393 出手后朝向锁定时长
     yaw: team ? Math.PI : 0, yawT: team ? Math.PI : 0,   // v387 纯本地视觉：真实轮盘朝向角 β（弧度；0右/π/2下/π左/-π/2上），仅供方向帧选档，不进快照
     maxHp: hp, hp, atk: Math.round(def.atk), def_: 0, defR: def.defR || 0.7,
-    speed: Math.round(du(def.speed)), range: du(def.atkRange), atkCd: def.atkCd || 0.8,
+    speed: Math.round(du(def.speed)), range: du(def.atkRange) * HERO_ATK_RANGE_MUL, atkCd: (def.atkCd || 0.8) * HERO_ATK_CD_MUL,
     atkTimer: 0, peaches: 0, cap: def.cap || CAP[def.id] || 600, kills: 0, deaths: 0, assists: 0,   // v389：战绩栏 K/D/A（deaths/assists 缺省 0，随快照尾部同步）
     level: 1, xp: 0, alive: true, dead: false, respawnT: 0, deathX: 0, deathY: 0,
     dieT: 0, deathFallDir: 1, deathFace: 1, _dieDust: 0,
@@ -476,7 +476,7 @@ function makeHero(def, team, isPlayer, name, fabaoIds) {
     skChg: def.skills.map(s0 => s0.charges || 0), skChgT: def.skills.map(() => 0),
     wep: 0, hunt: null, huntT: 0, dash: null, dashT: 0,
     asShots: 0, asMul: 0,                     // 巨灵神·巨灵狂击：剩几次普攻吃 4 倍攻速
-    runT: 0, roll: 0, rollT: 0, rollSpin: 0, rollBreakT: 0, combatT: 0,   // 巨灵神·巨灵滚滚（隐藏）：脱战计时 / 滚动中 / 滚动已持续 / 旋转角 / 被破坏后的减速期剩余秒 / 战斗状态
+    runT: 0, roll: 0, rollT: 0, rollSpin: 0, rollDir: 0, rollBreakT: 0, combatT: 0,   // 巨灵神·巨灵滚滚（隐藏）：脱战计时 / 滚动中 / 滚动已持续 / 旋转角 / 本次滚动锁定旋向 / 被破坏后的减速期剩余秒 / 战斗状态
     dog: null, daoCd: 0, daoGlow: 0, daoLock: 0,
     lsRiver: null, lsRiverIn: false,
     bxDef: def.id === 'baixiangwang' ? 2 : 0, bxNextSlash: 0, bxHitRef: null, bxHitN: 0, bxSpear: null, bxPull: null, bxPullT: 0,
@@ -547,10 +547,10 @@ function clearHeroState(h) {
   h.xblDanceT = 0; h.xblDanceNext = 0; h.xblDanceDef = 0; h.xblDanceStrong = 0; h.xblPulse = null; h.xblOutT = 0; h.xblLastFinale = 0;
   h.hunt = null; h.huntT = 0; h.dash = null; h.dashT = 0;
   h.asShots = 0; h.asMul = 0;                  // 巨灵神·巨灵狂击的剩余次数一并清掉
-  h.runT = 0; h.roll = 0; h.rollT = 0; h.rollSpin = 0; h.rollBreakT = 0; h.rollDustT = 0; h._rlx = undefined; h._rly = undefined;   // 巨灵滚滚：蓄力/滚动/旋转随死亡清零（战斗状态 combatT 不在这里清：只能靠脱战倒计时自己解除）
+  h.runT = 0; h.roll = 0; h.rollT = 0; h.rollSpin = 0; h.rollDir = 0; h.rollBreakT = 0; h.rollDustT = 0; h._rlx = undefined; h._rly = undefined;   // 巨灵滚滚：蓄力/滚动/旋转随死亡清零（战斗状态 combatT 不在这里清：只能靠脱战倒计时自己解除）
   h.daoCd = 0; h.daoGlow = 0; h.daoLock = 0;   // 小青·刀意：冷却/绿光/定身随死亡重置（已触发的落刀仍会结算）
   h.craneT = 0; h.brew = 0; h.atkTimer = 0; h.moved = false;
-  h.faceY = 0; h.faceYT = 0; h.faceS = 0;   // v386：朝向视觉随死亡归零，复活不继承
+  h.faceY = 0; h.faceYT = 0; h.faceS = 0; h.faceHoldT = 0;   // v386/v393：朝向视觉与出手朝向锁随死亡归零，复活不继承
   h.yaw = (h.team ? Math.PI : 0); h.yawT = h.yaw;   // v387：轮盘朝向角随死亡回到队伍默认左右（纯本地视觉，复活不继承旧朝向）
   h.cloudT = 0; h.wander = null; h.home = null;
   /* v329 新法宝瞬时状态随死亡清空；v351 起招魂幡不再叠层（zhStacks 仅留作旧快照占位） */
@@ -592,7 +592,7 @@ function recalcHero(h) {
   if (oldMax) h.hp = Math.min(h.maxHp, h.hp + Math.max(0, h.maxHp - oldMax));
   else h.hp = h.maxHp;
   h.speed = Math.round(du(h.baseSpd) * sm);   /* baseSpd 是「距离/秒」，按固定 1 像素 = 1.6 距离换算成世界像素/秒 */
-  h.atkCd = (d.atkCd || 0.8) / (1 + asBonus);
+  h.atkCd = (d.atkCd || 0.8) * HERO_ATK_CD_MUL / (1 + asBonus);
   h.defR = clamp((d.defR || 0.7) * dr, 0.2, 1);
   const oldCdMul = h.cdMul || 1;
   h.cdMul = (h.baseCdMul || 1) * h.pasCd;

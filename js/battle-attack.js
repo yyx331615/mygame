@@ -153,6 +153,7 @@ function manualAttackFor(h) {
     return;
   }
   h.face = t.x >= h.x ? 1 : -1;
+  h.faceHoldT = atkInterval(h) + 0.06;   // v393：出手后朝向锁定到下一发普攻（避免移动输入下一帧把朝向翻回去）
   SFX.atk(h);
   h.atkAnim = ATK_ANIM;
   if (typeof prepAtkVisual === 'function') prepAtkVisual(h, t);   // v384：三英雄普攻方向/AtkSign（纯视觉）
@@ -209,6 +210,7 @@ function manualAttack() {
     netToHost({ t: 'atk' });
     /* 本地只演动作，伤害由主机结算 */
     h.face = t.x >= h.x ? 1 : -1;
+    h.faceHoldT = atkInterval(h) + 0.06;
     SFX.atk(h);
     h.atkAnim = ATK_ANIM;
     if (typeof prepAtkVisual === 'function') prepAtkVisual(h, t);   // v384：客机本地预演也带方向/AtkSign

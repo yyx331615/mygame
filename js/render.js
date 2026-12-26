@@ -1036,8 +1036,10 @@ const RUNE_FIX = {
     /* v385：仙鹤条图是 2×2 透明占位/未就绪时 craneBake() 返回 null，回退到下方本体绘制，避免模型消失 */
     if (h.craneT > 0 && craneBake()) paintCrane(X, h.x, h.y - 16 - Math.sin(G.t * 7) * 3, h.face, TCOL[h.team], G.t);
     else if (h.roll) {
-      /* 巨灵滚滚：以身体中心为轴原地高速旋转（每秒 5 圈），外圈带三道旋转气流 */
-      const ang = (h.rollSpin || 0) * (h.face < 0 ? -1 : 1);
+      /* 巨灵滚滚：以身体中心为轴原地高速旋转（每秒 5 圈），外圈带三道旋转气流
+         v393：本次滚动开始时锁定旋向/朝向 rollDir，滚动中左右转向不再让旋转方向与镜像来回翻转 */
+      const rdir = h.rollDir || (h.face < 0 ? -1 : 1);
+      const ang = (h.rollSpin || 0) * rdir;
       const pvx = h.x, pvy = h.y - 9.5 * sc;
       /* 脚下祥云不跟身体旋转：滚动状态（含减速期）直接不画祥云；影子按常态先画在脚底 */
       const rbody = bakeBody(h.def.id, h.skin || 'default');
@@ -1050,7 +1052,7 @@ const RUNE_FIX = {
       }
       X.save();
       X.translate(pvx, pvy); X.rotate(ang); X.translate(-pvx, -pvy);
-      paintHero(X, heroArtRef(h), h.x, h.y, sc, h.face, G.t, flash, true, true);
+      paintHero(X, heroArtRef(h), h.x, h.y, sc, rdir, G.t, flash, true, true);
       X.restore();
       X.save();
       X.lineCap = 'round';

@@ -87,6 +87,17 @@ function aiTick(h, dt) {
   h.think -= dt;
   const seeR = 620 * (0.85 + P.fightR * 0.25);
   let foe = P.preyHp > 0 ? (weakestEnemyHero(h, seeR) || nearestEnemyHero(h, seeR)) : nearestEnemyHero(h, seeR);
+  /* v393：人机索敌带 28px 迟滞，避免左右两个敌人距离只差几像素时逐帧换目标、跟着左右翻面 */
+  if (foe) {
+    const prevFoe = h._aiFoe;
+    if (prevFoe && prevFoe !== foe && prevFoe.alive && !prevFoe.dead && prevFoe.team !== h.team) {
+      const pd = D2(h, prevFoe) - hitRadius(prevFoe);
+      const fd = D2(h, foe) - hitRadius(foe);
+      if (pd < seeR && pd <= fd + 28) foe = prevFoe;
+    }
+    if (h._aiFoe !== foe) h.aiBack = 0;
+    h._aiFoe = foe;
+  } else { h.aiBack = 0; h._aiFoe = null; }
   const low = h.hp / h.maxHp < P.retreatHp;
   const inCloud = cloudAt(h.x, h.y);
   const fightR = Math.max(250, h.range + 190) * P.fightR;   // 见到敌人就开打的交战半径
@@ -112,13 +123,33 @@ function aiTick(h, dt) {
     const ringA = (((h.seat | 0) & 3) * 1.5708) + 0.45 +
       (P.orbit > 0 ? Math.sin(G.t * 0.9 + (h.spreadA || 0)) * 0.5 * P.orbit : 0);
     const ringX = foe.x + Math.cos(ringA) * want, ringY = foe.y + Math.sin(ringA) * want;
-    if (d < want * 0.58) { tx = h.x - (foe.x - h.x) * 1.6; ty = h.y - (foe.y - h.y) * 1.6; }
-    else if (Math.hypot(ringX - h.x, ringY - h.y) > 26) { tx = ringX; ty = ringY; }
-    else if (P.orbit > 0) {                        // 已经站到位：贴着射程边缘切侧身
-      const ax = foe.x - h.x, ay = foe.y - h.y, L = Math.hypot(ax, ay) || 1;
+    /* v393：极坐标环绕走位替代「过近直接 1.6 倍反向弹开 / 回到固定环点」二选一。
+       旧逻辑在 d≈0.58*want 阈值两侧逐帧切换目标点（左右两点相距一两百像素），人机每帧左右翻转抽搐；
+       新逻辑：过近用 0.58/0.68 迟滞进入后退态并沿圆周朝席位方位平滑退开，正常时沿半径 want 的圆弧绕向席位，
+       orbit 性格到射程边缘后沿圆弧持续切侧身（不再在「切侧身」和「回固定环点」之间来回拉）。 */
+    if (d < want * 0.58) h.aiBack = 1;
+    else if (d >= want * 0.68) h.aiBack = 0;
+    if (h.aiBack) {
+      const dx0 = h.x - foe.x, dy0 = h.y - foe.y;
+      const curA = (Math.abs(dx0) + Math.abs(dy0) > 1e-4) ? Math.atan2(dy0, dx0) : ringA + Math.PI;
+      let da = ((ringA - curA + Math.PI) % 6.283185307179586 + 6.283185307179586) % 6.283185307179586 - Math.PI;
+      const ang = curA + Math.max(-0.5, Math.min(0.5, da));
+      const rr = want * 0.86;
+      tx = foe.x + Math.cos(ang) * rr; ty = foe.y + Math.sin(ang) * rr;
+    } else if (P.orbit > 0 && Math.abs(d - want) <= 24) {
+      const dx0 = h.x - foe.x, dy0 = h.y - foe.y;
+      const curA = (Math.abs(dx0) + Math.abs(dy0) > 1e-4) ? Math.atan2(dy0, dx0) : ringA + Math.PI;
       const sg = (h.spreadA > 3.14 ? 1 : -1);
-      tx = h.x + (-ay / L) * sg * 90 * P.orbit;
-      ty = h.y + (ax / L) * sg * 90 * P.orbit;
+      const ang = curA + sg * 0.42;
+      tx = foe.x + Math.cos(ang) * want; ty = foe.y + Math.sin(ang) * want;
+    } else if (Math.hypot(ringX - h.x, ringY - h.y) <= 26) {
+      /* 非 orbit 性格已站到席位环点：保持原地（tx 维持 null 即停步） */
+    } else {
+      const dx0 = h.x - foe.x, dy0 = h.y - foe.y;
+      const curA = (Math.abs(dx0) + Math.abs(dy0) > 1e-4) ? Math.atan2(dy0, dx0) : ringA + Math.PI;
+      const da = ((ringA - curA + Math.PI) % 6.283185307179586 + 6.283185307179586) % 6.283185307179586 - Math.PI;
+      const ang = curA + Math.max(-0.5, Math.min(0.5, da));
+      tx = foe.x + Math.cos(ang) * want; ty = foe.y + Math.sin(ang) * want;
     }
     /* 技能：敌人进入这个技能射程的持续时间够了才放（不同性格出手快慢不同） */
     let reachBest = 0;
@@ -186,7 +217,11 @@ function aiTick(h, dt) {
   let dd = Math.hypot(tx - h.x, ty - h.y);
   /* 想走却走不动（顶在砖台角上滑不出来/被围死）超过 1.2 秒就换个散开的方向走，
      只有“离目标还远”才算卡住，站在野怪/资源点旁正常停住不动不算 */
-  if (dd > 90 && h.lastPX !== undefined && Math.hypot(h.x - h.lastPX, h.y - h.lastPY) < 0.6) {
+  /* v393：lastPX/lastPY 必须记录「上一帧移动前」的起点，否则在 moveHero 之后记录会让下一帧比较值恒为 0，
+     所有人机 dd>90 时每 1.2 秒都会误触发一次「卡住换漫游点」，目标瞬间跳到反方向 → 周期性左右抽搐。
+     另外被眩晕/定身/冲刺/击飞拉拽期间不算卡住。 */
+  const immob = (h.buffs.stunT > 0) || (h.buffs.rootT > 0) || (h.buffs.immT > 0) || (h.dashT > 0) || (h.huntT > 0) || ((h.bxPullT || 0) > 0);
+  if (!immob && dd > 90 && h.lastPX !== undefined && Math.hypot(h.x - h.lastPX, h.y - h.lastPY) < 0.6) {
     h.stuckT = (h.stuckT || 0) + dt;
   } else h.stuckT = 0;
   if (h.stuckT > 1.2) {
@@ -195,6 +230,7 @@ function aiTick(h, dt) {
     const wp = roamPoint(h);
     tx = wp.x; ty = wp.y; mode = 'roam';
     dd = Math.hypot(tx - h.x, ty - h.y);
+    h.tgtX = tx; h.tgtY = ty;
   }
   if ((mode === 'pick' || mode === 'capt') && dd < 46) {
     // 在黑桃点/掉落物旁站桩超过 1.2 秒就随机漫游一段，避免人机定住不动
@@ -205,9 +241,10 @@ function aiTick(h, dt) {
     dd = Math.hypot(tx - h.x, ty - h.y);
   } else if (mode !== 'fight') h.waitT = 0;
   /* 寻路：直线被砖台挡住时，沿 A* 规划出的绕行路线走；直线走得通就直奔目标 */
+  const px0 = h.x, py0 = h.y;
   const stp = aiSteer(h, tx, ty);
   moveHero(h, stp.x - h.x, stp.y - h.y, dt);
-  h.lastPX = h.x; h.lastPY = h.y;
+  h.lastPX = px0; h.lastPY = py0;
 }
 /* 队友是否已经有人占了这个点（没敌人时别几个人机挤同一个野怪/资源） */
 function teamCrowd(h, x, y, r) {
