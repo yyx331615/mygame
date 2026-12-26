@@ -1,8 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：英雄/野怪对战贴图与动作帧
  * 文件：js/hero-visuals.js
- * 最后修改：v385（BUILD 385 / 1.9.385，2026-12-25）
- * 本版本改动：v385 动作条图可用性防御加固（naturalWidth > 2 才视为可用，透明小图占位自动回退静态本体）；v384 方向性动作表现与 v383 哮天犬静态预烘保留
+ * 最后修改：v386（BUILD 386 / 1.9.386，2026-12-26）
+ * 本版本改动：v386 待机/移动微动作（身体脚底锚点呼吸 + 影子祥云留地）与轮盘朝向跟随（faceY 横向/纵向/倾斜/亮度，纯视觉）；v385 透明占位防御与 v384 方向性动作表现保留
  * 说明：野怪贴图、英雄对战小人、皮肤 3D 蒙皮图、默认/皮肤动作序列帧、贴图烘焙、脚下祥云、paintHero
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
@@ -478,6 +478,23 @@ function cvBlank(cv){
     return true;
   } catch (e) { return false; }
 }
+/* v386：按倍率烘一张亮度缓存（RGB 精确乘 mul、alpha 原样保留）：0.90 朝上/背向压暗、1.03 朝下略亮。
+   只在 bakeBody 里按英雄/皮肤烘一次（预烘期内完成），绘制每帧只选缓存，不跑 filter、不逐帧改像素 */
+function bakeBodyShade(src, mul) {
+  var cv = document.createElement('canvas');
+  cv.width = src.width; cv.height = src.height;
+  var x = cv.getContext('2d');
+  x.drawImage(src, 0, 0);
+  var im = x.getImageData(0, 0, cv.width, cv.height), d = im.data;
+  for (var i = 0; i < d.length; i += 4) {
+    var r = d[i] * mul, g = d[i + 1] * mul, b = d[i + 2] * mul;
+    d[i] = r > 255 ? 255 : (r + 0.5) | 0;
+    d[i + 1] = g > 255 ? 255 : (g + 0.5) | 0;
+    d[i + 2] = b > 255 ? 255 : (b + 0.5) | 0;
+  }
+  x.putImageData(im, 0, 0);
+  return cv;
+}
 /* 把"描边 + 立绘"烘到一张小图里：战斗里每个英雄只需一次 drawImage（原来要十来次） */
 function bakeBody(k, skin){
   var key = heroBodyKey(k, skin);
@@ -486,6 +503,10 @@ function bakeBody(k, skin){
   if (BODYBAKE[key]) return BODYBAKE[key];
   var b = bakeSprite(im, '#241318', 3);
   if (cvBlank(b.cv)) return null;          // 图还没解码好，下一帧再烘
+  /* v386：朝向亮度缓存——在 bakeBody 里一次性烘好（按英雄/皮肤懒烘，战斗中不再建 canvas）：
+     dark = 0.90 亮度（朝上/背向），lit = 约 1.03 亮度（朝下/面向镜头）；绘制时只选缓存，不用每帧 filter */
+  b.dark = bakeBodyShade(b.cv, 0.90);
+  b.lit = bakeBodyShade(b.cv, 1.03);
   BODYBAKE[key] = b;
   try { if (typeof MSLOG !== 'undefined' && MSLOG.pfBake) MSLOG.pfBake(); } catch (e0) {}
   return BODYBAKE[key];
@@ -634,6 +655,45 @@ function atkArcColor(h) {
   if (h.def.id === 'baixiangwang') return '#ffd28a';
   return '#fff6d8';
 }
+/* ============ v386：待机/移动微动作 + 轮盘朝向跟随（纯视觉，不进快照） ============
+   原版依据：陆地 Ready01（1.67~3.33s）、飞行/骑乘 FlyIdle01（0.93~3.33s）；本实现取陆地 1.7~3.0s、
+   飞行/骑乘 1.0~2.0s（嫦娥飘浮、红孩儿坐火轮小车），按「英雄 id + 皮肤」哈希错开周期与相位。
+   硬边界：不新增 drawImage/素材、不每帧 new 对象/数组、不改任何数值/逻辑/同步字段。 */
+var HERO_MOTION = {};
+var HERO_BREATH_FLY_IDS = { change: 1, honghaier: 1 };
+function heroMotionHash(str) {
+  var h = 2166136261 >>> 0;
+  for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function heroMotionOf(id, skin) {
+  var key = id + '|' + (skin || 'default');
+  var m = HERO_MOTION[key];
+  if (m) return m;
+  var seed = heroMotionHash(key);
+  function fr(off) {
+    var x = (seed + Math.imul(off, 0x9e3779b1)) >>> 0;
+    x ^= x >>> 16; x = Math.imul(x, 0x85ebca6b); x ^= x >>> 13;
+    return (x >>> 0) / 4294967296;
+  }
+  var fly = HERO_BREATH_FLY_IDS[id] ? 1 : 0;
+  m = {
+    seed: seed, fly: fly,
+    period: fly ? (1.0 + fr(1)) : (1.7 + fr(1) * 1.3),        // 陆地 1.7~3.0s；飞行/骑乘 1.0~2.0s
+    lift: 0.4 + fr(2) * 0.4,                                   // 上下 0.4~0.8 世界单位
+    scaleA: 0.012 + fr(3) * 0.008,                             // scaleY ±1.2%~2.0%
+    sideMul: 1.5 + fr(4) * 0.5,                                // 横摆周期 = 呼吸周期 × 1.5~2.0
+    rotAmp: (1 + fr(5)) * 0.017453292519943295,                // 重心左右 ±1°~2°
+    phase: fr(6) * 6.283185307179586,
+    sidePhase: fr(7) * 6.283185307179586,
+    interval: 3 + fr(8) * 4,                                   // 偶发小动作间隔 3~7s
+    off: fr(9) * 7,                                            // 与呼吸错开的初相位
+    microDur: 0.18 + fr(10) * 0.10,                            // 小动作 0.18~0.28s
+    microLean: (2 + fr(11)) * 0.017453292519943295             // 小动作侧倾 2°~3°
+  };
+  HERO_MOTION[key] = m;
+  return m;
+}
 /* 动作帧绘制（条图本体 + 受击闪白剪影）；v384 抽成顶层函数，供方向变换分支复用且不产生闭包分配 */
 function paintActFrame(c, actIm, actA, fi, xa, ya, AWa, AHa, fa) {
   c.drawImage(actIm, fi * actA.fw, 0, actA.fw, actA.fh, xa, ya, AWa, AHa);
@@ -654,6 +714,80 @@ function paintHeroArt(c, hero, cx, cy, sc, face, t, flash, noCloud, noShadow){
      与 sprites.js 里 creep 的闪白分支同一套：烘好的 #fff6e2 剪影按 0.62×强度 叠一次 */
   const fa = typeof flash === 'number' ? Math.max(0, Math.min(1, flash || 0)) : (flash ? 1 : 0);
   const bob = Math.sin((t||0)*6)*0.9;
+  // 影子（v362：低画质档省掉所有英雄脚下椭圆影子）
+  var _qsh = (typeof QUALITY === 'undefined' || !QUALITY.param) ? 1 : QUALITY.param.shadows;
+  var _sh = !noShadow && !!_qsh;
+  // 没有坐骑的英雄脚下踩一朵祥云（红孩儿有自己的小车，不踩云）；noCloud=true 时由调用方另外画不随身体旋转的云
+  var _cr = (body && !noCloud && !FEET_HIDDEN[hero.id]) ? Math.max(9, Math.min(13.5, AHW(body) * 0.85)) : 0;
+  var _qp = (typeof QUALITY === 'undefined' || !QUALITY.param) ? null : QUALITY.param;
+  var _wantSm = !(_qp && _qp.smooth === 0);
+  var _idleW = (!actIm && body && hero.idle > 0) ? +hero.idle : 0;
+  /* v386：待机/移动静态本体分支——身体脚底锚点做呼吸/朝向，影子与祥云留在原地；
+     动作帧（actIm 可用）、施法/冲刺/滚动/被控/死亡/仙鹤/流沙隐身等 hero.idle=0，走下方 385 原路径保持原样 */
+  if (_idleW) {
+    var _fyRaw = +hero.fy || 0;
+    var _fy = _fyRaw > 1 ? 1 : (_fyRaw < -1 ? -1 : _fyRaw);
+    var _fs = hero.fs ? (hero.fs > 0 ? 1 : -1) : 0;
+    var _mo = hero.mo || heroMotionOf(hero.id, hero.skin || 'default');
+    var _tt = t || 0;
+    var _br = Math.sin(_tt / _mo.period * 6.283185307179586 + _mo.phase);
+    var _sw = Math.sin(_tt / (_mo.period * _mo.sideMul) * 6.283185307179586 + _mo.sidePhase);
+    // 偶发小动作：确定性伪随机（id+皮肤 hash + floor((t+off)/interval)），木桩不触发
+    var _microEnv = 0, _microType = 0, _microSide = 1;
+    if (_idleW >= 0.99) {
+      var _tw = _tt + _mo.off;
+      var _cyc = Math.floor(_tw / _mo.interval);
+      var _local = _tw - _cyc * _mo.interval;
+      if (_local < _mo.microDur) {
+        _microEnv = Math.sin(Math.PI * (_local / _mo.microDur));
+        var _ch = (_mo.seed ^ Math.imul(_cyc | 0, 0x9e3779b1)) >>> 0;
+        _ch ^= _ch >>> 15; _ch = Math.imul(_ch, 0x2c1b3c6d); _ch ^= _ch >>> 13;
+        _microType = _ch & 1;                 // 0 下沉+侧倾 / 1 短促拉长
+        _microSide = (_ch & 2) ? 1 : -1;
+      }
+    }
+    c.save(); c.translate(cx, cy); c.scale(sc, sc);
+    // 底盘：影子/祥云不随身体呼吸或朝向形变，只跟随 face 镜像 + 轻微缩放（朝向 ±0.04fy、影子呼吸 ≤1px）
+    if (_sh || _cr) {
+      var _bs = heroBaseSprite(_cr, _sh);
+      var _bsk = 1 + 0.04 * _fy + 0.015 * _br * _idleW;
+      c.save();
+      c.scale(face < 0 ? -1 : 1, 1);
+      c.translate(0, 6.25); c.scale(_bsk, _bsk); c.translate(0, -6.25);
+      c.drawImage(_bs.cv, -_bs.ox, -_bs.oy, _bs.W, _bs.H);
+      c.restore();
+    }
+    if (c.imageSmoothingEnabled !== _wantSm) c.imageSmoothingEnabled = _wantSm;
+    // 身体：以脚底 (0, 2.5) 为轴，先朝向变换（横向/纵向/位移/偏航），后呼吸+横摆+偶发小动作
+    var _AH = 26.5, _AW = _AH * body.w / body.h, _x0 = -_AW / 2;
+    c.save();
+    c.scale(face < 0 ? -1 : 1, 1);
+    c.translate(0, 2.5);
+    if (_fy) {
+      c.translate(0, -0.9 * _fy);                     // 朝上略上移，朝下略下沉
+      if (_fs) c.rotate(-_fy * _fs * 0.06);           // 偏航暗示（纯上下移动 _fs=0 不倾）
+      c.scale(1 - 0.12 * _fy, 1 + 0.035 * _fy);       // 朝上变窄、朝下变宽变高
+    }
+    c.translate(0.4 * _sw * _idleW, -_mo.lift * _br * _idleW);
+    c.rotate((_mo.rotAmp * _sw + (_microType === 0 ? _microSide * _mo.microLean * _microEnv : 0)) * _idleW);
+    if (_microType === 0) c.translate(0, 0.5 * _microEnv * _idleW);
+    var _syB = (1 + _mo.scaleA * _br * _idleW) * (1 + (_microType === 1 ? 0.03 * _microEnv : 0) * _idleW);
+    c.scale(1, _syB);
+    var _bcv = body.cv;
+    if (_fy > 0.04 && body.dark) _bcv = body.dark;          // 朝上 0.90 亮度缓存
+    else if (_fy < -0.04 && body.lit) _bcv = body.lit;      // 朝下 1.03 亮度缓存
+    c.drawImage(_bcv, _x0, -_AH, _AW, _AH);
+    if (fa > 0) {
+      var _fx0 = _x0 + _AW * body.pad / body.w, _fy0 = -_AH + _AH * body.pad / body.h;
+      c.globalAlpha = 0.62 * fa;
+      c.drawImage(body.flash, _fx0, _fy0, _AW * body.ow / body.w, _AH * body.oh / body.h);
+      c.globalAlpha = 1;
+    }
+    c.restore();
+    c.restore();
+    return true;
+  }
+  // v385 及以前路径：动作帧 / 施法 / 冲刺 / 滚动 / 被控 / 死亡 / 仙鹤 / 流沙隐身等保持原样
   c.save(); c.translate(cx, cy + (actIm ? bob * 0.2 : bob * 0.5)); c.scale(sc*(face<0?-1:1), sc);
   // 影子（v362：低画质档省掉所有英雄脚下椭圆影子）
   var _qsh = (typeof QUALITY === 'undefined' || !QUALITY.param) ? 1 : QUALITY.param.shadows;
@@ -969,6 +1103,19 @@ function heroArtRef(h){
       }
       return { id: h.def.id, skin: skin, act: act };
     }
+  }
+  /* v386：待机/移动静态本体返回独立引用（绝不往共享 h.def 写字段）；只有普通地面状态才启用微动作与朝向：
+     施法/冲刺/滚动/仙鹤/被控/流沙隐身/传送读条/动作进行中 → idle=0，走旧路径保持原样；木桩只保留 0.3 倍呼吸且 faceY=0 */
+  if (h.isHero) {
+    var _idle = 0;
+    if (h.alive !== false && !(h.craneT > 0) && !h.roll && !(h.castT > 0) && !(h.dashT > 0) && !h.dash && !(h.huntT > 0) &&
+        !(h.bxPullT > 0) && !(h.daoLock > 0) && !(h.xblDanceT > 0) && !(h.portChan > 0) &&
+        !(h.buffs && (h.buffs.stunT > 0 || h.buffs.freezeT > 0 || h.buffs.rootT > 0)) &&
+        !(typeof liushaInRiver === 'function' && liushaInRiver(h))) {
+      _idle = h.isDummy ? 0.3 : 1;
+    }
+    if (!h._mo || h._moSkin !== skin) { h._mo = heroMotionOf(h.def.id, skin); h._moSkin = skin; }
+    return { id: h.def.id, skin: skin, fy: (_idle && !h.isDummy) ? (h.faceY || 0) : 0, fs: (_idle && !h.isDummy) ? (h.faceS || 0) : 0, idle: _idle, mo: h._mo };
   }
   if (skin !== 'default') return { id: h.def.id, skin: skin };
   return h.def;

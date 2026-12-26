@@ -1,9 +1,9 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：移动/墙体/寻路
  * 文件：js/battle-move.js
- * 最后修改：v356（BUILD 356 / 1.9.166，2026-12-22）
- * 本版本改动：v356 移动与位移——贴角滑行最小步长 1.2px/帧 改为 dt 驱动（72px/s，60Hz 等值）；
- *              solidPush 改为 dt 驱动并一次推到完全离开砖体（不再半嵌在砖里导致贴墙横走卡死）
+ * 最后修改：v386（BUILD 386 / 1.9.386，2026-12-26）
+ * 本版本改动：v386 moveHero 按实际输入方向写纯视觉朝向 faceYT/faceS（竖向分量/0.55 平滑档位，纯上下不翻面），
+ *              停下后保持上次朝向；移动/墙体/寻路逻辑与 v356 一致
  * 说明：移动速度、飞行位移、贴墙滑行/卡墙自解/看门狗、墙体碰撞、A* 寻路、风道
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
@@ -69,7 +69,13 @@ function moveHero(h, dirx, diry, dt) {
       else if (p0 > 0 && Math.abs(ny - h.y) > 0.05 && wallPen(h.x, ny) < p0 - 1e-4) h.y = ny;
       else slideCorner(h, stx, sty, sp, dt, p0);                              // 被砖角顶死：沿墙面蹭过去
     }
-    if (Math.abs(dirx) > 0.2) h.face = dirx > 0 ? 1 : -1;
+    /* v386：纯视觉朝向跟随轮盘（不改移动/碰撞/命中任何逻辑）
+       faceYT = -dy/len/0.55（竖向分量 ≥0.55 满档，中间线性）；faceS = 行进水平符号，纯上下移动为 0；
+       |dirx|<0.25 且 |diry|>0.6 时视为纯上下，不翻转 h.face，避免上下走时左右来回翻面 */
+    var _ax = Math.abs(dirx), _ay = Math.abs(diry);
+    h.faceYT = clamp(-diry / len / 0.55, -1, 1);
+    h.faceS = (_ax < 0.25 && _ay > 0.6) ? 0 : (_ax > 0.01 ? (dirx > 0 ? 1 : -1) : 0);
+    if (_ax > 0.2 && !(_ax < 0.25 && _ay > 0.6)) h.face = dirx > 0 ? 1 : -1;
     h.moved = true;
   }
   if (h.moved && hhRedHero(h)) hhMoveTick(h, dt);

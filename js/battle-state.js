@@ -1,8 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：对局建立与角色成长
  * 文件：js/battle-state.js
- * 最后修改：v384（BUILD 384 / 1.9.384，2026-12-25）
- * 本版本改动：v384 新增纯视觉字段 actDir/atkSign/actIdx/yjDashStage/yjDashT/yjDashDir 的初始化，clearActState 一并清理；逻辑/数值/同步原样保留
+ * 最后修改：v386（BUILD 386 / 1.9.386，2026-12-26）
+ * 本版本改动：v386 makeHero 新增纯本地视觉字段 faceY/faceYT/faceS（朝向跟随轮盘，不进快照），clearHeroState 随死亡清零；v384 方向性字段保留
  * 说明：建立对局、座位英雄映射、死亡状态清理、属性重算、自动加点、野怪创建、主循环调度
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
@@ -462,6 +462,7 @@ function makeHero(def, team, isPlayer, name, fabaoIds) {
   const h = {
     isHero: true, def, hero: def, team, isPlayer, name, color: def.color,
     x: 0, y: 0, r: 15, face: team ? -1 : 1,
+    faceY: 0, faceYT: 0, faceS: 0,   // v386 纯本地视觉：朝向纵向档位（+1 朝上/0 水平/-1 朝下）、目标档位、行进水平符号（纯上下=0）
     maxHp: hp, hp, atk: Math.round(def.atk), def_: 0, defR: def.defR || 0.7,
     speed: Math.round(du(def.speed)), range: du(def.atkRange), atkCd: def.atkCd || 0.8,
     atkTimer: 0, peaches: 0, cap: def.cap || CAP[def.id] || 600, kills: 0,
@@ -545,6 +546,7 @@ function clearHeroState(h) {
   h.runT = 0; h.roll = 0; h.rollT = 0; h.rollSpin = 0; h.rollBreakT = 0; h.rollDustT = 0; h._rlx = undefined; h._rly = undefined;   // 巨灵滚滚：蓄力/滚动/旋转随死亡清零（战斗状态 combatT 不在这里清：只能靠脱战倒计时自己解除）
   h.daoCd = 0; h.daoGlow = 0; h.daoLock = 0;   // 小青·刀意：冷却/绿光/定身随死亡重置（已触发的落刀仍会结算）
   h.craneT = 0; h.brew = 0; h.atkTimer = 0; h.moved = false;
+  h.faceY = 0; h.faceYT = 0; h.faceS = 0;   // v386：朝向视觉随死亡归零，复活不继承
   h.cloudT = 0; h.wander = null; h.home = null;
   /* v329 新法宝瞬时状态随死亡清空；v351 起招魂幡不再叠层（zhStacks 仅留作旧快照占位） */
   if (h.fbState) {

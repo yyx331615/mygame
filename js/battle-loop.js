@@ -1,8 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：主循环
  * 文件：js/battle-loop.js
- * 最后修改：v384（BUILD 384 / 1.9.384，2026-12-25）
- * 本版本改动：v384 AI 普攻起手写入三英雄方向/AtkSign 并补方向刀光，二郎神三连斩 3 秒段数计时推进；逻辑/数值/动作链原样保留
+ * 最后修改：v386（BUILD 386 / 1.9.386，2026-12-26）
+ * 本版本改动：v386 每步平滑英雄纯视觉朝向 faceY（约 0.1~0.15s 到位，木桩固定 0）；v384 AI 方向表现与三连斩保留
  * 说明：技能表现层逐帧推进、战斗 tick 主循环
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
@@ -444,7 +444,11 @@ function update(dt) {
       if (h.kbLeft <= 1e-6) h.kbLeft = 0;
     }
     /* 木桩：钉死在擂台上，不被击退 / 推开 / 位移 */
-    if (h.isDummy) { h.x = h.homeX; h.y = h.homeY; h.face = -1; h.moved = false; }
+    if (h.isDummy) { h.x = h.homeX; h.y = h.homeY; h.face = -1; h.moved = false; h.faceY = 0; h.faceYT = 0; h.faceS = 0; }
+    else {
+      /* v386：纯本地视觉朝向平滑（约 0.1~0.15s 到位）；只影响绘制，不改坐标/判定/同步 */
+      h.faceY = (h.faceY == null ? 0 : h.faceY) + ((h.faceYT || 0) - (h.faceY == null ? 0 : h.faceY)) * Math.min(1, dt * 10);
+    }
   });
 
   /* 自己英雄阵亡：战场平滑压暗（约 0.45 秒淡入），复活后平滑恢复（约 0.32 秒）；

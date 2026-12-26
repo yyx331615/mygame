@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 385,
-  "version": "1.9.385",
+  "build": 386,
+  "version": "1.9.386",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -74,7 +74,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "2712ad395ae5bea2226badc9f9dd1723a92b2fb3",
+      "sha1": "754cb0b5204363704503654635ad1bfb109088d5",
       "size": 81965
     },
     {
@@ -94,13 +94,13 @@
     },
     {
       "p": "js/battle-loop.js",
-      "sha1": "99a3bb597897e542a60345d14661a65cd28ef2d6",
-      "size": 35648
+      "sha1": "f1afcdec3401c78fe5c4fc730471b5e2c5c1b07c",
+      "size": 35928
     },
     {
       "p": "js/battle-move.js",
-      "sha1": "5a1036f3cbbbcf289c8f49afc5f337d98cbd1bb6",
-      "size": 26172
+      "sha1": "d4c9a392752ebac3873562f050305e2c8df8cb60",
+      "size": 26691
     },
     {
       "p": "js/battle-query-status.js",
@@ -129,13 +129,13 @@
     },
     {
       "p": "js/battle-state.js",
-      "sha1": "8f97eda01ef664578a7532b6bab952f633049b40",
-      "size": 40627
+      "sha1": "e01071027b32e12dba9b2b7c4c5d7d87d58f5c86",
+      "size": 40902
     },
     {
       "p": "js/boot.js",
-      "sha1": "8e6415cb286b0c6e15645143e8b2f23872b73c8a",
-      "size": 22106
+      "sha1": "dcfaf987cdd74df9776eeebd3873d8d9754cd539",
+      "size": 22143
     },
     {
       "p": "js/data.js",
@@ -154,8 +154,8 @@
     },
     {
       "p": "js/hero-visuals.js",
-      "sha1": "a0b714312b51fee6106a980d0aa20b90f694b981",
-      "size": 63591
+      "sha1": "02693a69d98ad0f485a6e501eec45373ffd20922",
+      "size": 72202
     },
     {
       "p": "js/hero-xiaobailong.js",
@@ -244,8 +244,8 @@
     },
     {
       "p": "js/sync-snapshot.js",
-      "sha1": "eab0541f14ef1ac07df8e5210653cab92ea1d6ef",
-      "size": 56308
+      "sha1": "4e83b42c16a9f857144e5222997b929109a6f18e",
+      "size": 56630
     },
     {
       "p": "js/ui-fabao.js",

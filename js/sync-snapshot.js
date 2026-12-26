@@ -1,8 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：战斗同步：快照内核
  * 文件：js/sync-snapshot.js
- * 最后修改：v365（BUILD 365 / 2026-12-22）
- * 本版本改动：v365 客机受击闪白（英雄快包真实尾部 [63] hurtT×10）与客机受击音效（netFxApply 新事件 60ms 节流）
+ * 最后修改：v386（BUILD 386 / 1.9.386，2026-12-26）
+ * 本版本改动：v386 副机本地预测/人机英雄同步平滑纯视觉朝向 faceY（不入快照，协议/字段原样）；其余网络逻辑保留
  * 说明：无状态自包含快照协议、插值缓冲、弹道同步、副机应用快照、副机上报输入与表现层
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
@@ -897,6 +897,10 @@ function netGuestTick(dt) {
     if (h.atkAnim > 0) h.atkAnim = Math.max(0, h.atkAnim - dt);
     if (h.actT > 0) h.actT = Math.max(0, h.actT - dt);
     if (h.atkTimer > 0) h.atkTimer = Math.max(0, h.atkTimer - dt);
+    /* v386：副机本地预测/人机同样平滑朝向（纯视觉；远端真人无 faceYT 保持 0，不入快照） */
+    if (h.isDummy) { h.faceY = 0; h.faceYT = 0; h.faceS = 0; }
+    else if (h.faceY == null) h.faceY = 0;
+    else h.faceY += ((h.faceYT || 0) - h.faceY) * Math.min(1, dt * 10);
     if (h.hpTar != null && h.hp !== h.hpTar) {
       const dh = h.hpTar - h.hp;
       const kHp = Math.min(1, dt / (dh < 0 ? 0.05 : 0.16));
