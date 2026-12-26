@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 387,
-  "version": "1.9.387",
+  "build": 388,
+  "version": "1.9.388",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -37,6 +37,16 @@
     }
   ],
   "files": [
+    {
+      "p": "assets/change_r2/flyrun01_atlas.png",
+      "sha1": "05c248af2265ccca503d51ed185899172aab7005",
+      "size": 737381
+    },
+    {
+      "p": "assets/change_r2/ready02_atlas.png",
+      "sha1": "ce41a19cd3e32d0ba45633706712497f801c3b20",
+      "size": 774136
+    },
     {
       "p": "assets/home_bg.jpg",
       "sha1": "4bf39878873b067d7944654000e30a5241f4626e",
@@ -84,7 +94,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "e6eb58b15505d935935d6ef16b7ca371df7b28bc",
+      "sha1": "362ef6290fc57b31779f51a526839446130e3b8f",
       "size": 81965
     },
     {
@@ -144,7 +154,7 @@
     },
     {
       "p": "js/boot.js",
-      "sha1": "c63503b70a7820b37943f826c35f6e3fa271fbff",
+      "sha1": "2a798d6f44c5a3d1e73a59b42c185200e022188f",
       "size": 22171
     },
     {
@@ -164,8 +174,8 @@
     },
     {
       "p": "js/hero-visuals.js",
-      "sha1": "78a4d0227bc50e5588bc834f7d3d1bbfb4bf2eab",
-      "size": 78652
+      "sha1": "69123d27417412fb921e6c9c530e9be1d47ee7b7",
+      "size": 79847
     },
     {
       "p": "js/hero-xiaobailong.js",

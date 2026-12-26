@@ -1,8 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：英雄/野怪对战贴图与动作帧
  * 文件：js/hero-visuals.js
- * 最后修改：v387（BUILD 387 / 1.9.387，2026-12-26）
- * 本版本改动：v387 杨戬默认皮肤待机/移动静态本体改用用户 r2 成品方向帧图集（13 向×8 帧×Ready02/FlyRun01，运行时水平镜像），纯视觉；其他英雄/皮肤与动作帧/受击/死亡/木桩路径不变
+ * 最后修改：v388（BUILD 388 / 1.9.388，2026-12-26）
+ * 本版本改动：v388 嫦娥默认皮肤待机/移动静态本体接入方向帧（104×114 图集 2 张，13 向×8 帧×Ready02/FlyRun01，锚点 (52,96)），与 v387 杨戬同管线；其他英雄/皮肤/动作帧不变
  * 说明：野怪贴图、英雄对战小人、皮肤 3D 蒙皮图、默认/皮肤动作序列帧、贴图烘焙、脚下祥云、paintHero
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
@@ -430,15 +430,19 @@ function ensureBodyImg(k, skin) {
 function preloadBattleArt(pairs) {
   if (typeof Image === 'undefined') return;
   try { loadCreepArt(); loadCloudArt(); loadCraneArt(); } catch (e) {}
-  /* v387：本局有杨戬（或全量预加载）时提前加载两张方向帧图集；无杨戬对局不拉这 ~0.97MB */
+  /* v387/v388：本局有杨戬/嫦娥（或全量预加载）时提前加载对应两张方向帧图集；都没有的对局不拉这 ~2.5MB */
   var _yjWant = !pairs || !pairs.length;
-  if (!_yjWant) {
+  var _ceWant = !pairs || !pairs.length;
+  if (pairs && pairs.length) {
     for (var yi = 0; yi < pairs.length; yi++) {
       var yp = pairs[yi];
-      if (yp && ((yp[0] || yp.id) === 'yangjian')) { _yjWant = true; break; }
+      var yid = yp && (yp[0] || yp.id);
+      if (yid === 'yangjian') _yjWant = true;
+      else if (yid === 'change') _ceWant = true;
     }
   }
-  if (_yjWant) { try { yjR2Preload(); } catch (e) {} }
+  if (_yjWant) { try { r2Preload('yangjian'); } catch (e) {} }
+  if (_ceWant) { try { r2Preload('change'); } catch (e) {} }
   if (pairs && pairs.length) {
     for (var i = 0; i < pairs.length; i++) {
       var p = pairs[i]; if (!p) continue;
@@ -605,11 +609,10 @@ function heroBaseSprite(cloudR, shadow) {
   HERO_BASE_CV[key] = sp;
   return sp;
 }
-/* ============ v387：杨戬默认皮肤方向帧（用户 r2 成品包，只替换待机/移动静态本体）============
-   素材原样来自 r2 包（96×114 RGBA，2px 描边已烘进帧内），不重烘/不调色/不裁切/不加帧减帧：
-   - 2 张图集 1248×912 = 13 列（β=-90°..+90°，每 15° 一档）× 8 行（帧 0..7），格子 96×114；
-   - 待机 Ready02 1.5s（8 帧/循环，5.333fps）；移动 FlyRun01 2.0s（8 帧/循环，4fps）；
-   - 整帧画成 33.6 世界单位高、28.295 宽，锚点像素 (56,100) 对齐脚底 (0, 2.5)；
+/* ============ v387：杨戬默认皮肤方向帧（用户 r2 成品包，只替换待机/移动静态本体）；v388 起同管线接入嫦娥 ============
+   素材原样来自各自 r2 包（2px 描边已烘进帧内），不重烘/不调色/不裁切/不加帧减帧：
+   - 杨戬：96×114，2 张图集 1248×912 = 13 列（β=-90°..+90°，每 15° 一档）× 8 行（帧 0..7）；待机 Ready02 1.5s、移动 FlyRun01 2.0s；整帧 33.6 世界单位高、28.295 宽，锚点 (56,100) 对齐 (0,2.5)；
+   - 嫦娥：104×114，2 张图集 1352×912 = 13 列 × 8 行；待机 Ready02 2.0s、移动 FlyRun01 2.0s；整帧 33.6 世界单位高、30.652 宽，锚点 (52,96) 对齐 (0,2.5)；
    - 选档：β=屏幕朝向方位角（0=右，90=朝下/面向镜头，180=左，-90=朝上/背向），按 manifest.mirror_rule：
      β∈[-90,90] 取 d((β+90)/15) 不镜像；其余 β'=180-β 回卷后取档并水平镜像（ctx.scale(-1,1)，镜像不另存文件）。
    只读本地视觉字段（yaw 朝向角 / moved / 位置位移）；不改网络字段、不改任何数值判定。 */
@@ -620,22 +623,35 @@ var YJ_R2 = {
   idle: { src: 'assets/yangjian_r2/ready02_atlas.png', dur: 1.5 },
   run: { src: 'assets/yangjian_r2/flyrun01_atlas.png', dur: 2.0 }
 };
+var CE_R2 = {
+  fw: 104, fh: 114, frames: 8,
+  frameH: 33.6, frameW: 33.6 * 104 / 114,              // 30.6526316 世界单位宽
+  x0: -52 * (33.6 / 114), y0: -96 * (33.6 / 114),      // 锚点像素 (52,96)
+  idle: { src: 'assets/change_r2/ready02_atlas.png', dur: 2.0 },
+  run: { src: 'assets/change_r2/flyrun01_atlas.png', dur: 2.0 }
+};
 var YJ_R2_IMG = {};
+var CE_R2_IMG = {};
+function r2DefOf(id) { return id === 'change' ? CE_R2 : YJ_R2; }
+function r2ImgsOf(id) { return id === 'change' ? CE_R2_IMG : YJ_R2_IMG; }
 /* 同源本地素材：不设 crossOrigin（避免壳兜底 file:// 路径被 CORS 拦），也不读像素，仅 drawImage */
-function yjR2Img(clip) {
-  var def = clip === 'run' ? YJ_R2.run : YJ_R2.idle;
-  var im = YJ_R2_IMG[clip];
+function r2Img(id, clip) {
+  var R2 = r2DefOf(id), IMGS = r2ImgsOf(id);
+  var def = clip === 'run' ? R2.run : R2.idle;
+  var im = IMGS[clip];
   if (!im) {
     if (typeof Image === 'undefined') return null;
     im = new Image();
     im.src = def.src;
-    YJ_R2_IMG[clip] = im;
+    IMGS[clip] = im;
     return null;
   }
-  if (im.complete && im.naturalWidth >= YJ_R2.fw && im.naturalHeight >= YJ_R2.fh) return im;
+  if (im.complete && im.naturalWidth >= R2.fw && im.naturalHeight >= R2.fh) return im;
   return null;
 }
-function yjR2Preload() { yjR2Img('idle'); yjR2Img('run'); }
+function r2Preload(id) { r2Img(id, 'idle'); r2Img(id, 'run'); }
+function yjR2Img(clip) { return r2Img('yangjian', clip); }
+function yjR2Preload() { r2Preload('yangjian'); }
 /* β 选档（输入为角度）：严格按 manifest.mirror_rule：
    β∈[-90,90] → col=round((β+90)/15) 不镜像；其余 β'=180-β 回卷 [-180,180] 后取档并镜像。
    返回 列号 | (镜像<<4)，纯数字不分配对象。 */
@@ -816,24 +832,25 @@ function paintHeroArt(c, hero, cx, cy, sc, face, t, flash, noCloud, noShadow){
       c.restore();
     }
     if (c.imageSmoothingEnabled !== _wantSm) c.imageSmoothingEnabled = _wantSm;
-    /* v387：杨戬默认皮肤方向帧静态本体（仅待机/移动）。
+    /* v387/v388：杨戬 / 嫦娥 默认皮肤方向帧静态本体（仅待机/移动）。
        门槛沿用 v386 idle 分支（_idleW>=0.99 普通地面可操作状态，已排除施法/冲刺/滚动/仙鹤/被控/隐身等）；
-       另排除受击/残血闪烁（hero.old2d → 走下方原 2D 路径含闪白）、木桩（idle=0.3）、非默认皮肤与非杨戬；
+       另排除受击/残血闪烁（hero.old2d → 走下方原 2D 路径含闪白）、木桩（idle=0.3）、非默认皮肤与非杨戬/嫦娥；
        动作帧 actIm 在函数开头已优先走动作分支。图集未就绪时不进入，继续走下方 v386 2D 路径，绝不画空。 */
-    if (_idleW >= 0.99 && hero.id === 'yangjian' && (hero.skin || 'default') === 'default' && !hero.old2d) {
-      var _yjClip = hero.mv ? 'run' : 'idle';
-      var _yjIm = yjR2Img(_yjClip);
-      if (_yjIm) {
-        var _yjCode = yjR2DirCode((+hero.yaw || 0) * 57.29577951308232);   // yaw=本地视觉朝向角 β（弧度）
-        var _yjCol = _yjCode & 15, _yjMir = _yjCode >> 4;
-        var _yjDur = _yjClip === 'run' ? YJ_R2.run.dur : YJ_R2.idle.dur;
-        var _yjPh = ((_tt % _yjDur) + _yjDur) % _yjDur / _yjDur;
-        var _yjRow = Math.floor(_yjPh * YJ_R2.frames);
-        if (_yjRow < 0) _yjRow = 0; else if (_yjRow >= YJ_R2.frames) _yjRow = YJ_R2.frames - 1;
+    if (_idleW >= 0.99 && (hero.id === 'yangjian' || hero.id === 'change') && (hero.skin || 'default') === 'default' && !hero.old2d) {
+      var _r2 = r2DefOf(hero.id);
+      var _r2Clip = hero.mv ? 'run' : 'idle';
+      var _r2Im = r2Img(hero.id, _r2Clip);
+      if (_r2Im) {
+        var _r2Code = yjR2DirCode((+hero.yaw || 0) * 57.29577951308232);   // yaw=本地视觉朝向角 β（弧度）；两者镜像规则相同
+        var _r2Col = _r2Code & 15, _r2Mir = _r2Code >> 4;
+        var _r2Dur = _r2Clip === 'run' ? _r2.run.dur : _r2.idle.dur;
+        var _r2Ph = ((_tt % _r2Dur) + _r2Dur) % _r2Dur / _r2Dur;
+        var _r2Row = Math.floor(_r2Ph * _r2.frames);
+        if (_r2Row < 0) _r2Row = 0; else if (_r2Row >= _r2.frames) _r2Row = _r2.frames - 1;
         c.save();
-        c.translate(0, 2.5);                         // 锚点像素 (56,100) 对齐脚底 (0,2.5)
-        if (_yjMir) c.scale(-1, 1);                  // 左半 11 向 = 右半 13 向绕锚点运行时水平镜像
-        c.drawImage(_yjIm, _yjCol * YJ_R2.fw, _yjRow * YJ_R2.fh, YJ_R2.fw, YJ_R2.fh, YJ_R2.x0, YJ_R2.y0, YJ_R2.frameW, YJ_R2.frameH);
+        c.translate(0, 2.5);                         // 锚点像素（杨戬 56,100 / 嫦娥 52,96）对齐脚底 (0,2.5)
+        if (_r2Mir) c.scale(-1, 1);                  // 左半 11 向 = 右半 13 向绕锚点运行时水平镜像
+        c.drawImage(_r2Im, _r2Col * _r2.fw, _r2Row * _r2.fh, _r2.fw, _r2.fh, _r2.x0, _r2.y0, _r2.frameW, _r2.frameH);
         c.restore();
         c.restore();
         return true;
@@ -1106,9 +1123,10 @@ function prewarmBattleArt(pairs) {
   try { if (typeof _hhImg !== 'undefined') addMap(_hhImg); } catch (e) {}
   try { if (typeof CLOUDIMG !== 'undefined') addIm(CLOUDIMG); } catch (e) {}
   try { if (typeof CRANEIMG !== 'undefined') addIm(CRANEIMG); } catch (e) {}
-  /* v387：本局有杨戬时把两张方向帧图集一并 decode，进战斗前就绪（无杨戬不增加开销） */
+  /* v387/v388：本局有杨戬/嫦娥时把对应两张方向帧图集一并 decode，进战斗前就绪（无该英雄不增加开销） */
   try {
     if (list.some(function (p) { return p[0] === 'yangjian'; })) { addIm(YJ_R2_IMG.idle); addIm(YJ_R2_IMG.run); }
+    if (list.some(function (p) { return p[0] === 'change'; })) { addIm(CE_R2_IMG.idle); addIm(CE_R2_IMG.run); }
   } catch (e) {}
   return Promise.all(imgs.map(function (im) { return prewarmImgReady(im, 5000); })).then(function () {
     var b0 = bStart0;
