@@ -583,7 +583,7 @@ function miniCreepDots(){
   let n = 0;
   for (let i = 0; i < G.creeps.length; i++) {
     const c = G.creeps[i];
-    if (!c || c.dead) continue;
+    if (!c || c.dead || c.isTestElite) continue;   /* 测试模式木桩不是野怪，不画小地图标点 */
     let d = out[n];
     if (!d) { d = {}; out.push(d); }
     n++;
