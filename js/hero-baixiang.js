@@ -1,8 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：白象王专属模块
  * 文件：js/hero-baixiang.js
- * 最后修改：v385（BUILD 385 / 1.9.385，2026-12-25）
- * 本版本改动：v385 白象王特效贴图可用性防御加固（naturalWidth > 2 才绘制/染色，透明占位小图跳过，避免纯色方块）；v356 位移间距调整等原样保留
+ * 最后修改：v392（BUILD 392 / 1.9.392，2026-12-26）
+ * 本版本改动：v392 新增共鸣·白牙象戟直线连击（复用嗜血连击直线，80% 伤害/8% 吸血/30% 减速），支持自定义倍率与吸血；v385 及以前原样保留
  * 说明：白象王粒子/渐变辅助、嗜血连击、恐惧、破胆象吼、象鼻突袭、旋枪、逐帧推进与世界层绘制
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
@@ -112,8 +112,26 @@ function baixiangCastSlash(h, t, power) {
   G.bxSlashes.push({ owner: h, x0: h.x, y0: h.y - 8, ux: ux, uy: uy, len: len, w: w, t: 0.40, life: 0.20, delay: 0.20, age: 0, stage: 1, deal: false });
   G.fx.push({ x: h.x, y: h.y - 44, txt: '嗜血连击', t: 0.8, col: '#ffd28a' });
 }
+/* v392 共鸣·白牙象戟：下一次普攻替换为白象王【嗜血连击】80% 伤害版本（吸血 8% = 原 40% 的 20%，减速 30% 2 秒） */
+function fabaoBaiyaCastSlash(h, ux, uy) {
+  if (!h || !G) return;
+  const dd = Math.hypot(ux, uy) || 1; ux /= dd; uy /= dd;
+  h.face = ux >= 0 ? 1 : -1;
+  const len = du(BX_SLASH_LEN_RAW), w = du(BX_SLASH_WID_RAW);
+  const ratio = (bxIs(h) ? bxSlashRatio(h) : 1) * BAIYA_DMG_MUL;
+  const lsPct = 0.40 * BAIYA_LS_PCT;
+  G.bxSlashes = G.bxSlashes || [];
+  G.bxSlashes.push({ owner: h, x0: h.x, y0: h.y - 8, ux: ux, uy: uy, len: len, w: w, t: 0.20, life: 0.20, delay: 0, age: 0, stage: 0, deal: true,
+    ratio: ratio, lifesteal: lsPct, fabao: 'baiya' });
+  G.bxSlashes.push({ owner: h, x0: h.x, y0: h.y - 8, ux: ux, uy: uy, len: len, w: w, t: 0.40, life: 0.20, delay: 0.20, age: 0, stage: 1, deal: false,
+    ratio: ratio, lifesteal: lsPct, fabao: 'baiya' });
+  G.fx.push({ x: h.x, y: h.y - 44, txt: '白牙象戟·连击', t: 0.85, col: '#ffe0a3' });
+}
 function baixiangSlashHit(h, q) {
   const len = q.len, w = q.w, ux = q.ux, uy = q.uy;
+  const ratio = q.ratio != null ? q.ratio : bxSlashRatio(h);
+  const lsPct = q.lifesteal != null ? q.lifesteal : 0.40;
+  const slowSrc = q.fabao === 'baiya' ? { fabao: 'baiya' } : { hero: 'baixiangwang', idx: 0 };
   let total = 0, hitN = 0;
   foesOf(h).forEach(o => {
     if (!o || o.dead) return;
@@ -121,13 +139,13 @@ function baixiangSlashHit(h, q) {
     const proj = dx * ux + dy * uy;
     if (proj < -rr || proj - rr > len) return;
     if (Math.abs(dx * uy - dy * ux) > w / 2 + rr) return;
-    const dmg = hurt(h, o, basicPower(h) * bxSlashRatio(h), { basic: true, bxSlash: true, fbAoe: true });
+    const dmg = hurt(h, o, basicPower(h) * ratio, { basic: true, bxSlash: true, fbAoe: true });
     if (dmg > 0) { total += dmg; hitN++; }
-    if (o.hp > 0 && !o.dead) {
+    if (dmg > 0 && o.hp > 0 && !o.dead) {
       if (o.buffs && !controlImmune(o)) {
         o.buffs.slow = Math.max(o.buffs.slow || 0, 0.3);
         o.buffs.slowT = Math.max(o.buffs.slowT || 0, 2.0);
-        setBuffSrc(o, 'slow', { hero: 'baixiangwang', idx: 0 });
+        setBuffSrc(o, 'slow', slowSrc);
       }
     }
     /* v317：命中点复刻原版 ep_Hit_Baixiangwang_Audio_SpAttack（Center_Boom + Glow_Glow + Glow_Dark） */
@@ -136,7 +154,7 @@ function baixiangSlashHit(h, q) {
       rot1: rnd(0, 6.283), rot2: rnd(0, 6.283), rot3: rnd(0, 6.283) });
   });
   if (total > 0 && h && h.alive && !h.dead) {
-    const heal = total * 0.40;
+    const heal = total * lsPct;
     h.hp = Math.min(h.maxHp, h.hp + heal);
     if (G.fx) G.fx.push({ x: h.x, y: h.y - 46, txt: '+' + Math.round(heal), t: 0.8, col: '#8df0a8' });
   }

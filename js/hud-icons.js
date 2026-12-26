@@ -302,7 +302,9 @@ function buildHUD() {
       aimStart(-1, ev, atk, 'xblAtk');
       return;
     }
-    atkHold = true; manualAttack();
+    atkHold = true;
+    if (typeof atkRangeHintPing === 'function') atkRangeHintPing();
+    manualAttack();
   };
   const release = (ev) => {
     atkHold = false;

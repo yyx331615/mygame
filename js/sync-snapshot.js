@@ -1,8 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：战斗同步：快照内核
  * 文件：js/sync-snapshot.js
- * 最后修改：v389（BUILD 389 / 1.9.389，2026-12-26）
- * 本版本改动：v386 副机本地预测/人机英雄同步平滑纯视觉朝向 faceY（不入快照，协议/字段原样）；其余网络逻辑保留
+ * 最后修改：v392（BUILD 392 / 1.9.392，2026-12-26）
+ * 本版本改动：v392 英雄快包尾部追加 [64]~[70] 共鸣法宝状态（[0]~[63] 顺序/含义、Hermite 插值与同步内核原样不变）
  * 说明：无状态自包含快照协议、插值缓冲、弹道同步、副机应用快照、副机上报输入与表现层
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
@@ -125,7 +125,10 @@ function buffSrcFromKey(key) {
    [21]冻结来源 [22]眩晕来源
    [23]技能护盾量 [24]护盾时间×10 [25]已废弃（原青虹护盾，恒 0，保留位防止 [26] 移位） [26]护盾来源
    [27]三昧真火印记层数 [28]三昧真火印记剩余时间×10
-   v365：既有 [29]~[62]（白象王/小白龙/法宝/减速等）保持原义不动；受击闪白 hurtT×10 追加在真实尾部 [63]（尾部 0 可裁）。 */
+   v365：既有 [29]~[62]（白象王/小白龙/法宝/减速等）保持原义不动；受击闪白 hurtT×10 追加在 [63]。
+   v392：既有 [0]~[63] 顺序与含义全部不变，共鸣法宝状态追加在尾部 [64]~[70]（尾部 0 可裁）：
+     [64]银龙双刃层数 [65]银龙双刃施法计数 [66]银龙双刃精英击杀计数 [67]两刃三尖刀层数 [68]两刃三尖刀小怪击杀计数
+     [69]白牙象戟凝势就绪 [70]白牙象戟凝势剩余秒×10。 */
 function netHeroesPack() {
   const H = [];
   for (let s = 0; s < 8; s++) {
@@ -194,7 +197,14 @@ function netHeroesPack() {
       Math.round((h.buffs.slowT || 0) * 10),                                              // [60] 减速剩余时间×10
       Math.round((h.buffs.slow || 0) * 100),                                              // [61] 减速比例×100（10% = 10）
       (h.buffs.slowT || 0) > 0 ? buffSrcKey(h.buffs.slowSrc) : '',                         // [62] 减速来源
-      Math.round((h.hurtT || 0) * 10)                                                      // [63] v365 受击闪白剩余秒×10（真实尾部；[29] 已是白象王 bxDef，不能覆盖）
+      Math.round((h.hurtT || 0) * 10),                                                     // [63] v365 受击闪白剩余秒×10（[29] 已是白象王 bxDef，不能覆盖）
+      h.fbState ? Math.min(YINLONG_MAX, Math.max(0, h.fbState.ylStacks | 0)) : 0,           // [64] v392 银龙双刃攻击层数 0~5
+      h.fbState ? Math.min(YINLONG_CASTS - 1, Math.max(0, h.fbState.ylCastN | 0)) : 0,     // [65] 银龙双刃已用技能计数 0~5
+      h.fbState ? Math.min(2, Math.max(0, h.fbState.ylEliteKills | 0)) : 0,                // [66] 银龙双刃精英击杀进度 0~2
+      h.fbState ? Math.min(LIANGREN_MAX, Math.max(0, h.fbState.ldStacks | 0)) : 0,         // [67] 两刃三尖刀攻击层数 0~13
+      h.fbState ? Math.min(LIANGREN_EVERY - 1, Math.max(0, h.fbState.ldKills | 0)) : 0,    // [68] 两刃三尖刀小怪击杀进度 0~4
+      h.fbState && h.fbState.byReady ? 1 : 0,                                              // [69] 白牙象戟凝势就绪（下次普攻强化）
+      h.fbState ? Math.round((h.fbState.byReadyT || 0) * 10) : 0                           // [70] 白牙象戟凝势剩余秒×10
     );
     const minLen = bot ? 10 : 5;
     while (hs.length > minLen && !hs[hs.length - 1]) hs.pop();
@@ -597,6 +607,16 @@ function netHeroFast(h, a, now) {
       G.net.hurtRx = (G.net.hurtRx || 0) + 1;
       if (hurtV > (G.net.hurtMax || 0)) G.net.hurtMax = hurtV;
     }
+  }
+  /* v392 尾部共鸣法宝状态 [64]~[70]：每拍全量重写，缺省（被裁掉）=0 */
+  if (h.fbState) {
+    h.fbState.ylStacks = Math.min(YINLONG_MAX, Math.max(0, a[64] | 0));
+    h.fbState.ylCastN = Math.min(YINLONG_CASTS - 1, Math.max(0, a[65] | 0));
+    h.fbState.ylEliteKills = Math.min(2, Math.max(0, a[66] | 0));
+    h.fbState.ldStacks = Math.min(LIANGREN_MAX, Math.max(0, a[67] | 0));
+    h.fbState.ldKills = Math.min(LIANGREN_EVERY - 1, Math.max(0, a[68] | 0));
+    h.fbState.byReady = (a[69] | 0) ? 1 : 0;
+    h.fbState.byReadyT = Math.min(BAIYA_CD, Math.max(0, (a[70] || 0) / 10));
   }
   h.respawnT = fResp / 10;
   if (!was && h.alive) {

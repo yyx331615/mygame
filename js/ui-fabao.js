@@ -21,7 +21,7 @@ function fabaoCardHTML(f, selected){
   return '<div class="fbCard'+(selected?' sel':'')+(owned?'':' locked')+'" data-fb-id="'+f.id+'" title="'+f.name+(owned?'':'（未拥有）')+'">' +
     (owned ? '' : '<em>未解锁</em>') +
     '<img src="'+f.img+'" alt="'+f.name+'" draggable="false">' +
-    '<div><b>'+f.name+'</b><span>最高等级 · 不可升级</span></div></div>';
+    '<div><b>'+f.name+'</b><span>'+(f.tier ? f.tier+' · 不可升级' : '最高等级 · 不可升级')+'</span></div></div>';
 }
 function renderTreasure(){
   const fb = normalizeFabaoSave();
@@ -37,7 +37,7 @@ function renderTreasure(){
   detail.innerHTML =
     '<h3 class="fbPanelTitle">法宝介绍</h3>' +
     '<div class="fbArtWrap"><img class="fbArt" src="'+sel.img+'" alt="'+sel.name+'" draggable="false"></div>' +
-    '<div class="fbTitle"><div class="fbTitleMain"><h2>'+sel.name+'</h2><span>最高等级</span></div>' +
+    '<div class="fbTitle"><div class="fbTitleMain"><h2>'+(sel.tier ? sel.tier+'·'+sel.name : sel.name)+'</h2><span>'+(sel.tier ? sel.tier+' · 最高等级' : '最高等级')+'</span></div>' +
       '<button type="button" class="'+fbBuyCls+'" id="fbBuyBtn"'+(selOwned?' disabled':'')+'>'+fbBuyTxt+'</button></div>' +
     '<div class="fbInfo">' +
       '<p>'+(sel.intro || '')+'</p>' +

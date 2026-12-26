@@ -158,6 +158,8 @@ function manualAttackFor(h) {
   if (typeof prepAtkVisual === 'function') prepAtkVisual(h, t);   // v384：三英雄普攻方向/AtkSign（纯视觉）
   startAct(h, 'atk');
   const power = basicPower(h);
+  /* v392 共鸣·白牙象戟：凝势就绪时下一次普攻替换为 80% 伤害的嗜血连击 */
+  if (typeof fabaoBaiyaTryBasic === 'function' && fabaoBaiyaTryBasic(h, t)) { burnFastShot(h); h.atkTimer = atkInterval(h); return; }
   if (daoStrike(h, t, power)) { burnFastShot(h); h.atkTimer = atkInterval(h); return; }
   if (h.def.id === 'baixiangwang' && h.bxNextSlash) { baixiangCastSlash(h, t, power); burnFastShot(h); h.atkTimer = atkInterval(h); return; }
   if (h.def.id === 'yangjian') {
@@ -189,6 +191,10 @@ function manualAttack() {
       h.face = ux >= 0 ? 1 : -1; h.xblAtkCd = 6 * (h.cdMul || 1);
       h.atkAnim = ATK_ANIM; startAct(h, 'atk'); SFX.atk(h); xblVoice(h, 1);
       guestSendCast(5, h.x + ux * du(267), h.y + uy * du(267));
+      /* v392 白牙象戟：宿主会在龙斩后追加直线连击，本地先消耗凝势图标，等宿主快照/vcast 校准 */
+      if (typeof fabaoActive === 'function' && fabaoActive(h, 'baiya') && h.fbState && h.fbState.byReady) {
+        h.fbState.byReady = 0; h.fbState.byReadyT = BAIYA_CD;
+      }
       return;
     }
     manualAttackFor(h);
@@ -208,6 +214,11 @@ function manualAttack() {
     if (typeof prepAtkVisual === 'function') prepAtkVisual(h, t);   // v384：客机本地预演也带方向/AtkSign
     startAct(h, 'atk');
     h.atkTimer = atkInterval(h);
+    /* v392 白牙象戟：凝势就绪时由主机把这一发普攻结算为直线连击；客机不再飞影子箭，等主机 vcast 回放 */
+    if (typeof fabaoActive === 'function' && fabaoActive(h, 'baiya') && h.fbState && h.fbState.byReady) {
+      h.fbState.byReady = 0; h.fbState.byReadyT = BAIYA_CD;
+      return;
+    }
     if (h.def.atkRange <= 200 && h.def.id !== 'baixiangwang') fxArc(h.x, h.y - 8, '#fff6d8', h.face, 0.16, 34, h.actDir, h.atkSign);
     else {
       /* 远程英雄：本地先飞一支影子箭，手感不用等主机那 100ms；主机包到了会把它“认领”成同一条

@@ -559,6 +559,8 @@ function clearHeroState(h) {
     h.fbState.xyStacks = 0;
     h.fbState.lianhuaTickT = 0; h.fbState.lianhuaDecay = 0; h.fbState.lianhuaHealing = 0;
     h.fbState.fx = {};
+    /* v392：死亡只取消尚未打完的银龙双旋与无常琴表现；共鸣法宝的叠层/施法计数/8秒凝势保留 */
+    h.fbState.ylSpins = null; h.fbState.wcProcT = 0;
   }
 }
 /* 依据英雄等级成长 + 天赋加点，重算攻击/生命/移速/防御/冷却 */

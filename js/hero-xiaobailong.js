@@ -89,6 +89,8 @@ function xblCastSlash(h, ux, uy, visOnly) {
     h.xblAtkCd = 6 * (h.cdMul || 1);
     xblBeginUse(h, 0, strong);
     if (!G.visCast) netVcast(h, 5, h.x + ux * du(267), h.y + uy * du(267), 'sk');
+    /* v392 共鸣·白牙象戟：龙斩是小白龙的普攻槽，同样消耗凝势追加一次直线连击 */
+    if (!G.visCast && typeof fabaoBaiyaTryBasic === 'function') fabaoBaiyaTryBasic(h, null, ux, uy);
   }
   SFX.atk(h);
   if (h.isPlayer) xblVoice(h, 1);

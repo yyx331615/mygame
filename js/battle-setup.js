@@ -1,9 +1,9 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：对局准备：舞台/地图/法宝效果
  * 文件：js/battle-setup.js
- * 最后修改：v352（BUILD 352 / 1.9.162，2026-12-22）
- * 本版本改动：v352 按参数表同步英雄/法宝与流沙河机制；新增蓄力技能转圈冷却指针
- * 说明：世界常量、舞台适配与坐标换算、摇杆/画布事件、地图/墙体/云团配置、七件法宝局内效果定义
+ * 最后修改：v392（BUILD 392 / 1.9.392，2026-12-26）
+ * 本版本改动：v392 新增共鸣法宝（无常琴/银龙双刃/白牙象戟/两刃三尖刀）局内结算、增益图标数据与状态同步字段
+ * 说明：世界常量、舞台适配与坐标换算、摇杆/画布事件、地图/墙体/云团配置、法宝局内效果定义
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
  * ============================================================ */
@@ -380,8 +380,13 @@ function fabaoIdsNormalize(ids){
   });
 }
 function fabaoStateInit(ids){
+  const hasBy = Array.isArray(ids) && ids.indexOf('baiya') >= 0;
   return { next:{}, bajiaoN:0, bajiaoUntil:-1, qkNormal:0, qkElite:0, qkStacks:0, qkHp:false,
-    jlHealT:0, zhStacks:0, lianhuaTickT:0, lianhuaDecay:0, lianhuaHealing:0, xyStacks:0, wcProcT:0, fx:{} };
+    jlHealT:0, zhStacks:0, lianhuaTickT:0, lianhuaDecay:0, lianhuaHealing:0, xyStacks:0, wcProcT:0, fx:{},
+    /* v392 共鸣法宝状态（随死亡保留层数/计时，仅清掉尚未结算的旋斩） */
+    ylStacks:0, ylCastN:0, ylEliteKills:0, ylSpins:null,
+    ldStacks:0, ldKills:0,
+    byReady:0, byReadyT: hasBy ? BAIYA_CD : 0 };
 }
 /* 玉如意·控制免疫：只挡控制/减速，不挡伤害，也不限制移动施法（区别于 immT 技能免疫）。 */
 function controlImmune(o){
@@ -430,6 +435,14 @@ function fabaoGuestTick(h, dt){
   fabaoFxTickLocal(h, dt);
   if (!h.alive) return;
   const st = h.fbState, pv = h._fbPrev || (h._fbPrev = {});
+  /* v392 客机：银龙双刃第二段旋斩纯表现（ylspin vcast 入队后由这里倒计时补第二圈） */
+  if (fabaoActive(h, 'yinlong') && Array.isArray(st.ylSpins) && st.ylSpins.length) {
+    for (let i = st.ylSpins.length - 1; i >= 0; i--) {
+      const p = st.ylSpins[i];
+      p.t -= dt;
+      if (p.t <= 0) { st.ylSpins.splice(i, 1); fabaoYinlongSpinPulse(h, p.radRaw, p.ratio); }
+    }
+  }
   const nowCrane = (h.craneT || 0) > 0;
   if (nowCrane && !pv.crane && fabaoActive(h, 'ruyi')) fabaoFxStart(h, 'ruyi', 3.333);
   const nowJl = (st.jlHealT || 0) > 0;
@@ -452,6 +465,10 @@ function fabaoAtkBonus(h){
   let v = 0;
   if (fabaoBajiaoActive(h)) v += 0.02 * Math.max(0, h.fbState.bajiaoN || 0);
   if (fabaoActive(h, 'jiangjunling') && (h.fbState.jlHealT || 0) > 0) v += 0.10;
+  /* v392 共鸣法宝攻击加成：均为同名百分比相加 */
+  if (fabaoActive(h, 'yinlong')) v += YINLONG_PCT * Math.min(YINLONG_MAX, Math.max(0, h.fbState.ylStacks || 0));
+  if (fabaoActive(h, 'liangren')) v += LIANGREN_PCT * Math.min(LIANGREN_MAX, Math.max(0, h.fbState.ldStacks || 0));
+  if (fabaoActive(h, 'baiya')) v += BAIYA_NEAR_PCT * fabaoBaiyaNearCount(h);
   return v;
 }
 function fabaoAtkMul(h){ return 1 + fabaoAtkBonus(h); }
@@ -501,9 +518,88 @@ function fabaoDefMul(h){
   if (fabaoActive(h,'qiankun')) m *= 1 - 0.015 * Math.min(6, h.fbState.qkStacks || 0);
   return m;
 }
-/* v352 无常琴：造成伤害时忽视敌方 10% 防御（按最终总减伤率直接扣 10 个百分点，可扣成负减伤，不钳制）。 */
+/* v392 共鸣·无常琴：造成伤害时忽视敌方 8.5% 防御（按最终总减伤率直接扣 8.5 个百分点，可扣成负减伤，不钳制）。 */
 function fabaoIgnoreDef(h){
-  return (h && h.isHero && h.alive !== false && fabaoActive(h, 'wuchangqin')) ? 0.10 : 0;
+  return (h && h.isHero && h.alive !== false && fabaoActive(h, 'wuchangqin')) ? 0.085 : 0;
+}
+/* ============ v392 共鸣法宝局内结算 ============ */
+/* 银龙双刃：每 6 次技能触发「龙斩·双旋」第一段——两段 360° 旋斩，每段 80% 攻击（对野怪 ×0.8），间隔 0.20s。 */
+function fabaoYinlongSpinPulse(h, radRaw, ratio){
+  if (!h || !h.isHero || h.dead || h.alive === false || !G) return;
+  const rad = du(radRaw);
+  G.fx.push({ x:h.x, y:h.y - 8, r:rad, ring:true, t:0.30, col:'#b8f2ff' });
+  G.fx.push({ x:h.x, y:h.y - 8, r:rad * 0.66, ring:true, t:0.24, col:'#effcff' });
+  const base = Math.max(0, h.atk || 0) * ratio;
+  foesOf(h).forEach(o => {
+    if (!o || o.dead || (o.isHero && !o.alive)) return;
+    if (D2(h, o) <= rad + hitRadius(o)) {
+      const dmg = fabaoProcPower(h, base * (o.isHero ? 1 : 0.8));
+      if (dmg > 0) hurt(h, o, dmg, { fabaoProc:'yinlong', fbAoe:true });
+    }
+  });
+  try { if (typeof SFX !== 'undefined' && SFX.skill) SFX.skill(); } catch (e) {}
+}
+function fabaoYinlongSpin(h){
+  if (!h || !h.fbState || !G) return;
+  const st = h.fbState;
+  if (!Array.isArray(st.ylSpins)) st.ylSpins = [];
+  /* v392 客机表现：第 6 次施法由主机补发一条 ylspin vcast，从机只回放双旋画面（hurt 在客机直接返回 0，不二次结算） */
+  if (typeof netVcast === 'function') netVcast(h, 0, h.x, h.y, 'ylspin');
+  G.fx.push({ x:h.x, y:h.y - 50, txt:'银龙双刃·龙斩双旋', t:1.0, col:'#c9f5ff' });
+  fabaoYinlongSpinPulse(h, YINLONG_SPIN_RADIUS, YINLONG_SPIN_MUL);
+  st.ylSpins.push({ t:0.20, radRaw:YINLONG_SPIN_RADIUS, ratio:YINLONG_SPIN_MUL });
+}
+/* 白牙象戟：「周围」按原始距离 300（约 187.5px）内的敌方英雄计数，每个 +4% 攻击 */
+function fabaoBaiyaNearCount(h){
+  if (!h || !h.isHero || !G || !G.heroes || !fabaoActive(h, 'baiya')) return 0;
+  const rad = du(BAIYA_NEAR_RADIUS);
+  let n = 0;
+  for (let i = 0; i < G.heroes.length; i++) {
+    const o = G.heroes[i];
+    if (o === h || !o.isHero || !o.alive || o.dead || o.team === h.team) continue;
+    if (D2(h, o) <= rad) n++;
+  }
+  return n;
+}
+function fabaoBaiyaCanTrigger(h){
+  return !!(h && h.isHero && !h.dead && h.alive && fabaoActive(h, 'baiya') && h.fbState && h.fbState.byReady);
+}
+/* 白牙象戟：消耗 8 秒凝势，下一次普攻改为白象王【嗜血连击】80% 伤害版本（吸血 8% = 原 40% 的 20%，减速 30% 2 秒） */
+function fabaoBaiyaTryBasic(h, t, ux, uy){
+  if (!fabaoBaiyaCanTrigger(h)) return false;
+  if ((ux === undefined || uy === undefined || (!ux && !uy)) && t) { ux = t.x - h.x; uy = t.y - h.y; }
+  if (ux === undefined || uy === undefined) return false;
+  const dd = Math.hypot(ux, uy) || 1; ux /= dd; uy /= dd;
+  h.fbState.byReady = 0; h.fbState.byReadyT = BAIYA_CD;
+  h.face = ux >= 0 ? 1 : -1;
+  if (typeof netVcast === 'function') netVcast(h, 0, h.x + ux * du(326.7), h.y + uy * du(326.7), 'baiya');
+  if (typeof fabaoBaiyaCastSlash === 'function') fabaoBaiyaCastSlash(h, ux, uy);
+  return true;
+}
+/* 两刃三尖刀：叠满 2 层攻击加成后，普攻命中以目标为中心半径 du(120) 内其他敌人受 50% 原始伤害（不再连锁溅射） */
+function fabaoLiangrenSplash(src, dst, raw){
+  if (!src || !src.isHero || !src.fbState || !dst || !(raw > 0) || !fabaoActive(src, 'liangren')) return;
+  if ((src.fbState.ldStacks || 0) < 2) return;
+  const rad = du(LIANGREN_SPLASH_RADIUS);
+  const list = [];
+  const add = (o) => {
+    if (!o || o === dst || o === src || o.dead || (o.isHero && !o.alive) || o.team === src.team) return;
+    if (D2(o, dst) <= rad + hitRadius(o)) list.push(o);
+  };
+  if (G.heroes) G.heroes.forEach(add);
+  if (G.creeps) G.creeps.forEach(add);
+  if (G.pets) G.pets.forEach(add);
+  if (!list.length) return;
+  /* v392 客机表现：主机补发 ldsplash vcast，从机在命中点补一圈橙色溅射环 */
+  if (typeof netVcast === 'function') netVcast(src, 0, dst.x, dst.y, 'ldsplash');
+  G.fx.push({ x:dst.x, y:dst.y - 6, r:rad, ring:true, t:0.22, col:'#ffbf6e' });
+  list.forEach(o => hurt(src, o, raw * LIANGREN_SPLASH_RATIO, { fbAoe:true, splash:true, noSplash:true, noBoneFish:true }));
+}
+/* 从机：白牙象戟触发时由 vcast 回放直线剑气；伤害仍由主机 hurt 结算 */
+function fabaoBaiyaReplayFx(h, ax, ay){
+  if (!h || !G) return;
+  const dx = ax - h.x, dy = ay - h.y, dd = Math.hypot(dx, dy) || 1;
+  if (typeof fabaoBaiyaCastSlash === 'function') fabaoBaiyaCastSlash(h, dx / dd, dy / dd);
 }
 function fabaoLeigongShock(h){
   if (!h || !h.fbState || !fabaoActive(h,'leigong')) return;
@@ -524,6 +620,12 @@ function fabaoOnCast(h){
     st.bajiaoN = Math.min(5, (now < st.bajiaoUntil ? (st.bajiaoN || 0) : 0) + 1);
     st.bajiaoUntil = now + 6;
     if (h.isPlayer) G.fx.push({ x:h.x, y:h.y-48, txt:'芭蕉扇 ×'+st.bajiaoN, t:0.75, col:'#b9f28d' });
+  }
+  /* v392 银龙双刃：每实际使用 6 次主动技能，释放一次白龙被动【龙斩】第一段双旋 */
+  if (fabaoActive(h, 'yinlong')) {
+    const st = h.fbState;
+    st.ylCastN = ((st.ylCastN || 0) + 1) % YINLONG_CASTS;
+    if (st.ylCastN === 0) fabaoYinlongSpin(h);
   }
   /* v286：雷公凿在主动技能实际出手后触发；震波自身不再调用 resolveSkill，不会递归触发。 */
   fabaoLeigongShock(h);
@@ -573,7 +675,18 @@ function fabaoOnDamage(src, dst, dmg, opt){
       }
     }
   }
-  /* v352 无常琴：低血减速已删除，只保留常驻「造成伤害忽视敌方10%防御」；原版共鸣回血不接入任何回血逻辑。 */
+  /* v392 共鸣·无常琴：对生命值低于 20% 的敌人造成伤害时，额外施加 10% 减速，持续 3 秒（受霸体/控制免疫阻挡） */
+  if (src && src.isHero && src !== dst && src.fbState && fabaoActive(src,'wuchangqin') && src.alive !== false && src.team !== dst.team &&
+      dst && !dst.dead && (!dst.isHero || dst.alive) && dst.hp > 0 && dst.maxHp > 0 && dst.hp < dst.maxHp * 0.20 && dst.buffs) {
+    if (!controlImmune(dst)) {
+      dst.buffs.slow = Math.max(dst.buffs.slow || 0, 0.10);
+      dst.buffs.slowT = Math.max(dst.buffs.slowT || 0, 3.0);
+      setBuffSrc(dst, 'slow', { fabao: 'wuchangqin' });
+      src.fbState.wcProcT = 2.0;
+      fabaoFxStart(src, 'wuchangqin', 2.0);
+      if (src.isPlayer) G.fx.push({ x:dst.x, y:dst.y - 44, txt:'无常琴·迟滞', t:0.8, col:'#bde6ff' });
+    }
+  }
 }
 /* v329 将军翎 / 莲花宝座：每帧结算（只在主机/单机模拟侧运行，从机只演动画） */
 function fabaoTick(h, dt){
@@ -585,6 +698,26 @@ function fabaoTick(h, dt){
   const st = h.fbState;
   const now = g.t || 0;
   if ((st.wcProcT || 0) > 0) st.wcProcT = Math.max(0, st.wcProcT - dt);
+  /* v392 银龙双刃：推进第 6 次施法后的第二段旋斩 */
+  if (fabaoActive(h, 'yinlong') && Array.isArray(st.ylSpins) && st.ylSpins.length) {
+    for (let i = st.ylSpins.length - 1; i >= 0; i--) {
+      const p = st.ylSpins[i];
+      p.t -= dt;
+      if (p.t <= 0) { st.ylSpins.splice(i, 1); fabaoYinlongSpinPulse(h, p.radRaw, p.ratio); }
+    }
+  } else if (!fabaoActive(h, 'yinlong')) st.ylSpins = null;
+  /* v392 白牙象戟：每 8 秒凝成一次效果，下次普攻消耗；消耗后重新计时 */
+  if (fabaoActive(h, 'baiya')) {
+    if (!st.byReady) {
+      if (!(st.byReadyT > 0)) st.byReadyT = BAIYA_CD;
+      st.byReadyT = Math.max(0, st.byReadyT - dt);
+      if (st.byReadyT <= 0) {
+        st.byReadyT = 0; st.byReady = 1;
+        if (h.isPlayer) g.fx.push({ x:h.x, y:h.y - 52, txt:'白牙象戟·蓄势完成', t:0.95, col:'#ffe6a8' });
+        g.fx.push({ x:h.x, y:h.y - 8, r:30, ring:true, t:0.32, col:'#ffe0a3' });
+      }
+    }
+  } else { st.byReady = 0; st.byReadyT = 0; }
   /* 将军翎：生命低于上限 40% 时触发；4 秒内共回复 30% 最大生命，期间攻击 +10%，冷却 25 秒 */
   if (fabaoActive(h, 'jiangjunling')) {
     if ((st.jlHealT || 0) > 0) {
@@ -628,18 +761,41 @@ function fabaoOnRespawn(h){
 }
 function fabaoOnCreepKill(killer, creep){
   if (!killer || !killer.fbState || !creep || creep.isTestElite) return;
-  if (!fabaoActive(killer,'qiankun')) return;
   const st = killer.fbState;
-  if (creep.elite) st.qkElite = (st.qkElite || 0) + 1;
-  else {
-    st.qkNormal = (st.qkNormal || 0) + 1;
-    st.qkStacks = Math.min(6, Math.floor(st.qkNormal / 10));
+  if (fabaoActive(killer,'qiankun')) {
+    if (creep.elite) st.qkElite = (st.qkElite || 0) + 1;
+    else {
+      st.qkNormal = (st.qkNormal || 0) + 1;
+      st.qkStacks = Math.min(6, Math.floor(st.qkNormal / 10));
+    }
+    if (!st.qkHp && st.qkNormal >= 60 && st.qkElite >= 10) {
+      st.qkHp = true;
+      killer.fbQkHpUnlocked = true;
+      if (typeof recalcHero === 'function') recalcHero(killer);
+      G.fx.push({ x:killer.x, y:killer.y-54, txt:'乾坤圆满 +7%生命', t:1.2, col:'#ffd479' });
+    }
   }
-  if (!st.qkHp && st.qkNormal >= 60 && st.qkElite >= 10) {
-    st.qkHp = true;
-    killer.fbQkHpUnlocked = true;
-    if (typeof recalcHero === 'function') recalcHero(killer);
-    G.fx.push({ x:killer.x, y:killer.y-54, txt:'乾坤圆满 +7%生命', t:1.2, col:'#ffd479' });
+  /* v392 共鸣·银龙双刃：每击败 3 个精英（不含测试木桩）叠 1 层，最多 5 层，每层 +4.5% 攻击 */
+  if (fabaoActive(killer, 'yinlong') && creep.elite && (st.ylStacks || 0) < YINLONG_MAX) {
+    st.ylEliteKills = (st.ylEliteKills || 0) + 1;
+    if (st.ylEliteKills >= 3) {
+      st.ylEliteKills -= 3;
+      st.ylStacks = Math.min(YINLONG_MAX, (st.ylStacks || 0) + 1);
+      G.fx.push({ x:killer.x, y:killer.y - 54, txt:'银龙双刃 +4.5%攻击', t:1.0, col:'#c9f5ff' });
+    }
+  }
+  /* v392 共鸣·两刃三尖刀：每击败 5 个持桃小怪叠 1 层（最多 13 层，每层 +1.5% 攻击）；2 层后普攻变溅射 */
+  if (fabaoActive(killer, 'liangren') && !creep.elite && (st.ldStacks || 0) < LIANGREN_MAX) {
+    st.ldKills = (st.ldKills || 0) + 1;
+    if (st.ldKills >= LIANGREN_EVERY) {
+      st.ldKills -= LIANGREN_EVERY;
+      st.ldStacks = Math.min(LIANGREN_MAX, (st.ldStacks || 0) + 1);
+      G.fx.push({ x:killer.x, y:killer.y - 54, txt:'两刃三尖刀 +1.5%攻击', t:1.0, col:'#ffd79a' });
+      if (st.ldStacks === 2) {
+        G.fx.push({ x:killer.x, y:killer.y - 70, txt:'普攻转为溅射伤害', t:1.15, col:'#ffbf6e' });
+        G.fx.push({ x:killer.x, y:killer.y - 8, r:du(70), ring:true, t:0.36, col:'#ffbf6e' });
+      }
+    }
   }
 }
 

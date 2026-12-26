@@ -356,8 +356,39 @@ function heroBuffGroups(h) {
     }
     if (typeof fabaoActive === 'function' && fabaoActive(h, 'wuchangqin')) {
       push(up, 'fbWuchangqin', '无常琴·穿甲', '琴', 0,
-        '造成伤害忽视敌方10%防御',
+        '造成伤害忽视敌方 8.5% 防御；对生命值低于 20% 的敌人造成伤害时，额外施加 10% 减速，持续 3 秒',
         { persist: true, orderKey: 'fbWuchangqin', color: '#bde6ff', bg: '#25456b', src: { fabao: 'wuchangqin' } });
+    }
+    /* v392 共鸣法宝：银龙双刃 / 两刃三尖刀 / 白牙象戟（条件达成与凝势就绪均有 buff 图标提示） */
+    if (typeof fabaoActive === 'function' && fabaoActive(h, 'yinlong')) {
+      const ys = Math.min(YINLONG_MAX, Math.max(0, st.ylStacks || 0));
+      push(up, 'fbYinlong', '银龙双刃', '刃', 0,
+        '攻击 +' + (ys * 4.5) + '%（' + ys + '/' + YINLONG_MAX + ' 层，每击败 3 个精英 +4.5%）；已用技能 ' + Math.max(0, st.ylCastN || 0) + '/' + YINLONG_CASTS + '，第 6 次释放龙斩·双旋',
+        { persist: true, orderKey: 'fbYinlong', stack: ys, color: '#b8f2ff', bg: '#1f465c', src: { fabao: 'yinlong' } });
+    }
+    if (typeof fabaoActive === 'function' && fabaoActive(h, 'liangren')) {
+      const ls = Math.min(LIANGREN_MAX, Math.max(0, st.ldStacks || 0));
+      push(up, 'fbLiangren', '两刃三尖刀', '刀', 0,
+        '攻击 +' + (ls * 1.5).toFixed(1) + '%（' + ls + '/' + LIANGREN_MAX + ' 层，每击败 5 个持桃小怪 +1.5%）；' + (ls >= 2 ? '普攻已变为溅射伤害' : '再获得 ' + Math.max(0, 2 - ls) + ' 层后普攻变为溅射伤害'),
+        { persist: true, orderKey: 'fbLiangren', stack: ls, color: '#ffd79a', bg: '#5c3d1f', src: { fabao: 'liangren' } });
+    }
+    if (typeof fabaoActive === 'function' && fabaoActive(h, 'baiya')) {
+      const nearN = (typeof fabaoBaiyaNearCount === 'function') ? fabaoBaiyaNearCount(h) : 0;
+      if (nearN > 0) {
+        push(up, 'fbBaiyaNear', '白牙象戟·威慑', '戟', 0,
+          '周围有 ' + nearN + ' 名敌方英雄，攻击提高 ' + (nearN * 4) + '%',
+          { persist: true, orderKey: 'fbBaiyaNear', stack: nearN, color: '#ffd9a0', bg: '#6b3a1f', src: { fabao: 'baiya' } });
+      }
+      if (st.byReady) {
+        push(up, 'fbBaiyaReady', '白牙象戟·蓄势', '戟', 0,
+          '下一次普攻触发 80% 伤害的白象王【嗜血连击】（吸血为原技能 20%，即 8%；减速 30% 持续 2 秒）',
+          { persist: true, orderKey: 'fbBaiyaReady', color: '#ffe0a3', bg: '#6b4a1e', src: { fabao: 'baiya' } });
+      } else {
+        const byT = Math.max(0, st.byReadyT || 0);
+        push(up, 'fbBaiyaCd', '白牙象戟·凝势', '戟', byT,
+          '每 8 秒获得一次嗜血连击效果，当前凝势剩余 ' + byT.toFixed(1) + ' 秒',
+          { orderKey: 'fbBaiyaReady', color: '#d9c9a3', bg: '#4d3a1f', src: { fabao: 'baiya' } });
+      }
     }
   }
   orderBuffIconsByFirstSeen(h, 'up', up);

@@ -245,6 +245,11 @@ function netVcast(h, i, ax, ay, kind, rn) {
   const o = { t: 'vcast', k: kk, s: seat, i: i | 0, ax: Math.round(ax), ay: Math.round(ay) };
   if (kind === 'rune') { o.vk = 'rune'; o.rn = rn || ''; }
   else if (kind === 'crane') o.vk = 'crane';
+  /* v392 共鸣·白牙象戟：普攻替换为直线连击，从机回放剑气表现（伤害由主机结算） */
+  else if (kind === 'baiya') o.vk = 'baiya';
+  /* v392 共鸣法宝客机表现：银龙双刃第 6 次施法双旋 / 两刃三尖刀溅射环（伤害仍由主机 hurt 结算） */
+  else if (kind === 'ylspin') o.vk = 'ylspin';
+  else if (kind === 'ldsplash') o.vk = 'ldsplash';
   const ring = G.net.vcRing || (G.net.vcRing = []);
   ring.push({ k: kk, at: Date.now(), o: o });
   netToGuests(o);
@@ -271,6 +276,11 @@ function netVcastApply(m) {
   try {
     if (m.vk === 'rune') { if (m.rn) h.rune = m.rn; useRune(h, m.ax, m.ay); }
     else if (m.vk === 'crane') useCrane(h, m.ax, m.ay);
+    else if (m.vk === 'baiya') { if (typeof fabaoBaiyaReplayFx === 'function') fabaoBaiyaReplayFx(h, m.ax, m.ay); }
+    else if (m.vk === 'ylspin') { if (typeof fabaoYinlongSpin === 'function') fabaoYinlongSpin(h); }
+    else if (m.vk === 'ldsplash') {
+      G.fx.push({ x:m.ax, y:m.ay - 6, r:du(LIANGREN_SPLASH_RADIUS), ring:true, t:0.22, col:'#ffbf6e' });
+    }
     else if ((m.i | 0) >= 5) {
       /* 小白龙·龙斩（普攻槽）表现回放：只出刀光/斗气波/音效，伤害由主机结算 */
       if (xblIs(h)) { const gdx = m.ax - h.x, gdy = m.ay - h.y, gdd = Math.hypot(gdx, gdy) || 1; xblCastSlash(h, gdx / gdd, gdy / gdd, true); }

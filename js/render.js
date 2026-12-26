@@ -574,6 +574,23 @@ function fireballSprite(outer) {
   g.fillStyle = rg; g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, 6.283); g.fill();
   FIREBALL_SPR[k] = cv; return cv;
 }
+/* v392：小地图野怪存活标点数据（黄色=精英桃精，灰色=小怪桃妖）；死亡项立即不出现在结果里。
+   稳态复用同一批对象，每帧零分配（最多 56 个标点）。 */
+const _MINI_DOT_CACHE = [];
+function miniCreepDots(){
+  const out = _MINI_DOT_CACHE; out.length = 0;
+  if (!G || !G.creeps) return out;
+  let n = 0;
+  for (let i = 0; i < G.creeps.length; i++) {
+    const c = G.creeps[i];
+    if (!c || c.dead) continue;
+    let d = out[n];
+    if (!d) { d = {}; out.push(d); }
+    n++;
+    d.x = c.x; d.y = c.y; d.elite = !!c.elite; d.col = c.elite ? '#ffd84a' : '#b6bcc6';
+  }
+  return out;
+}
 function render() {
   var __rt = _rnow();
   const camx = G.camx, camy = G.camy;  const _rs = (typeof RS === 'number' && RS > 0) ? RS : 1;  X.setTransform(_rs, 0, 0, _rs, 0, 0);
@@ -2025,6 +2042,21 @@ const RUNE_FIX = {
     X.fillStyle = oc; X.beginPath(); X.arc(mX(p.x), mY(p.y), 3.2, 0, 6.283); X.fill();
     X.strokeStyle = '#00000066'; X.lineWidth = 1; X.stroke();
   });
+  /* v392 小地图野怪存活标点：黄色=精英（桃精），灰色=小怪（桃妖）；死亡后标记消失，下一次刷新补回后重新出现 */
+  const mdots = miniCreepDots();
+  for (let di = 0; di < mdots.length; di++) {
+    const d = mdots[di];
+    const px = mX(d.x), py = mY(d.y);
+    if (d.elite) {
+      X.fillStyle = d.col;
+      X.beginPath(); X.arc(px, py, 2.5, 0, 6.283); X.fill();
+      X.strokeStyle = 'rgba(24,16,4,.75)'; X.lineWidth = 0.8; X.stroke();
+    } else {
+      X.fillStyle = d.col;
+      X.beginPath(); X.arc(px, py, 1.8, 0, 6.283); X.fill();
+      X.strokeStyle = 'rgba(18,20,26,.62)'; X.lineWidth = 0.6; X.stroke();
+    }
+  }
   G.heroes.forEach(h => {
     if (!h.alive) return;
     X.fillStyle = h.isPlayer ? '#fff' : TCOL[h.team];

@@ -1,9 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：技能框架与拖拽施法输入
  * 文件：js/battle-skills.js
- * 最后修改：v357（BUILD 357 / 1.9.167，2026-12-22）
- * 本版本改动：v357 动作链——aimRangeOf(s, h)：小白龙·龙突终式（xblFinaleReady(h,1)）的落点射程改读已配置的 strongRange，
- *               普通式仍读 range；拖拽施法圈（aimTarget）与 AI 索敌同步生效，数值本身不变
+ * 最后修改：v392（BUILD 392 / 1.9.392，2026-12-26）
+ * 本版本改动：v392 新增普攻距离白圈 drawBasicAtkRangeHint/atkRangeHintPing（按住常亮、轻点保留 0.38s 余辉）；v357 及以前原样保留
  * 说明：技能等级倍率、充能型技能、目标类型/施法距离、拖拽施法、取消按钮、全局拖动接管、施法指示、技能键入口
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
@@ -94,6 +93,9 @@ function aimPoint(h) {
 }
 /* ---------- 位移技能的拖拽施法（技能键按住拖方向 → 松手朝该方向位移；轻点朝面朝方向） ---------- */
 let AIM = null;   // {mode:'skill'|'rune', i, x0,y0,lx,ly, ux,uy, moved, id}
+/* v392 普攻距离范围：按下/点击普攻时显示白色攻击距离圈；按住常亮，轻点后保留短暂余辉 */
+let ATK_RANGE_HINT_UNTIL = 0;
+function atkRangeHintPing(ms){ ATK_RANGE_HINT_UNTIL = Date.now() + (ms == null ? 380 : ms); }
 /* 统一规则：所有「指定方向 / 指定落点」的技能都走「按住技能键拖出一个坐标 → 松手释放」，
    轻点则朝英雄面朝方向释放。拖动得到的是**一个世界坐标**，技能再按自身设定解释它：
    · aim:'dir'   → 朝这个坐标的「方向」释放（喷火、月光冲击波、七星剑、散射/追踪箭、突进）
@@ -452,7 +454,37 @@ function huntPickChoose(k) {
   }, true);
 })();
 /* 拖拽施法指示：方向型统一画「固定宽度的走廊光带 + 箭头」（不随技能实际效果宽度变化），落点型画「到落点的虚线 + 落点范围圈」 */
+/* v392 普攻白圈：以自身为圆心、实际普攻距离 atkRangeOf(me) 为半径；小白龙普攻槽为龙斩方向技能，沿用其蓝色拖拽指示 */
+function drawBasicAtkRangeHint() {
+  const me = G && G.heroes[0];
+  if (!me || !me.alive || !G.on || G.over) return;
+  if (typeof xblIs === 'function' && xblIs(me)) return;
+  const holding = (typeof atkHold !== 'undefined' && atkHold);
+  const tapLeft = ATK_RANGE_HINT_UNTIL - Date.now();
+  if (!holding && tapLeft <= 0) return;
+  const rad = atkRangeOf(me);
+  if (!(rad > 0)) return;
+  const fade = holding ? 1 : clamp(tapLeft / 380, 0, 1);
+  X.save();
+  X.globalCompositeOperation = 'lighter';
+  X.strokeStyle = 'rgba(255,255,255,' + (0.20 * fade).toFixed(3) + ')';
+  X.lineWidth = 9;
+  X.beginPath(); X.arc(me.x, me.y, rad, 0, 6.2832); X.stroke();
+  X.globalCompositeOperation = 'source-over';
+  X.fillStyle = 'rgba(255,255,255,' + (0.055 * fade).toFixed(3) + ')';
+  X.beginPath(); X.arc(me.x, me.y, rad, 0, 6.2832); X.fill();
+  X.strokeStyle = 'rgba(255,255,255,' + (0.96 * fade).toFixed(3) + ')';
+  X.lineWidth = 2.6;
+  X.beginPath(); X.arc(me.x, me.y, rad, 0, 6.2832); X.stroke();
+  X.strokeStyle = 'rgba(255,255,255,' + (0.5 * fade).toFixed(3) + ')';
+  X.lineWidth = 1.4;
+  X.setLineDash([6, 9]); X.lineDashOffset = -(G.t || 0) * 36;
+  X.beginPath(); X.arc(me.x, me.y, rad + 5, 0, 6.2832); X.stroke();
+  X.setLineDash([]);
+  X.restore();
+}
 function drawAimHint() {
+  drawBasicAtkRangeHint();
   if (!AIM) return;
   const me = G && G.heroes[0]; if (!me || !me.alive) return;
   const isRune = AIM.mode === 'rune';

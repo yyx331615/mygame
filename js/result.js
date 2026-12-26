@@ -123,7 +123,7 @@ addEventListener('keydown', e => {
   if (!G || !G.on || G.over) return;
   if (e.key === '4') tryCast(3);
   if (e.key === '5') tryCast(4);
-  if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); atkHold = true; manualAttack(); }
+  if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); atkHold = true; if (typeof atkRangeHintPing === 'function') atkRangeHintPing(); manualAttack(); }
   if (e.key === '1') tryCast(0);
   if (e.key === '2') tryCast(1);
   if (e.key === '3') tryCast(2);

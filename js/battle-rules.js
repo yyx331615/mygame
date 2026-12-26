@@ -351,7 +351,7 @@ function hurt(src, dst, raw, opt) {
   if (!dst || dst.dead || (dst.isHero && !dst.alive)) return 0;
   if (dst.buffs && dst.buffs.immT > 0) return 0;
   const mult = (dst.buffs && dst.buffs.markT > 0) ? 1.25 : 1;
-  /* v352 无常琴：携带者对敌方造成伤害时忽视 10% 防御——按最终总减伤率直接扣 10 个百分点，可扣成负减伤，不钳制。 */
+  /* v392 共鸣·无常琴：携带者对敌方造成伤害时忽视 8.5% 防御——按最终总减伤率直接扣 8.5 个百分点，可扣成负减伤，不钳制。 */
   let defMul = opt.noDef ? 1 : defOf(dst);
   if (!opt.noDef && src && src !== dst && src.team !== dst.team && typeof fabaoIgnoreDef === 'function') {
     defMul += fabaoIgnoreDef(src);
@@ -400,6 +400,8 @@ function hurt(src, dst, raw, opt) {
     hitstopPush((dst.hp <= 0 || heavy) ? HITSTOP_HEAVY : HITSTOP_LIGHT);  // 击杀 / 重击 3 步，轻击 2 步
   }
   if (dst.hp <= 0) killEntity(dst, src);
+  /* v392 共鸣·两刃三尖刀：叠满 2 层攻击加成后，普攻命中触发一次 50% 原始伤害溅射（不再连锁溅射） */
+  if (src && src.isHero && opt.basic && !opt.noSplash && typeof fabaoLiangrenSplash === 'function') fabaoLiangrenSplash(src, dst, raw);
   /* 流沙大王·骨鱼之灵：普攻 30% / 技能按各自概率，在目标位置造成额外范围伤害并吸血 */
   if (src && src.isHero && src.def && src.def.id === 'liushadawang' && !opt.noBoneFish) liushaBoneFishTry(src, dst, opt);
   return dmg;

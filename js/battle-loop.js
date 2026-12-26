@@ -403,7 +403,9 @@ function update(dt) {
         startAct(h, 'atk');
         h.face = t.x >= h.x ? 1 : -1;
         const power = basicPower(h);
-        if (daoStrike(h, t, power)) {
+        if (typeof fabaoBaiyaTryBasic === 'function' && fabaoBaiyaTryBasic(h, t)) {
+          /* v392 白牙象戟：本发普攻已替换为 80% 伤害的嗜血连击 */
+        } else if (daoStrike(h, t, power)) {
           /* 刀意已结算完毕 */
         } else if (h.def.id === 'baixiangwang' && h.bxNextSlash) {
           baixiangCastSlash(h, t, power);

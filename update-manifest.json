@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 391,
-  "version": "1.9.391",
+  "build": 392,
+  "version": "1.9.392",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -93,8 +93,23 @@
       "size": 11493
     },
     {
+      "p": "img/fabao/baiya.png",
+      "sha1": "1417c2d74205d9738a3eb0fbdf6a072760771252",
+      "size": 89435
+    },
+    {
+      "p": "img/fabao/liangren.png",
+      "sha1": "1aee80257a52dec167c3960894e8690c8eaf8272",
+      "size": 81174
+    },
+    {
+      "p": "img/fabao/yinlong.png",
+      "sha1": "037c84831f8919d9f7c74b2c7b4a3d72cc3efc61",
+      "size": 66509
+    },
+    {
       "p": "index.html",
-      "sha1": "8a831f389b2bb3c8d12051f1920312513cd1ce0b",
+      "sha1": "24fed5d8d8060e94c3de4a40f1f7cb4a308602de",
       "size": 82451
     },
     {
@@ -109,13 +124,13 @@
     },
     {
       "p": "js/battle-attack.js",
-      "sha1": "da4f71cca8c9093caac4c8be9a121c72466559a8",
-      "size": 12452
+      "sha1": "f63acd9a6a45967199654592f262c545af22866a",
+      "size": 13331
     },
     {
       "p": "js/battle-loop.js",
-      "sha1": "3b77932edda297af6c3706c2eee1b1786f23d21a",
-      "size": 36640
+      "sha1": "c944b4e0817b9c1cd7f268fa1cd5a9b0008e7385",
+      "size": 36818
     },
     {
       "p": "js/battle-move.js",
@@ -124,18 +139,18 @@
     },
     {
       "p": "js/battle-query-status.js",
-      "sha1": "2b429cfe045571bdf0a9e2b366427e76121fd7d4",
-      "size": 39789
+      "sha1": "097c3ad71b7ed04853bec47094b39e6c997475cb",
+      "size": 42309
     },
     {
       "p": "js/battle-rules.js",
-      "sha1": "e5ae199fc9be6e141aeefe407e85419290ca7df8",
-      "size": 39172
+      "sha1": "bea41cbd72ba178e62d1e67314f6325ab3e83c5d",
+      "size": 39459
     },
     {
       "p": "js/battle-setup.js",
-      "sha1": "38a230301eabcf200afac441e77d18c163d7f767",
-      "size": 33646
+      "sha1": "47430fcf76855a613656089032b272dcc4413c21",
+      "size": 42441
     },
     {
       "p": "js/battle-skills-cast.js",
@@ -144,28 +159,28 @@
     },
     {
       "p": "js/battle-skills.js",
-      "sha1": "f3666caaf5484932c5125e777ab530d327db48e5",
-      "size": 34858
+      "sha1": "88c0db5f15339ee9e02b30136b57c5b49028418a",
+      "size": 36436
     },
     {
       "p": "js/battle-state.js",
-      "sha1": "eb72544b880aa75a217e2cdbcbe57e35b30d5d5d",
-      "size": 41711
+      "sha1": "0e22f04e29e80b7be086ea00ee567b21ac4013fa",
+      "size": 41896
     },
     {
       "p": "js/boot.js",
-      "sha1": "d98d0ffa56856696dfd7bc8a5d6b30bcc1b5d9cc",
+      "sha1": "f8a13f63f5bed192f94eadf29b60e9c1330d581d",
       "size": 22211
     },
     {
       "p": "js/data.js",
-      "sha1": "52ad841e391e5a618e4bbc1ff221b27a93de9880",
-      "size": 26392
+      "sha1": "815163b272d16e23872fcc8c7b36dc3151b3c2dc",
+      "size": 28257
     },
     {
       "p": "js/hero-baixiang.js",
-      "sha1": "a6829e495831943dd53e97b3e58946596f949552",
-      "size": 27974
+      "sha1": "f63f2940bab32d71fcb54ee74191374d54fbd26d",
+      "size": 29165
     },
     {
       "p": "js/hero-liusha.js",
@@ -179,13 +194,13 @@
     },
     {
       "p": "js/hero-xiaobailong.js",
-      "sha1": "989ce60375912f0254e83d755036b47e9b2c5252",
-      "size": 16879
+      "sha1": "a717f0ebff680d8e2088bc11d2d1bf2770895c81",
+      "size": 17094
     },
     {
       "p": "js/hud-icons.js",
-      "sha1": "92a62949b9c40e21266700a9829f8772b6752a5d",
-      "size": 21484
+      "sha1": "8abfe25d986c2e1a571b3d86ccb9d00c555c19e3",
+      "size": 21556
     },
     {
       "p": "js/hud-overhead.js",
@@ -224,13 +239,13 @@
     },
     {
       "p": "js/render.js",
-      "sha1": "b0ae522b09240aaaeb0440b6244a3bbaa368fedf",
-      "size": 104518
+      "sha1": "cd8cb559c43bd3c76fa662e88fa5ab58f52e7086",
+      "size": 105828
     },
     {
       "p": "js/result.js",
-      "sha1": "93c811b8619d11281f3d38203ecb2a3d6a4230d7",
-      "size": 8235
+      "sha1": "cee45e3684015330483f1b0e507d2815a1ff7198",
+      "size": 8299
     },
     {
       "p": "js/room.js",
@@ -259,8 +274,8 @@
     },
     {
       "p": "js/sync-input.js",
-      "sha1": "30a934e3528a6aa10d809b28f3df706f956e3fae",
-      "size": 14324
+      "sha1": "30f511498ab6de0f26755db24e0de8516a36b602",
+      "size": 15086
     },
     {
       "p": "js/sync-reconnect.js",
@@ -269,13 +284,13 @@
     },
     {
       "p": "js/sync-snapshot.js",
-      "sha1": "c72fc7b8ee4586977840580ff6e51dc73126918a",
-      "size": 57801
+      "sha1": "6747d31543426c54cc04ee663609e57d6603a070",
+      "size": 59656
     },
     {
       "p": "js/ui-fabao.js",
-      "sha1": "c9247e2d807c6f3a58128b34819b09112c4c73ee",
-      "size": 12687
+      "sha1": "db7187c784c4ba0b1b19babfaff41afaa07100b8",
+      "size": 12819
     },
     {
       "p": "js/ui-heroes.js",

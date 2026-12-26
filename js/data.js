@@ -181,6 +181,10 @@ const FABAO_PLAN_COUNT = 4;
 const LEIGONG_SHOCK_DAMAGE = 100;
 // 原版雷公鼓/天鼓雷音范围参数最大半径为 10；按普攻 4→133 的同一原始距离比例校准。
 const LEIGONG_SHOCK_RADIUS = 200;
+/* v392 共鸣法宝数值（取截图「共鸣」档最高等级；距离为原版原始距离，运行时 du() 换算世界像素） */
+const YINLONG_PCT = 0.045, YINLONG_MAX = 5, YINLONG_CASTS = 6, YINLONG_SPIN_RADIUS = 150, YINLONG_SPIN_MUL = 0.80;
+const BAIYA_NEAR_PCT = 0.04, BAIYA_NEAR_RADIUS = 300, BAIYA_CD = 8, BAIYA_DMG_MUL = 0.80, BAIYA_LS_PCT = 0.20;
+const LIANGREN_PCT = 0.015, LIANGREN_EVERY = 5, LIANGREN_MAX = 13, LIANGREN_SPLASH_RADIUS = 120, LIANGREN_SPLASH_RATIO = 0.50;
 // 法宝列表按数组顺序逐行排列；后续新增法宝直接追加到本数组末尾。
 // 韧性属性已移除：后续从原游戏配置重构/导入法宝时，韧性（tenacity/resilience/toughness）一律丢弃，不映射、不展示。
 const FABAO_IGNORED_STAT_KEYS = ['韧性', 'tenacity', 'resilience', 'toughness'];
@@ -221,9 +225,18 @@ const FABAO257 = [
   { id:'lianhua', origId:22, name:'莲花宝座', img:'https://aka.doubaocdn.com/s/UAKF6ycG3S',
     intro:'莲花宝座吐纳清灵，脱离战斗后持续滋养携带者；受创后灵息会逐渐减弱。',
     effect:'脱战后每0.5秒恢复4%最大生命值。进入战斗状态后每0.5秒恢复1%最大生命值。' },
-  { id:'wuchangqin', origId:26, name:'无常琴', img:'https://aka.doubaocdn.com/s/rs7cGuB3KN',
-    intro:'无常琴以音律震慑敌人，无视部分防御。',
-    effect:'造成伤害忽视敌方10%防御；' }
+  { id:'wuchangqin', origId:26, name:'无常琴', tier:'共鸣', img:'https://aka.doubaocdn.com/s/rs7cGuB3KN',
+    intro:'无常琴以音律震慑敌人，无视部分防御；对濒死之敌，琴音更会缠身迟滞。',
+    effect:'造成伤害忽视敌方 8.5% 防御；对生命值低于 20% 的敌人造成伤害时，额外施加 10% 减速效果，持续 3 秒。' },
+  { id:'yinlong', name:'银龙双刃', tier:'共鸣', img:'img/fabao/yinlong.png',
+    intro:'银龙双刃随斩杀精英而愈发锋锐，连番施法后更会引动白龙双旋。',
+    effect:'每击败 3 个精英力士，提高自身 4.5% 攻击，该效果最多可叠加至 5 次；每使用 6 次技能后，释放白龙被动【龙斩】第一段双旋技能效果。' },
+  { id:'baiya', name:'白牙象戟', tier:'共鸣', img:'img/fabao/baiya.png',
+    intro:'白牙象戟遇强敌而愈奋，凝势八秒后下一击化作白象王的嗜血连击。',
+    effect:'周围每有一个敌方英雄，攻击提高 4%（条件达成时会有 buff 图标提示）；每 8 秒获得效果，下次普攻可触发 80% 伤害的白象王的【嗜血连击】技能效果，吸血效果为原技能的 20%。' },
+  { id:'liangren', name:'两刃三尖刀', tier:'共鸣', img:'img/fabao/liangren.png',
+    intro:'两刃三尖刀饮小妖之血而鸣，叠势既成，每一次普攻都会向四周溅开刀光。',
+    effect:'每击败 5 个持桃小怪后（不包括精英力士），提高自身 1.5% 攻击，最多可叠加 13 次；获得 2 次攻击加成后，普攻伤害模式变为溅射伤害。' }
 ];
 /* v329：原版五件法宝的待机(Free01)/触发(Ready01) 2行×8列组合动画素材；index.html 加载本文件后生效 */
 const FABAO_VIS = {
