@@ -267,47 +267,17 @@ function testEliteTick(c, dt) {
     throwPeach(c, tgt);
   }
 }
+/* v391：定点野怪（桃妖/桃精）——永久固定在出生点，不移动、不索敌、不投桃，只推进受击/眩晕等表现计时 */
 function neutralTick(c, dt) {
   if (c.dead) return;
+  c.x = c.home.x; c.y = c.home.y; c.speed = 0; c.wander = null;
   if (c.throwT > 0) c.throwT = Math.max(0, c.throwT - dt);
   if (c.hurtT > 0) c.hurtT = Math.max(0, c.hurtT - dt);
-  /* 被眩晕（羊力大仙·发球）：原地定住，不打也不走 */
   if (c.buffs && c.buffs.stunT > 0) {
     c.buffs.stunT = Math.max(0, c.buffs.stunT - dt);
     if (c.buffs.freezeT > 0) c.buffs.freezeT = Math.max(0, c.buffs.freezeT - dt);
     if (c.buffs.stunT <= 0) { c.buffs.stunT = 0; c.buffs.stun = 0; c.buffs.freezeT = 0; }
-    return;
   }
-  // 只认射程内的英雄（小怪 100 / 精英 250），有其他野怪不打
-  let tgt = null, td = c.range;
-  G.heroes.forEach(h => { if (!h.alive) return; const d = D2(c, h) - hitRadius(h); if (d < td) { td = d; tgt = h; } });
-  if (tgt) {
-    c.face = tgt.x >= c.x ? 1 : -1;
-    c.atkTimer -= dt;
-    if (c.atkTimer <= 0) { c.atkTimer = c.atkCd; throwPeach(c, tgt); }
-    // 精英是远程投桃怪，目标距离小于 150 距离时后退拉开（参数表固定阈值 150）
-    if (c.elite && td < du(150)) moveHero(c, c.x - tgt.x, c.y - tgt.y, dt);
-    return;
-  }
-  /* 巡逻点必须落在砖台外的空地上；顶着墙角走不动超过 1 秒就换一个新的巡逻点 */
-  if (!c.wander || D2(c, c.wander) < 40) {
-    let wx = c.home.x, wy = c.home.y;
-    for (let k = 0; k < 12; k++) {
-      const x = clamp(c.home.x + rnd(-180, 180), 60, WORLD - 60), y = clamp(c.home.y + rnd(-180, 180), PY0 + 60, PY1 - 60);
-      if (wallPen(x, y, (c.r || 14) + 4) <= 0) { wx = x; wy = y; break; }
-    }
-    c.wander = { x: wx, y: wy };
-    c.wanderT = 0; c.lastWX = c.x; c.lastWY = c.y;
-  }
-  if (c.lastWX !== undefined && Math.hypot(c.x - c.lastWX, c.y - c.lastWY) < 0.4 && D2(c, c.wander) > 40) {
-    c.wanderT = (c.wanderT || 0) + dt;
-    if (c.wanderT > 1.0) { c.wander = null; c.wanderT = 0; }
-  } else c.wanderT = 0;
-  c.lastWX = c.x; c.lastWY = c.y;
-  if (!c.wander) return;                    // 卡住作废后，下一帧重新挑巡逻点
-  moveHero(c, c.wander.x - c.x, c.wander.y - c.y, dt);
-  const wx = c.wander.x - c.x;
-  if (Math.abs(wx) > 6) c.face = wx > 0 ? 1 : -1;
 }
 /* 野怪攻击：从怀里掏出桃子砸过去（小怪小桃 / 精英大桃），命中直接扣血（不吃护甲减伤） */
 function throwPeach(c, tg) {
@@ -328,33 +298,38 @@ function throwPeach(c, tg) {
   const tgv = distGain(c.x, c.y);
   if (tgv > 0.02) sweep(big ? 520 : 700, big ? 240 : 360, 0.16, 'triangle', 0.02 * tgv);
 }
-/* 定时全图投放：桃妖每 15 秒 15 只（存活达到初始 40 只时不再投放）；
-   桃精每 60 秒 10 只（存活达到 10 只时不再投放）。投放在整个地图随机安全点。 */
-function spawnCreepWave(elite) {
+/* v391：定时定点补缺刷新：遍历固定刷新点，某点原有野怪仍存活则跳过，缺则原地补 1 只；
+   桃妖每 25 秒（补满 42 只）、桃精每 120 秒（补满 14 只）。silent=true 用于开局全刷不出刷新特效。 */
+function spawnCreepWave(elite, silent) {
   const e = !!elite;
-  const n = e ? (CFG.eliteWaveN || 10) : (CFG.creepWaveN || 15);
-  const live = G.creeps.filter(c => !c.dead && !!c.elite === e).length;
-  if (e) {
-    if (live >= (CFG.eliteWaveN || 10)) return;     // 场上存活桃精 >= 10 不再投放
-  } else {
-    if (live >= (CFG.creepInitial || 40)) return;   // 存活桃妖达到初始数量 40 不再投放
+  const spots = e ? CREEP_ELITE_SPOTS : CREEP_SMALL_SPOTS;
+  const occupied = new Array(spots.length).fill(false);
+  for (const c of G.creeps) {
+    if (c.dead || !!c.elite !== e) continue;
+    if (typeof c.slot === 'number' && c.slot >= 0 && c.slot < spots.length) occupied[c.slot] = true;
   }
-  const arr = spawnRandomCreeps(n, e);
-  if (!arr.length) return;
-  let cx = 0, cy = 0;
-  for (const c of arr) {
-    cx += c.x; cy += c.y;
-    G.fx.push({ x: c.x, y: c.y, r: e ? 40 : 18, ring: true, t: e ? 0.6 : 0.3, col: e ? '#c79ae0' : '#e7b86a' });
+  const arr = [];
+  for (let i = 0; i < spots.length; i++) {
+    if (occupied[i]) continue;
+    const p = spots[i];
+    const c = makeCreep(p[0], p[1], e);
+    c.slot = i; c.x = p[0]; c.y = p[1]; c.home = { x: p[0], y: p[1] };
+    c.speed = 0; c.wander = null; c.atk = 0; c.range = 0; c.atkTimer = 999; c.face = -1;
+    G.creeps.push(c); arr.push(c);
+    if (!silent) G.fx.push({ x: p[0], y: p[1], r: e ? 40 : 18, ring: true, t: e ? 0.6 : 0.3, col: e ? '#c79ae0' : '#e7b86a' });
   }
-  cx /= arr.length; cy /= arr.length;
-  if (e) {
-    G.fx.push({ x: cx, y: cy - 90, txt: '桃精十连现世！', t: 2.0, col: '#d9b6ff' });
+  if (e && !silent && arr.length) {
+    let cx = 0, cy = 0;
+    for (const c of arr) { cx += c.x; cy += c.y; }
+    cx /= arr.length; cy /= arr.length;
+    G.fx.push({ x: cx, y: cy - 90, txt: '桃精现世！', t: 2.0, col: '#d9b6ff' });
     const wgv = distGain(cx, cy);
     if (wgv > 0.02) sweep(300, 1200, 0.5, 'sawtooth', 0.25 * wgv);
     shakeCam(5, cx, cy);
   }
+  return arr;
 }
-function spawnEliteWave() { spawnCreepWave(true); }
+function spawnEliteWave(silent) { return spawnCreepWave(true, silent); }
 /* ---------- 二郎神·哮天犬：一个会走路的普通单位；主人出手才下一次进攻指令 ---------- */
 function makeDog(h) {
   return { x: h.x - h.face * 30, y: h.y + 14, r: 14, face: h.face,

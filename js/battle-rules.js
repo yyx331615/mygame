@@ -643,7 +643,7 @@ function killEntity(dst, src) {
     }
     if (src && src.isHero) addXp(src, dst.xp);
     fabaoOnCreepKill(cr2, dst);
-    // 普通对局普通怪不再原地补位：桃妖每 15 秒全图随机投放，桃精每 60 秒全图随机投放
+    // v391：固定点位野怪被击败后不立即原地复活；桃妖每 25 秒、桃精每 120 秒按固定刷新点补缺（原位置存活则跳过）
   }
 }
 

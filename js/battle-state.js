@@ -255,6 +255,7 @@ function startBattle(opt) {
     final: { team: -1, t: 0, fired: false },
     camps: CAMP_DEF.map(c => ({ x: c.x, y: c.y, elite: !!c.elite })),
     nextRune: 0, lastHud: 0, king: null, shk: 0, hs: 0,
+    creepWaveT: CFG.creepWave, eliteT: CFG.eliteWave,   // v391：桃妖 25s / 桃精 120s 定点补缺计时
     /* 测试模式：无对局结算 / 无缩圈 / 右侧输出表数据 */
     testMode: testOpt, testDummy: testOpt ? testDummy : null, testElites: [],
     testDmgLog: [], testDmgTotal: 0, testDmgCount: 0, testDmgLastT: null,
@@ -264,8 +265,9 @@ function startBattle(opt) {
   G.tokenId = 1;
   G.cidSeq = 0;
   if (!testOpt) {
-    /* 正常对局：桃妖初始 40 只，全图随机分布；桃精初始 0 只（60 秒后开始随机投放） */
-    spawnRandomCreeps(CFG.creepInitial || 40, false);
+    /* v391：正常对局开局所有固定刷新点全部出怪：桃妖 42 只 + 桃精 14 只（均原地站桩、不攻击） */
+    spawnCreepWave(false, true);
+    spawnEliteWave(true);
   }
   /* 动作帧预加载：对局里出现的英雄，进局就把普攻/3 技能序列帧全拉下来，避免第一次出手卡一下 */
   heroes.forEach(h => { if (h.def) actPreload(h.def.id, (h.skin && h.skin !== 'default') ? h.skin : 'default'); });
@@ -622,6 +624,7 @@ function makeCreep(x, y, elite) {
   return {
     isCreep: true, elite: e, x, y, r: e ? 20 : 14,
     cid: (typeof G !== 'undefined' && G) ? (G.cidSeq = (G.cidSeq || 0) + 1) : 0,
+    slot: -1,   // v391：固定刷新点槽位（仅主机模拟使用；联机协议不下发）
     hp: e ? 500 : 200, maxHp: e ? 500 : 200, def_: 0, defR: 1,
     atk: e ? 100 : 50, atkCd: 1, atkTimer: rnd(0, 0.7), range: e ? du(250) : du(100),
     speed: e ? du(58) : du(74), dead: false, color: e ? '#b98fd0' : '#b57a52',

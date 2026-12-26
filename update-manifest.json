@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 390,
-  "version": "1.9.390",
+  "build": 391,
+  "version": "1.9.391",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -94,7 +94,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "1c997c410102ec3f857ffaf06157247d2b65f3c9",
+      "sha1": "8a831f389b2bb3c8d12051f1920312513cd1ce0b",
       "size": 82451
     },
     {
@@ -104,8 +104,8 @@
     },
     {
       "p": "js/battle-ai.js",
-      "sha1": "bff4502ba877f49531ce73d430bbb7618c8b906c",
-      "size": 26270
+      "sha1": "422c1180293ddf66d97658d520f5ddffe37014be",
+      "size": 25154
     },
     {
       "p": "js/battle-attack.js",
@@ -114,8 +114,8 @@
     },
     {
       "p": "js/battle-loop.js",
-      "sha1": "4ce9c9eec628fce7fc06c73a00edf42285213c25",
-      "size": 36630
+      "sha1": "3b77932edda297af6c3706c2eee1b1786f23d21a",
+      "size": 36640
     },
     {
       "p": "js/battle-move.js",
@@ -129,18 +129,18 @@
     },
     {
       "p": "js/battle-rules.js",
-      "sha1": "a7eea440b2e0a2e5aa91b07d313b7acde136a1fd",
-      "size": 39134
+      "sha1": "e5ae199fc9be6e141aeefe407e85419290ca7df8",
+      "size": 39172
     },
     {
       "p": "js/battle-setup.js",
-      "sha1": "d4001fbdd8eb8f3b753f3a8b52cadc56fb4a3d73",
-      "size": 32350
+      "sha1": "38a230301eabcf200afac441e77d18c163d7f767",
+      "size": 33646
     },
     {
       "p": "js/battle-skills-cast.js",
-      "sha1": "7d3ea5ad28d3c811bbc21f4254d5580a020b8e5f",
-      "size": 41628
+      "sha1": "31be87bba612e0e92a8ab4772bfc4d5045dfd3b4",
+      "size": 41795
     },
     {
       "p": "js/battle-skills.js",
@@ -149,12 +149,12 @@
     },
     {
       "p": "js/battle-state.js",
-      "sha1": "3bfcf622fcca2eb23cf1f0b4d1b0d5b955bd60f6",
-      "size": 41483
+      "sha1": "eb72544b880aa75a217e2cdbcbe57e35b30d5d5d",
+      "size": 41711
     },
     {
       "p": "js/boot.js",
-      "sha1": "82786cb030edb835646bbda3e92fefff27f299ab",
+      "sha1": "d98d0ffa56856696dfd7bc8a5d6b30bcc1b5d9cc",
       "size": 22211
     },
     {

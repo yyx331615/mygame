@@ -490,10 +490,10 @@ function update(dt) {
     });
   } else {
     G.creeps.forEach(c => neutralTick(c, dt));
-    // 桃妖：每 15 秒全图随机投放 15 只（存活达到初始 40 只时不再投放）
+    // v391：桃妖每 25 秒按固定刷新点补缺（原位置存活则跳过），补满 42 只
     G.creepWaveT = (G.creepWaveT === undefined ? CFG.creepWave : G.creepWaveT) - dt;
     if (G.creepWaveT <= 0) { G.creepWaveT = CFG.creepWave; spawnCreepWave(false); }
-    // 桃精潮：每 60 秒全图随机投放 10 只（存活达到 10 只时不再投放）
+    // v391：桃精每 120 秒按固定刷新点补缺（原位置存活则跳过），补满 14 只
     G.eliteT = (G.eliteT === undefined ? CFG.eliteWave : G.eliteT) - dt;
     if (G.eliteT <= 0) { G.eliteT = CFG.eliteWave; spawnEliteWave(); }
     compact(G.creeps, c => !c.dead);

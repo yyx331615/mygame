@@ -619,7 +619,7 @@ function resolveSkill(h, i, ax, ay) {
     foesOf(h).forEach(o => {
       if (D2(o, h) < s.radius + hitRadius(o)) {
         const a = Math.atan2(h.y - o.y, h.x - o.x);
-        o.x += Math.cos(a) * 90; o.y += Math.sin(a) * 90;
+        if (!o.isCreep) { o.x += Math.cos(a) * 90; o.y += Math.sin(a) * 90; }   // v391：固定野怪只吃伤害、不被拉拽位移
         hurt(h, o, power * s.ratio, { skill: true, fbAoe: true });
       }
     });
@@ -635,6 +635,7 @@ function resolveSkill(h, i, ax, ay) {
   if (bk) breakCloud(ax, ay, s.radius * 1.5);
 }
 function knock(o, src, force) {
+  if (o.isCreep) return;                        // v391：固定野怪不吃击退位移
   if (controlImmune(o)) return;                // 霸体/技能免疫/控制免疫免疫击退
   const a = Math.atan2(o.y - src.y, o.x - src.x);
   o.x = clamp(o.x + Math.cos(a) * force * 0.35, 20, WORLD - 20);
