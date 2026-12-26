@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 388,
-  "version": "1.9.388",
+  "build": 389,
+  "version": "1.9.389",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -74,8 +74,8 @@
     },
     {
       "p": "css/battle.css",
-      "sha1": "b5db657140d913f375c493d79d32bf0085de9c67",
-      "size": 34065
+      "sha1": "dc7b1ca81e7956ce1b52ce7aa2c469c88fb9f0f2",
+      "size": 38557
     },
     {
       "p": "css/heroes-fabao.css",
@@ -94,8 +94,8 @@
     },
     {
       "p": "index.html",
-      "sha1": "362ef6290fc57b31779f51a526839446130e3b8f",
-      "size": 81965
+      "sha1": "7ccfeb9a39e5ac4b011c400890d7b27751042ff1",
+      "size": 82451
     },
     {
       "p": "js/audio.js",
@@ -129,8 +129,8 @@
     },
     {
       "p": "js/battle-rules.js",
-      "sha1": "90a5464528f1180a12e1f3e83980b942e7200380",
-      "size": 37640
+      "sha1": "a7eea440b2e0a2e5aa91b07d313b7acde136a1fd",
+      "size": 39134
     },
     {
       "p": "js/battle-setup.js",
@@ -149,13 +149,13 @@
     },
     {
       "p": "js/battle-state.js",
-      "sha1": "28d582c0d0ad243ff4ce5e8c1a5320a63ba56c25",
-      "size": 41250
+      "sha1": "3bfcf622fcca2eb23cf1f0b4d1b0d5b955bd60f6",
+      "size": 41483
     },
     {
       "p": "js/boot.js",
-      "sha1": "2a798d6f44c5a3d1e73a59b42c185200e022188f",
-      "size": 22171
+      "sha1": "2aa141aa551e8f9ed7c4284b8c4ed38ffe96242b",
+      "size": 22164
     },
     {
       "p": "js/data.js",
@@ -193,6 +193,11 @@
       "size": 9188
     },
     {
+      "p": "js/hud-scoreboard.js",
+      "sha1": "b504a05beaf27b486ce0a29686b3c70b12c2ca74",
+      "size": 7950
+    },
+    {
       "p": "js/hud-skilltree.js",
       "sha1": "db98b5ccef2ea1b48130462b9c26235d55466fe8",
       "size": 28102
@@ -224,8 +229,8 @@
     },
     {
       "p": "js/result.js",
-      "sha1": "cfc1ffd4cbffc4949a7c39b0e3d9e3f343215296",
-      "size": 8028
+      "sha1": "93c811b8619d11281f3d38203ecb2a3d6a4230d7",
+      "size": 8235
     },
     {
       "p": "js/room.js",
@@ -244,8 +249,8 @@
     },
     {
       "p": "js/settings.js",
-      "sha1": "c335a051d5379b8d5297b4d7aef3a8a9e793c778",
-      "size": 17648
+      "sha1": "a72e5f5b7bff62494d38fbc89d0440f2beb53b63",
+      "size": 17776
     },
     {
       "p": "js/sprites.js",
@@ -259,13 +264,13 @@
     },
     {
       "p": "js/sync-reconnect.js",
-      "sha1": "c7dd3c84e8a8a8ecbcbd14fd71fe869978cd054b",
-      "size": 16564
+      "sha1": "c00ed699177391dff0e42bc20513496418f99652",
+      "size": 16828
     },
     {
       "p": "js/sync-snapshot.js",
-      "sha1": "c961ebcc64cefdc46a160ce19a6ce86b0296b4be",
-      "size": 57336
+      "sha1": "c72fc7b8ee4586977840580ff6e51dc73126918a",
+      "size": 57801
     },
     {
       "p": "js/ui-fabao.js",

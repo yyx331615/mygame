@@ -1,7 +1,7 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：控制面板与启动初始化
  * 文件：js/settings.js
- * 最后修改：v353（BUILD 353 / 1.9.163，2026-12-22）
+ * 最后修改：v389（BUILD 389 / 1.9.389，2026-12-26）
  * 本版本改动：v353 局内设置页删除回到首页与声音按钮，仅保留继续游戏/投降上下排列，按钮宽度缩短三分之一
  * 说明：基础/音效设置面板、音量滑条、改名弹窗、启动时刷新首页与设置 UI、调用自动更新检查（cleanPlayerName 已移至 boot.js）
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
@@ -224,6 +224,7 @@ function paintBattleTabState(inBattle){
 }
 function openSettings(){
   closeRenameDialog(); paintSettingsUI();
+  try { if (typeof scorePanelClose === 'function') scorePanelClose(); } catch (e) {}   // v389：打开设置前收起战绩栏
   var inBattle = settingsInBattle();
   paintBattleTabState(inBattle);
   setTabTo(inBattle ? 'battle' : 'base');

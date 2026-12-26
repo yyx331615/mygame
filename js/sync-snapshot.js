@@ -1,7 +1,7 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：战斗同步：快照内核
  * 文件：js/sync-snapshot.js
- * 最后修改：v386（BUILD 386 / 1.9.386，2026-12-26）
+ * 最后修改：v389（BUILD 389 / 1.9.389，2026-12-26）
  * 本版本改动：v386 副机本地预测/人机英雄同步平滑纯视觉朝向 faceY（不入快照，协议/字段原样）；其余网络逻辑保留
  * 说明：无状态自包含快照协议、插值缓冲、弹道同步、副机应用快照、副机上报输入与表现层
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
@@ -224,7 +224,9 @@ function netSeatSlowPack() {
       h.craneT > 0 ? 1 : 0,
       h.skChg[0] | 0, h.skChg[1] | 0, h.skChg[2] | 0, h.wep | 0, Math.round((h.buffs.bigT || 0) * 10),
       Math.round((h.daoCd || 0) * 20) / 20,
-      h.def && h.def.id === 'xiaobailong' ? Math.round((h.xblAtkCd || 0) * 10) / 10 : 0   // [21] 小白龙龙斩冷却
+      h.def && h.def.id === 'xiaobailong' ? Math.round((h.xblAtkCd || 0) * 10) / 10 : 0,   // [21] 小白龙龙斩冷却
+      h.deaths | 0,                                                                         // [22] v389 战绩栏死亡数（尾部追加，不重排 0~21）
+      h.assists | 0                                                                         // [23] v389 战绩栏助攻数（尾部追加）
     ]);
   }
   return S;
@@ -622,6 +624,8 @@ function netHeroSlow(h, a) {
   if (a.length > 19) h.buffs.bigT = (a[19] || 0) / 10;
   if (a.length > 20 && h.daoCd !== undefined) h.daoCd = a[20] || 0;
   if (a.length > 21 && h.def && h.def.id === 'xiaobailong') h.xblAtkCd = a[21] || 0;
+  if (a.length > 22) h.deaths = a[22] | 0;      // v389 战绩栏：旧主机不发这两个槽位时保持本地值 0
+  if (a.length > 23) h.assists = a[23] | 0;
   /* 同步包只给「被动等级」，不给冷却系数：这里必须按被动等级重算一次 cdMul，
      否则从机 / 联机里点了冷却被动也等于没点（刚收到的权威冷却值保持不动，不再二次缩放） */
   const Pd = (h.def && h.def.pas) || { k: 'none', p: 0 };

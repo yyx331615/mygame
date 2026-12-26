@@ -1,7 +1,7 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：掉线重连与主机迁移
  * 文件：js/sync-reconnect.js
- * 最后修改：v343（BUILD 343 / 1.9.153，2026-12-22）
+ * 最后修改：v389（BUILD 389 / 1.9.389，2026-12-26）
  * 本版本改动：v343 按参数表删除仙鹤起手/落地金光特效并保留音效与飞鹤动画；参数检查新增内核副本逐行对比
  * 说明：主机掉线迁移、看守看门狗、座位/整局状态打包还原、手动重连
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
@@ -128,7 +128,8 @@ function netStatePack() {
       Math.round((h.cds[0] || 0) * 10) / 10, Math.round((h.cds[1] || 0) * 10) / 10, Math.round((h.cds[2] || 0) * 10) / 10,
       Math.round((h.craneCd || 0) * 10) / 10, h.craneT > 0 ? 1 : 0, Math.round((h.daoCd || 0) * 10) / 10,
       h.wasHuman ? 1 : 0, Math.round((h.defR || 0.7) * 100) / 100,
-      Math.round((h.atkCd || 0.8) * 100) / 100, Math.round((h.cdMul || 1) * 100) / 100]);
+      Math.round((h.atkCd || 0.8) * 100) / 100, Math.round((h.cdMul || 1) * 100) / 100,
+      h.deaths | 0, h.assists | 0]);   // [32][33] v389 战绩栏死亡/助攻（尾部追加，不重排 0~31）
   });
   G.points.forEach(function (p) { st.P.push([p.owner, Math.round(p.prog[0] * 10) / 10, Math.round(p.prog[1] * 10) / 10]); });
   G.creeps.forEach(function (c) { if (!c.dead) st.C.push([c.cid | 0, Math.round(c.x), Math.round(c.y), Math.round(c.hp), Math.round(c.maxHp), c.elite ? 1 : 0]); });
@@ -171,6 +172,8 @@ function netStateApply(st) {
     if (a[29]) h.defR = a[29];
     if (a[30]) h.atkCd = a[30];
     if (a[31]) { h.cdMul = a[31]; h.baseCdMul = a[31]; }
+    if (a.length > 32) h.deaths = a[32] | 0;      // v389 战绩栏（旧主机无此槽位时保持 0）
+    if (a.length > 33) h.assists = a[33] | 0;
     h._buf = []; h._nx = h.x; h._ny = h.y; h._nxMoveAt = 0; h._px2 = h.x; h._py2 = h.y;
     h.atkTimer = 0; h.moved = false;
   });

@@ -1,7 +1,7 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：对局通用规则
  * 文件：js/battle-rules.js
- * 最后修改：v358（BUILD 358 / 1.9.168，2026-12-23）
+ * 最后修改：v389（BUILD 389 / 1.9.389，2026-12-26）
  * 本版本改动：v358 受击反馈与打击感——hurt() 收口里统一做：英雄受击闪白 hurtT（封顶 0.12s，不叠加）、
  *               微击退（沿受击方向 ≤4px，token bucket 合并上限，dt 驱动由主循环写入坐标）、
  *               命中顿帧（只对英雄参战 / 击杀，2~3 步：hitstopPush 只置 hold 计数，由主循环「跳过逻辑步」消费，不做时间缩放）、
@@ -361,6 +361,7 @@ function hurt(src, dst, raw, opt) {
   if (dmg <= 0) return 0;
   if (G && G.testMode && dst && dst.isDummy) testDmgRecord(dmg);
   dst.hp -= dmg;
+  assistRecord(src, dst);   // v389：对敌方英雄打出有效伤害即记录助攻候选（同队/自身/木桩在函数内过滤）
   /* 红孩儿·三昧真火：本次伤害命中后按来源概率施加印记（普攻 50% / 喷火 50% / 真火灵弹 100%） */
   let smCh = opt.sanmeiChance;
   if (smCh == null && opt.basic) smCh = 0.5;
@@ -499,6 +500,30 @@ function killCredit(src) {
   const o = src.owner;
   return (o && o.isHero) ? o : null;
 }
+/* v389 战绩栏助攻：对敌方英雄造成过有效伤害的敌方英雄，在阵亡前 HERO_ASSIST_WINDOW 秒内记一次助攻；
+   击杀者本人不算助攻，同队/木桩/环境伤害不算。记录挂在受击目标 _assistBy（按 seat 去重保留最近一次时间）。 */
+const HERO_ASSIST_WINDOW = 10;
+function assistRecord(src, dst) {
+  if (!G || !dst || !dst.isHero || dst.isDummy) return;
+  const cr = killCredit(src);
+  if (!cr || !cr.isHero || cr.isDummy || cr === dst || cr.team === dst.team) return;
+  if (!dst._assistBy) dst._assistBy = {};
+  dst._assistBy[cr.seat] = { h: cr, t: G.t || 0 };
+}
+function assistAward(dst, src) {
+  if (!dst || !dst._assistBy) return;
+  const rec = dst._assistBy; dst._assistBy = null;
+  const cr = killCredit(src);
+  if (!cr || !cr.isHero || cr.isDummy) return;
+  const now = (G && G.t) || 0;
+  for (const k in rec) {
+    const e = rec[k]; if (!e || !e.h) continue;
+    const ah = e.h;
+    if (ah === cr || ah === dst || ah.isDummy || !ah.isHero || ah.team === dst.team) continue;
+    if (now - (e.t || 0) > HERO_ASSIST_WINDOW + 1e-6) continue;
+    ah.assists = (ah.assists || 0) + 1;
+  }
+}
 /* 吃桃回血：小桃 2%、大桃 5%、金桃 20% 最大生命 */
 function peachHeal(h, t) {
   const pct = t.tier >= 2 ? 0.20 : (t.big ? 0.05 : 0.02);
@@ -563,6 +588,10 @@ function killEntity(dst, src) {
   if (dst.isHero) {
     dst.alive = false; dst.hp = 0;
     clearHeroState(dst);            // 倒地即清增益/变身/控制，复活后不继承
+    if (!dst.isDummy) {             // v389：真实英雄计死亡数；阵亡时结算助攻（击杀者/过期/同队不计）
+      dst.deaths = (dst.deaths || 0) + 1;
+      assistAward(dst, src);
+    }
     /* v351 招魂幡：携带者重生时间缩短 3 秒（测试木桩仍固定 1 秒） */
     const zhShort = (!dst.isDummy && fabaoActive(dst, 'zhaohunfan') && dst.fbState) ? 3 : 0;
     dst.respawnT = dst.isDummy ? 1 : Math.max(0.5, CFG.respawn - zhShort);

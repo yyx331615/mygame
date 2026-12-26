@@ -1,6 +1,6 @@
 {
-  "build": 388,
-  "version": "1.9.388",
+  "build": 389,
+  "version": "1.9.389",
   "files": [
     "assets/change_r2/flyrun01_atlas.png",
     "assets/change_r2/ready02_atlas.png",
@@ -33,6 +33,7 @@
     "js/hero-xiaobailong.js",
     "js/hud-icons.js",
     "js/hud-overhead.js",
+    "js/hud-scoreboard.js",
     "js/hud-skilltree.js",
     "js/log.js",
     "js/net-seats.js",

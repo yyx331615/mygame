@@ -1,7 +1,7 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：结算与全局输入收尾
  * 文件：js/result.js
- * 最后修改：v334（BUILD 334 / 1.9.144，2026-12-22）
+ * 最后修改：v389（BUILD 389 / 1.9.389，2026-12-26）
  * 本版本改动：v334 对战右上角改为设置按钮，新增局内设置页收纳暂停菜单按钮
  * 说明：结算画面、退出当前对局、确认按钮、键盘/指针/失焦松键监听
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
@@ -21,6 +21,7 @@ function endBattle(winTeam, reason, opts) {
   G.paused = false;
   try { var sb = document.getElementById('surBox'); if (sb) sb.classList.remove('on'); } catch (e) {}
   try { if (typeof closeSettings === 'function') closeSettings(false); } catch (e) {}
+  try { if (typeof scorePanelClose === 'function') scorePanelClose(); } catch (e) {}   // v389：结算时收起战绩栏
   try { if (typeof syncPauseUI === 'function') syncPauseUI(); } catch (e) {}
   try { atkHold = false; } catch (e) {}
   /* 投降者本机提前结算时，多人对局可能还在继续：不能提前解锁房间，也不能广播整局结束 */
@@ -91,6 +92,7 @@ function netQuitBattle(keepSeat) {
     } catch (e) {}
   }
   if (G) { G.on = false; G.net = null; G.paused = false; }
+  try { if (typeof scorePanelClose === 'function') scorePanelClose(); } catch (e) {}
   if (NET.battle) {
     NET.battle = null; NET.ready = false;
     try { netPub({ t: 'ready', ready: false, seat: NET.seat }); } catch (e) {}

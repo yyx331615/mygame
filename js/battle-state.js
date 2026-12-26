@@ -1,7 +1,7 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：对局建立与角色成长
  * 文件：js/battle-state.js
- * 最后修改：v386（BUILD 386 / 1.9.386，2026-12-26）
+ * 最后修改：v389（BUILD 389 / 1.9.389，2026-12-26）
  * 本版本改动：v386 makeHero 新增纯本地视觉字段 faceY/faceYT/faceS（朝向跟随轮盘，不进快照），clearHeroState 随死亡清零；v384 方向性字段保留
  * 说明：建立对局、座位英雄映射、死亡状态清理、属性重算、自动加点、野怪创建、主循环调度
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
@@ -298,6 +298,7 @@ function startBattle(opt) {
     lastSnap: 0, lastIn: 0, snapAt: Date.now(), g: 0, lag: 0
   } : null;
   $('#result').classList.remove('on');
+  try { if (typeof scorePanelClose === 'function') scorePanelClose(); } catch (e0) {}   // v389：新开一局先收起战绩栏
   fitCanvas();
   if (stickReady) parkStick();
   buildHUD();
@@ -466,7 +467,7 @@ function makeHero(def, team, isPlayer, name, fabaoIds) {
     yaw: team ? Math.PI : 0, yawT: team ? Math.PI : 0,   // v387 纯本地视觉：真实轮盘朝向角 β（弧度；0右/π/2下/π左/-π/2上），仅供方向帧选档，不进快照
     maxHp: hp, hp, atk: Math.round(def.atk), def_: 0, defR: def.defR || 0.7,
     speed: Math.round(du(def.speed)), range: du(def.atkRange), atkCd: def.atkCd || 0.8,
-    atkTimer: 0, peaches: 0, cap: def.cap || CAP[def.id] || 600, kills: 0,
+    atkTimer: 0, peaches: 0, cap: def.cap || CAP[def.id] || 600, kills: 0, deaths: 0, assists: 0,   // v389：战绩栏 K/D/A（deaths/assists 缺省 0，随快照尾部同步）
     level: 1, xp: 0, alive: true, dead: false, respawnT: 0, deathX: 0, deathY: 0,
     dieT: 0, deathFallDir: 1, deathFace: 1, _dieDust: 0,
     cds: def.skills.map(() => 0), cdMul: 1,
