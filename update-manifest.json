@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 386,
-  "version": "1.9.386",
+  "build": 387,
+  "version": "1.9.387",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -48,6 +48,16 @@
       "size": 82752
     },
     {
+      "p": "assets/yangjian_r2/flyrun01_atlas.png",
+      "sha1": "080b348923c9a4678187c127d8262552e685f62e",
+      "size": 502735
+    },
+    {
+      "p": "assets/yangjian_r2/ready02_atlas.png",
+      "sha1": "5e68a469d358f5e0beaff01c87b924f0fa832247",
+      "size": 466828
+    },
+    {
       "p": "css/base.css",
       "sha1": "a88603ede03009cfbaacaa451221ce602a73c59a",
       "size": 12105
@@ -74,7 +84,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "754cb0b5204363704503654635ad1bfb109088d5",
+      "sha1": "e6eb58b15505d935935d6ef16b7ca371df7b28bc",
       "size": 81965
     },
     {
@@ -94,13 +104,13 @@
     },
     {
       "p": "js/battle-loop.js",
-      "sha1": "f1afcdec3401c78fe5c4fc730471b5e2c5c1b07c",
-      "size": 35928
+      "sha1": "78ce2880a4e0784a91dd178f5568960d7ee520ce",
+      "size": 36388
     },
     {
       "p": "js/battle-move.js",
-      "sha1": "d4c9a392752ebac3873562f050305e2c8df8cb60",
-      "size": 26691
+      "sha1": "d8c79bd61be922f3bc28f4d2042c15d451682735",
+      "size": 26923
     },
     {
       "p": "js/battle-query-status.js",
@@ -129,13 +139,13 @@
     },
     {
       "p": "js/battle-state.js",
-      "sha1": "e01071027b32e12dba9b2b7c4c5d7d87d58f5c86",
-      "size": 40902
+      "sha1": "28d582c0d0ad243ff4ce5e8c1a5320a63ba56c25",
+      "size": 41250
     },
     {
       "p": "js/boot.js",
-      "sha1": "dcfaf987cdd74df9776eeebd3873d8d9754cd539",
-      "size": 22143
+      "sha1": "c63503b70a7820b37943f826c35f6e3fa271fbff",
+      "size": 22171
     },
     {
       "p": "js/data.js",
@@ -154,8 +164,8 @@
     },
     {
       "p": "js/hero-visuals.js",
-      "sha1": "02693a69d98ad0f485a6e501eec45373ffd20922",
-      "size": 72202
+      "sha1": "78a4d0227bc50e5588bc834f7d3d1bbfb4bf2eab",
+      "size": 78652
     },
     {
       "p": "js/hero-xiaobailong.js",
@@ -244,8 +254,8 @@
     },
     {
       "p": "js/sync-snapshot.js",
-      "sha1": "4e83b42c16a9f857144e5222997b929109a6f18e",
-      "size": 56630
+      "sha1": "2e660b71a2c6139aa4ab46c3c726d96e0ba2b91b",
+      "size": 57096
     },
     {
       "p": "js/ui-fabao.js",

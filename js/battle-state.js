@@ -463,6 +463,7 @@ function makeHero(def, team, isPlayer, name, fabaoIds) {
     isHero: true, def, hero: def, team, isPlayer, name, color: def.color,
     x: 0, y: 0, r: 15, face: team ? -1 : 1,
     faceY: 0, faceYT: 0, faceS: 0,   // v386 纯本地视觉：朝向纵向档位（+1 朝上/0 水平/-1 朝下）、目标档位、行进水平符号（纯上下=0）
+    yaw: team ? Math.PI : 0, yawT: team ? Math.PI : 0,   // v387 纯本地视觉：真实轮盘朝向角 β（弧度；0右/π/2下/π左/-π/2上），仅供方向帧选档，不进快照
     maxHp: hp, hp, atk: Math.round(def.atk), def_: 0, defR: def.defR || 0.7,
     speed: Math.round(du(def.speed)), range: du(def.atkRange), atkCd: def.atkCd || 0.8,
     atkTimer: 0, peaches: 0, cap: def.cap || CAP[def.id] || 600, kills: 0,
@@ -547,6 +548,7 @@ function clearHeroState(h) {
   h.daoCd = 0; h.daoGlow = 0; h.daoLock = 0;   // 小青·刀意：冷却/绿光/定身随死亡重置（已触发的落刀仍会结算）
   h.craneT = 0; h.brew = 0; h.atkTimer = 0; h.moved = false;
   h.faceY = 0; h.faceYT = 0; h.faceS = 0;   // v386：朝向视觉随死亡归零，复活不继承
+  h.yaw = (h.team ? Math.PI : 0); h.yawT = h.yaw;   // v387：轮盘朝向角随死亡回到队伍默认左右（纯本地视觉，复活不继承旧朝向）
   h.cloudT = 0; h.wander = null; h.home = null;
   /* v329 新法宝瞬时状态随死亡清空；v351 起招魂幡不再叠层（zhStacks 仅留作旧快照占位） */
   if (h.fbState) {

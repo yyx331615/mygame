@@ -75,6 +75,8 @@ function moveHero(h, dirx, diry, dt) {
     var _ax = Math.abs(dirx), _ay = Math.abs(diry);
     h.faceYT = clamp(-diry / len / 0.55, -1, 1);
     h.faceS = (_ax < 0.25 && _ay > 0.6) ? 0 : (_ax > 0.01 ? (dirx > 0 ? 1 : -1) : 0);
+    /* v387：真实轮盘朝向角 β（弧度；0右/π/2朝下/π左/-π/2朝上）——纯本地视觉，只给杨戬默认皮肤方向帧选档用，不进快照、不参与任何判定 */
+    h.yawT = Math.atan2(diry, dirx);
     if (_ax > 0.2 && !(_ax < 0.25 && _ay > 0.6)) h.face = dirx > 0 ? 1 : -1;
     h.moved = true;
   }

@@ -901,6 +901,14 @@ function netGuestTick(dt) {
     if (h.isDummy) { h.faceY = 0; h.faceYT = 0; h.faceS = 0; }
     else if (h.faceY == null) h.faceY = 0;
     else h.faceY += ((h.faceYT || 0) - h.faceY) * Math.min(1, dt * 10);
+    /* v387：副机纯本地视觉朝向角 yaw 同步平滑（最短弧；不改快照字段/协议；远端真人 yawT 由 heroArtRef 按位移本地估计） */
+    if (h.isDummy) { h.yaw = 0; h.yawT = 0; }
+    else if (h.yaw != null) {
+      if (h.yawT == null) h.yawT = h.yaw;
+      var _yd = h.yawT - h.yaw;
+      if (_yd > Math.PI) _yd -= 6.283185307179586; else if (_yd < -Math.PI) _yd += 6.283185307179586;
+      h.yaw += _yd * Math.min(1, dt * 10);
+    }
     if (h.hpTar != null && h.hp !== h.hpTar) {
       const dh = h.hpTar - h.hp;
       const kHp = Math.min(1, dt / (dh < 0 ? 0.05 : 0.16));

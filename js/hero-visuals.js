@@ -1,8 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：英雄/野怪对战贴图与动作帧
  * 文件：js/hero-visuals.js
- * 最后修改：v386（BUILD 386 / 1.9.386，2026-12-26）
- * 本版本改动：v386 待机/移动微动作（身体脚底锚点呼吸 + 影子祥云留地）与轮盘朝向跟随（faceY 横向/纵向/倾斜/亮度，纯视觉）；v385 透明占位防御与 v384 方向性动作表现保留
+ * 最后修改：v387（BUILD 387 / 1.9.387，2026-12-26）
+ * 本版本改动：v387 杨戬默认皮肤待机/移动静态本体改用用户 r2 成品方向帧图集（13 向×8 帧×Ready02/FlyRun01，运行时水平镜像），纯视觉；其他英雄/皮肤与动作帧/受击/死亡/木桩路径不变
  * 说明：野怪贴图、英雄对战小人、皮肤 3D 蒙皮图、默认/皮肤动作序列帧、贴图烘焙、脚下祥云、paintHero
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
@@ -430,6 +430,15 @@ function ensureBodyImg(k, skin) {
 function preloadBattleArt(pairs) {
   if (typeof Image === 'undefined') return;
   try { loadCreepArt(); loadCloudArt(); loadCraneArt(); } catch (e) {}
+  /* v387：本局有杨戬（或全量预加载）时提前加载两张方向帧图集；无杨戬对局不拉这 ~0.97MB */
+  var _yjWant = !pairs || !pairs.length;
+  if (!_yjWant) {
+    for (var yi = 0; yi < pairs.length; yi++) {
+      var yp = pairs[yi];
+      if (yp && ((yp[0] || yp.id) === 'yangjian')) { _yjWant = true; break; }
+    }
+  }
+  if (_yjWant) { try { yjR2Preload(); } catch (e) {} }
   if (pairs && pairs.length) {
     for (var i = 0; i < pairs.length; i++) {
       var p = pairs[i]; if (!p) continue;
@@ -596,6 +605,55 @@ function heroBaseSprite(cloudR, shadow) {
   HERO_BASE_CV[key] = sp;
   return sp;
 }
+/* ============ v387：杨戬默认皮肤方向帧（用户 r2 成品包，只替换待机/移动静态本体）============
+   素材原样来自 r2 包（96×114 RGBA，2px 描边已烘进帧内），不重烘/不调色/不裁切/不加帧减帧：
+   - 2 张图集 1248×912 = 13 列（β=-90°..+90°，每 15° 一档）× 8 行（帧 0..7），格子 96×114；
+   - 待机 Ready02 1.5s（8 帧/循环，5.333fps）；移动 FlyRun01 2.0s（8 帧/循环，4fps）；
+   - 整帧画成 33.6 世界单位高、28.295 宽，锚点像素 (56,100) 对齐脚底 (0, 2.5)；
+   - 选档：β=屏幕朝向方位角（0=右，90=朝下/面向镜头，180=左，-90=朝上/背向），按 manifest.mirror_rule：
+     β∈[-90,90] 取 d((β+90)/15) 不镜像；其余 β'=180-β 回卷后取档并水平镜像（ctx.scale(-1,1)，镜像不另存文件）。
+   只读本地视觉字段（yaw 朝向角 / moved / 位置位移）；不改网络字段、不改任何数值判定。 */
+var YJ_R2 = {
+  fw: 96, fh: 114, frames: 8,
+  frameH: 33.6, frameW: 33.6 * 96 / 114,               // 28.2947368 世界单位宽
+  x0: -56 * (33.6 / 114), y0: -100 * (33.6 / 114),     // 以锚点为原点后，整帧左上角的局部偏移
+  idle: { src: 'assets/yangjian_r2/ready02_atlas.png', dur: 1.5 },
+  run: { src: 'assets/yangjian_r2/flyrun01_atlas.png', dur: 2.0 }
+};
+var YJ_R2_IMG = {};
+/* 同源本地素材：不设 crossOrigin（避免壳兜底 file:// 路径被 CORS 拦），也不读像素，仅 drawImage */
+function yjR2Img(clip) {
+  var def = clip === 'run' ? YJ_R2.run : YJ_R2.idle;
+  var im = YJ_R2_IMG[clip];
+  if (!im) {
+    if (typeof Image === 'undefined') return null;
+    im = new Image();
+    im.src = def.src;
+    YJ_R2_IMG[clip] = im;
+    return null;
+  }
+  if (im.complete && im.naturalWidth >= YJ_R2.fw && im.naturalHeight >= YJ_R2.fh) return im;
+  return null;
+}
+function yjR2Preload() { yjR2Img('idle'); yjR2Img('run'); }
+/* β 选档（输入为角度）：严格按 manifest.mirror_rule：
+   β∈[-90,90] → col=round((β+90)/15) 不镜像；其余 β'=180-β 回卷 [-180,180] 后取档并镜像。
+   返回 列号 | (镜像<<4)，纯数字不分配对象。 */
+function yjR2DirCode(beta) {
+  var b = ((beta + 180) % 360 + 360) % 360 - 180;      // [-180, 180)
+  /* 正上/正下边界（±90°）的浮点误差吸附：0.001° 内贴到 ±90，避免平滑收敛到 269.99999999° 时多翻一次镜像 */
+  if (b < -90 && b > -90.001) b = -90; else if (b > 90 && b < 90.001) b = 90;
+  var col, mir = 0;
+  if (b >= -90 && b <= 90) {
+    col = Math.round((b + 90) / 15);
+  } else {
+    var b2 = ((180 - b + 180) % 360 + 360) % 360 - 180; // β'=180-β 回卷到 [-90, 90]
+    col = Math.round((b2 + 90) / 15);
+    mir = 1;
+  }
+  if (col < 0) col = 0; else if (col > 12) col = 12;
+  return col | (mir << 4);
+}
 /* ============ v384：小青 / 二郎神 / 白象王 方向性动作表现（纯视觉，不进快照） ============
    原版 TbSkill 方向选帧规则只落到本机表现：
    - 普攻：6 方向（水平/朝下/朝上 × 左右手 AtkSign 1/2），坐标 y 向下为正，|dx|>|dy| 判水平，否则 dy>0 朝下、dy<0 朝上；
@@ -758,6 +816,29 @@ function paintHeroArt(c, hero, cx, cy, sc, face, t, flash, noCloud, noShadow){
       c.restore();
     }
     if (c.imageSmoothingEnabled !== _wantSm) c.imageSmoothingEnabled = _wantSm;
+    /* v387：杨戬默认皮肤方向帧静态本体（仅待机/移动）。
+       门槛沿用 v386 idle 分支（_idleW>=0.99 普通地面可操作状态，已排除施法/冲刺/滚动/仙鹤/被控/隐身等）；
+       另排除受击/残血闪烁（hero.old2d → 走下方原 2D 路径含闪白）、木桩（idle=0.3）、非默认皮肤与非杨戬；
+       动作帧 actIm 在函数开头已优先走动作分支。图集未就绪时不进入，继续走下方 v386 2D 路径，绝不画空。 */
+    if (_idleW >= 0.99 && hero.id === 'yangjian' && (hero.skin || 'default') === 'default' && !hero.old2d) {
+      var _yjClip = hero.mv ? 'run' : 'idle';
+      var _yjIm = yjR2Img(_yjClip);
+      if (_yjIm) {
+        var _yjCode = yjR2DirCode((+hero.yaw || 0) * 57.29577951308232);   // yaw=本地视觉朝向角 β（弧度）
+        var _yjCol = _yjCode & 15, _yjMir = _yjCode >> 4;
+        var _yjDur = _yjClip === 'run' ? YJ_R2.run.dur : YJ_R2.idle.dur;
+        var _yjPh = ((_tt % _yjDur) + _yjDur) % _yjDur / _yjDur;
+        var _yjRow = Math.floor(_yjPh * YJ_R2.frames);
+        if (_yjRow < 0) _yjRow = 0; else if (_yjRow >= YJ_R2.frames) _yjRow = YJ_R2.frames - 1;
+        c.save();
+        c.translate(0, 2.5);                         // 锚点像素 (56,100) 对齐脚底 (0,2.5)
+        if (_yjMir) c.scale(-1, 1);                  // 左半 11 向 = 右半 13 向绕锚点运行时水平镜像
+        c.drawImage(_yjIm, _yjCol * YJ_R2.fw, _yjRow * YJ_R2.fh, YJ_R2.fw, YJ_R2.fh, YJ_R2.x0, YJ_R2.y0, YJ_R2.frameW, YJ_R2.frameH);
+        c.restore();
+        c.restore();
+        return true;
+      }
+    }
     // 身体：以脚底 (0, 2.5) 为轴，先朝向变换（横向/纵向/位移/偏航），后呼吸+横摆+偶发小动作
     var _AH = 26.5, _AW = _AH * body.w / body.h, _x0 = -_AW / 2;
     c.save();
@@ -1025,6 +1106,10 @@ function prewarmBattleArt(pairs) {
   try { if (typeof _hhImg !== 'undefined') addMap(_hhImg); } catch (e) {}
   try { if (typeof CLOUDIMG !== 'undefined') addIm(CLOUDIMG); } catch (e) {}
   try { if (typeof CRANEIMG !== 'undefined') addIm(CRANEIMG); } catch (e) {}
+  /* v387：本局有杨戬时把两张方向帧图集一并 decode，进战斗前就绪（无杨戬不增加开销） */
+  try {
+    if (list.some(function (p) { return p[0] === 'yangjian'; })) { addIm(YJ_R2_IMG.idle); addIm(YJ_R2_IMG.run); }
+  } catch (e) {}
   return Promise.all(imgs.map(function (im) { return prewarmImgReady(im, 5000); })).then(function () {
     var b0 = bStart0;
     allPairs.forEach(function (p) {
@@ -1115,7 +1200,21 @@ function heroArtRef(h){
       _idle = h.isDummy ? 0.3 : 1;
     }
     if (!h._mo || h._moSkin !== skin) { h._mo = heroMotionOf(h.def.id, skin); h._moSkin = skin; }
-    return { id: h.def.id, skin: skin, fy: (_idle && !h.isDummy) ? (h.faceY || 0) : 0, fs: (_idle && !h.isDummy) ? (h.faceS || 0) : 0, idle: _idle, mo: h._mo };
+    /* v387：移动标志（只决定 Ready02 / FlyRun01，纯本地视觉不入快照）：本机玩家用 h.moved（顶墙仍有移动意图）；
+       其他人机/远端真人用相邻两次渲染的位置位移判定（客机 h.moved 可能不重置，不能直接依赖）。
+       客机远端真人没有本地输入、快照也不带朝向角：按渲染位移估计 yawT（纯本地视觉，不改快照任何字段）。 */
+    var _yjDx = 0, _yjDy = 0, _yjHasPrev = h._yjLx != null;
+    if (_yjHasPrev) { _yjDx = h.x - h._yjLx; _yjDy = h.y - h._yjLy; }
+    var _yjMv = !!h.moved;
+    if (!h.isPlayer && _yjHasPrev) _yjMv = (_yjDx * _yjDx + _yjDy * _yjDy) > 0.01;
+    if (_yjHasPrev && !h.isPlayer && h.netPid && typeof G !== 'undefined' && G && G.net && G.net.role === 'guest' && h.alive !== false &&
+        (_yjDx * _yjDx + _yjDy * _yjDy) > 0.04) h.yawT = Math.atan2(_yjDy, _yjDx);
+    h._yjLx = h.x; h._yjLy = h.y;
+    /* v387：受击 / 残血闪烁期间保持原 2D 路径（含闪白剪影），不给方向帧接管 */
+    var _yjOld2d = ((h.hurtT || 0) > 0 || (h.maxHp > 0 && h.hp / h.maxHp < 0.3)) ? 1 : 0;
+    var _yjYaw = (h.yaw == null) ? (h.face < 0 ? Math.PI : 0) : h.yaw;
+    return { id: h.def.id, skin: skin, fy: (_idle && !h.isDummy) ? (h.faceY || 0) : 0, fs: (_idle && !h.isDummy) ? (h.faceS || 0) : 0, idle: _idle, mo: h._mo,
+      yaw: (_idle && !h.isDummy) ? _yjYaw : 0, mv: (_idle >= 0.99) ? (_yjMv ? 1 : 0) : 0, old2d: _yjOld2d };
   }
   if (skin !== 'default') return { id: h.def.id, skin: skin };
   return h.def;

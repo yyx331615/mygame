@@ -444,10 +444,16 @@ function update(dt) {
       if (h.kbLeft <= 1e-6) h.kbLeft = 0;
     }
     /* 木桩：钉死在擂台上，不被击退 / 推开 / 位移 */
-    if (h.isDummy) { h.x = h.homeX; h.y = h.homeY; h.face = -1; h.moved = false; h.faceY = 0; h.faceYT = 0; h.faceS = 0; }
+    if (h.isDummy) { h.x = h.homeX; h.y = h.homeY; h.face = -1; h.moved = false; h.faceY = 0; h.faceYT = 0; h.faceS = 0; h.yaw = 0; h.yawT = 0; }
     else {
       /* v386：纯本地视觉朝向平滑（约 0.1~0.15s 到位）；只影响绘制，不改坐标/判定/同步 */
       h.faceY = (h.faceY == null ? 0 : h.faceY) + ((h.faceYT || 0) - (h.faceY == null ? 0 : h.faceY)) * Math.min(1, dt * 10);
+      /* v387：轮盘朝向角 yaw 同步平滑（最短弧，约 0.1~0.15s 到位；纯本地视觉，不入快照、不参与判定） */
+      var _ya = (h.yaw == null) ? (h.face < 0 ? Math.PI : 0) : h.yaw;
+      var _yb = (h.yawT == null) ? _ya : h.yawT;
+      var _yd = _yb - _ya;
+      if (_yd > Math.PI) _yd -= 6.283185307179586; else if (_yd < -Math.PI) _yd += 6.283185307179586;
+      h.yaw = _ya + _yd * Math.min(1, dt * 10);
     }
   });
 
