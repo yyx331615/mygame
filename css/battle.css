@@ -1,7 +1,7 @@
 /* ============================================================
  * 夺桃像素版 · 样式模块：对局 HUD / 技能按钮 / 技能树 / 结算
  * 文件：css/battle.css
- * 最后修改：v389（BUILD 389 / 1.9.389，2026-12-26）
+ * 最后修改：v390（BUILD 390 / 1.9.390，2026-12-26）
  * 本版本改动：v354 技能冷却改为圈内指针转圈；充能技能有层在冷却持续转圈
  * 说明：对局界面 HUD（血条/经验条/状态栏/小地图/摇杆/技能键/技能树/暂停/结算）样式
  * 加载顺序：以 index.html 中 <link> 顺序为准，勿随意调整。
@@ -17,7 +17,8 @@
     font-size:13px;letter-spacing:2px;border-bottom:1px solid #6b4a1f;border-radius:4px;pointer-events:auto;z-index:4}
   /* v389：设置左边「战绩」按钮（右上角），点开下方实时战绩面板 */
   #scoreBtn{right:calc(max(8px,env(safe-area-inset-right)) + 66px);top:6px;bottom:auto;min-width:54px;height:30px;padding:0 10px;
-    font-family:inherit;font-size:13px;letter-spacing:2px;border-bottom:1px solid #6b4a1f;border-radius:4px;pointer-events:auto;z-index:4}
+    font-family:inherit;font-size:13px;letter-spacing:2px;border-bottom:1px solid #6b4a1f;border-radius:4px;pointer-events:auto;z-index:4;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}
   #scoreBtn.on{background:linear-gradient(#5a3a1a,#3a2410);color:#ffe3a3;border-color:#c98b2c;box-shadow:inset 0 1px 0 #ffffff1c,0 0 0 1px #c98b2c55}
   /* 设置键左边：主从机 + 延迟（v389 起让出「战绩」按钮宽度） */
   #netTag{position:absolute;right:calc(max(8px,env(safe-area-inset-right)) + 126px);top:6px;height:30px;

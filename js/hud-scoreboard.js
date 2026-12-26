@@ -1,8 +1,8 @@
 /* ============================================================
  * 夺桃像素版 · 功能模块：右上角战绩栏
  * 文件：js/hud-scoreboard.js
- * 最后修改：v389（BUILD 389 / 1.9.389，2026-12-26）
- * 本版本改动：v389 新增右上角「战绩」入口 + 实时面板：双方英雄击杀 / 死亡 / 助攻 / 所带法宝 / 所持桃数
+ * 最后修改：v390（BUILD 390 / 1.9.390，2026-12-26）
+ * 本版本改动：v390 战绩栏触控修复——按钮改用 pointerdown 响应（拖动轮盘时第二根手指也能点开），取消点面板外关闭；v389 新增右上角「战绩」入口 + 实时面板：双方英雄击杀 / 死亡 / 助攻 / 所带法宝 / 所持桃数
  * 说明：HUD 纯展示模块（不结算、不改玩法）；数据直接读 G.heroes（主机/单机权威；副机由快照尾部同步）
  * 加载约定：各模块为普通 script 标签，共享全局作用域；本文件依赖 data.js(G.heroes/FABAO_MAP)、
  *           battle-setup.js(TNAME)、hud-skilltree.js(hudText)，须排在它们之后、result.js 之前加载。
@@ -158,24 +158,32 @@
     var btn = document.getElementById('scoreBtn'), panel = document.getElementById('scorePanel');
     var cls = document.getElementById('scoreClose');
     if (!btn || !panel) return;
-    btn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-    btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); togglePanel(); });
+    /* v390：改用 pointerdown 立即响应 —— 左手拖摇杆时右手第二根手指点「战绩」
+       浏览器不会给第二根手指合成 click，只有 pointerdown 能稳定收到；同时不再监听面板外点击，
+       面板打开后点其他区域不关闭，避免战斗中误触关掉战绩栏。 */
+    btn.addEventListener('pointerdown', function (e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      e.preventDefault(); e.stopPropagation();
+      togglePanel();
+    });
+    btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); });
+    btn.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); e.stopPropagation(); togglePanel(); }
+    });
     if (cls) {
-      cls.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-      cls.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); closePanel(); });
+      cls.addEventListener('pointerdown', function (e) {
+        if (e.button !== undefined && e.button !== 0) return;
+        e.preventDefault(); e.stopPropagation();
+        closePanel();
+      });
+      cls.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); });
+      cls.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); e.stopPropagation(); closePanel(); }
+      });
     }
     panel.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
     var sb = document.getElementById('battleSetBtn');
     if (sb) sb.addEventListener('click', function () { closePanel(); });
-    /* 点面板外任意处：收起战绩栏并把这一下吃掉，避免顺手放出技能/走位 */
-    window.addEventListener('pointerdown', function (ev) {
-      if (!open) return;
-      var t = ev.target;
-      if (t && t.closest && (t.closest('#scorePanel') || t.closest('#scoreBtn') || t.closest('#battleSetBtn'))) return;
-      closePanel();
-      if (ev.preventDefault) ev.preventDefault();
-      if (ev.stopPropagation) ev.stopPropagation();
-    }, true);
     window.addEventListener('keydown', function (ev) {
       if (open && (ev.key === 'Escape' || ev.key === 'Esc')) closePanel();
     });

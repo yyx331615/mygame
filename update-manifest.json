@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 389,
-  "version": "1.9.389",
+  "build": 390,
+  "version": "1.9.390",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -74,8 +74,8 @@
     },
     {
       "p": "css/battle.css",
-      "sha1": "dc7b1ca81e7956ce1b52ce7aa2c469c88fb9f0f2",
-      "size": 38557
+      "sha1": "e40f75a5488997585939f608b51842d9671939cb",
+      "size": 38645
     },
     {
       "p": "css/heroes-fabao.css",
@@ -94,7 +94,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "7ccfeb9a39e5ac4b011c400890d7b27751042ff1",
+      "sha1": "1c997c410102ec3f857ffaf06157247d2b65f3c9",
       "size": 82451
     },
     {
@@ -154,8 +154,8 @@
     },
     {
       "p": "js/boot.js",
-      "sha1": "2aa141aa551e8f9ed7c4284b8c4ed38ffe96242b",
-      "size": 22164
+      "sha1": "82786cb030edb835646bbda3e92fefff27f299ab",
+      "size": 22211
     },
     {
       "p": "js/data.js",
@@ -194,8 +194,8 @@
     },
     {
       "p": "js/hud-scoreboard.js",
-      "sha1": "b504a05beaf27b486ce0a29686b3c70b12c2ca74",
-      "size": 7950
+      "sha1": "9e9e5bb516fe42434fc569e4e95eb2ca4b8924a7",
+      "size": 8533
     },
     {
       "p": "js/hud-skilltree.js",
