@@ -137,7 +137,7 @@ function aimTarget(a) {
   if (!me) return { x: 0, y: 0, ux: 1, uy: 0, d: 0, dm: 'dir', maxR: 260 };
   const isXblAtk = a.mode === 'xblAtk';
   const s = (a.mode === 'rune' || isXblAtk) ? null : me.def.skills[a.i];
-  const dm = isXblAtk ? 'dir' : ((a.mode === 'rune') ? (a.rn === '土' ? 'dir' : 'point') : aimModeOf(s));
+  const dm = isXblAtk ? 'dir' : ((a.mode === 'rune') ? 'dir' : aimModeOf(s));
   let dx = a.dx || 0, dy = a.dy || 0, L = Math.hypot(dx, dy);
   if (L < 0.5) { dx = (me.face >= 0 ? 1 : -1); dy = 0; L = 1; }   // 没拖动 → 朝面向方向
   const ux = dx / L, uy = dy / L;
@@ -146,8 +146,8 @@ function aimTarget(a) {
   else if (a.mode === 'rune') maxR = (a.rn === '土') ? du(480) : du(280);
   else if (dm === 'point') maxR = aimRangeOf(s, me);
   else maxR = dirRangeOf(s);
-  // 土符只吃「方向」：落点不按地图边界截断，免得贴着边缘拖时方向被拉歪
-  const noClip = (a.mode === 'rune' && a.rn === '土');
+  // v398：水符与土符都只吃「方向」（水符位移固定 280）：落点不按地图边界截断，免得贴着边缘拖时方向被拉歪
+  const noClip = (a.mode === 'rune');
   // 轻点（没拖动）：没有起始目标时，落点类自动索敌到最近目标；方向类/五行符朝面向走满射程
   if (!a.dragged && !(a.bx || a.by)) {
     if (dm === 'point' && a.mode !== 'rune') {
@@ -214,7 +214,7 @@ function aimStart(i, ev, el, mode) {
   }
   if (bx || by) me.face = bx >= 0 ? 1 : -1;
   AIM = { mode: mode || 'skill', i: i,
-          rn: (mode === 'rune') ? me.rune : null,   // 符文类型：水＝位移落点圈，土＝方向走廊（不带瞬移感）
+          rn: (mode === 'rune') ? me.rune : null,   // v398 符文类型：水＝方向固定距离位移，土＝方向走廊（不带瞬移感）
           x0: ev.clientX, y0: ev.clientY, lx: ev.clientX, ly: ev.clientY,
           ux: me.face >= 0 ? 1 : -1, uy: 0,
           bx: bx, by: by,                       // 起始向量的世界坐标（目标位 → 英雄的原点）

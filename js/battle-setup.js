@@ -363,7 +363,7 @@ const CRANE = { ouyi: 20, honghaier: 20, qingshe: 20, change: 20, anglidaxian: 2
 const RUNE_T = ['金', '木', '水', '火', '土'];
 const RUNE_INFO = {
   金: { c: '#ffd479', d: '吃符回血20%·开符再回20%·无敌1.5s' }, 木: { c: '#7ce07c', d: '吃符回血20%·3秒后回满血' },
-  水: { c: '#6fd3ff', d: '吃符回血20%·飞翔至指定地点，可穿过障碍' }, 火: { c: '#ff8a3d', d: '吃符回血20%·攻击+50% 6秒' },
+  水: { c: '#6fd3ff', d: '吃符回血20%·向指定方向位移固定280，可穿过障碍' }, 火: { c: '#ff8a3d', d: '吃符回血20%·攻击+50% 6秒' },
   土: { c: '#c9a06a', d: '吃符回血20%·掷出晕0.9s' }
 };
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }

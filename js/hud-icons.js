@@ -404,7 +404,7 @@ function buildHUD() {
   rune.addEventListener('pointerdown', ev => {
     ev.preventDefault(); ev.stopPropagation();
     if (!(G && G.on && !G.over && !G.paused)) return;
-    // 水符＝定向短位移：和位移技能一样按住拖方向再松手；其它符文一点即用
+    // v398 水符＝方向固定距离位移：按住拖方向再松手（轻点朝面向）；土符仍为方向走廊；其它符文一点即用
     const rn0 = G.heroes[0] && G.heroes[0].rune;
     if (rn0 === '水' || rn0 === '土') { aimStart(3, ev, rune, 'rune'); return; }
     tryCast(3);

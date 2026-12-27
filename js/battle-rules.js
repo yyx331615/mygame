@@ -663,11 +663,12 @@ function useRune(h, ax, ay) {
   if (t === '金') { h.buffs.immT = 1.5; h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.2); setBuffSrc(h, 'imm', { rune: '金', name: '金符' }); }
   else if (t === '木') { h.buffs.woodT = 3; setBuffSrc(h, 'wood', { rune: '木', name: '木符' }); }
   else if (t === '水') {
-    // 水符·踏浪飞翔：以 1000 距离/秒 飞翔至指定地点，飞行期间不受砖石障碍碰撞阻挡
-    const dd = Math.min(d, du(280));
-    fxLine(h.x, h.y, h.x + ux * dd, h.y + uy * dd, '#6fd3ff', 0.26);
+    // v398：水符·踏浪飞翔：朝指定方向位移固定距离 280（speed 1000，可穿砖石障碍）；落点受地图边界钳制
+    const dd = du(280);
+    const ex = clamp(h.x + ux * dd, 30, WORLD - 30), ey = clamp(h.y + uy * dd, PY0 + 30, PY1 - 30);
+    fxLine(h.x, h.y, ex, ey, '#6fd3ff', 0.26);
     startDash(h, ux, uy, dd, { speed: du(1000), dmg: 0, col: '#6fd3ff', radius: du(40), fly: true });
-    G.fx.push({ x: h.x + ux * dd, y: h.y + uy * dd, r: 28, ring: true, t: 0.32, col: '#6fd3ff' });
+    G.fx.push({ x: ex, y: ey, r: 28, ring: true, t: 0.32, col: '#6fd3ff' });
   }
   else if (t === '火') { h.buffs.atkUp = Math.max(h.buffs.atkUp, 0.5); h.buffs.atkT = 6; setBuffSrc(h, 'atk', { rune: '火', name: '火符' }); }
   else if (t === '土') { fireProj(h, ux, uy, h.atk * 3.4, { speed: du(640), color: '#c9a06a', stun: RUNE_TU_STUN, r: 24, buffSrc: { rune: '土', name: '土符' } }); }
