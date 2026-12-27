@@ -59,10 +59,14 @@ function uiPreloadImg(path) {
 function preloadUIFonts() {
   try {
     if (typeof document === 'undefined' || !document.fonts || !document.fonts.load) return Promise.resolve();
-    return Promise.all([
-      document.fonts.load('700 12px "DT UI CN"', '技能树普攻仙鹤夺桃冷却复位'),
-      document.fonts.load('700 15px "DT UI Num"', '0123456789:')
-    ]).catch(function () {});
+    /* v402：低档 font=0 不加载中文字体（回退系统字体），但数字仍确保加载 DT UI Num；预载失败静默不阻塞 */
+    if (typeof QUALITY !== 'undefined' && QUALITY.param && QUALITY.param.font === 0) {
+      return Promise.resolve(document.fonts.load('700 15px "DT UI Num"', '0123456789:')).catch(function () {});
+    }
+    var ps = [];
+    try { ps.push(Promise.resolve(document.fonts.load('700 12px "DT UI CN"', '技能树战绩普攻仙鹤夺桃冷却复位五行符')).catch(function () {})); } catch (e1) {}
+    try { ps.push(Promise.resolve(document.fonts.load('700 15px "DT UI Num"', '0123456789:')).catch(function () {})); } catch (e2) {}
+    return Promise.all(ps).catch(function () {});
   } catch (e) { return Promise.resolve(); }
 }
 function preloadUIArt() {
@@ -75,7 +79,7 @@ function preloadUIArt() {
       if (res[i]) ok++; else fail.push(paths[i]);
     }
     try {
-      if (typeof MSLOG !== 'undefined') MSLOG.uiArt = { total: paths.length, ok: ok, fail: fail, fonts: !!(document.fonts && document.fonts.check('700 12px "DT UI CN"')) };
+      if (typeof MSLOG !== 'undefined') MSLOG.uiArt = { total: paths.length, ok: ok, fail: fail, fonts: (typeof QUALITY !== 'undefined' && QUALITY.param && QUALITY.param.font === 0) ? 'system' : !!(document.fonts && document.fonts.check('700 12px "DT UI CN"')) };
       if (typeof document !== 'undefined' && document.documentElement) document.documentElement.classList.add('ui-art-ready');
     } catch (e) {}
     return { total: paths.length, ok: ok, fail: fail };

@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 401,
-  "version": "1.9.401",
+  "build": 402,
+  "version": "1.9.402",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -59,8 +59,8 @@
     },
     {
       "p": "assets/env/light_patch.png",
-      "sha1": "3cf99b9dab4ccb8701b9d3e125888ab95747cb06",
-      "size": 51716
+      "sha1": "87259782c72dc15d99b34414b674fe16e3391b16",
+      "size": 5998
     },
     {
       "p": "assets/env/petal.png",
@@ -79,8 +79,8 @@
     },
     {
       "p": "assets/fx/arc.png",
-      "sha1": "8c7f51a652976cbc84760e9a2591491381d22932",
-      "size": 7029
+      "sha1": "d17db0779fd21002ac28b8a6f20acafb92662914",
+      "size": 12576
     },
     {
       "p": "assets/fx/beam_core.png",
@@ -94,8 +94,8 @@
     },
     {
       "p": "assets/fx/bolt.png",
-      "sha1": "4122be0cfa100b132c1a4bc333680a30857f5614",
-      "size": 5152
+      "sha1": "e0395f84935265cf8524d4b889debf05a384344d",
+      "size": 9624
     },
     {
       "p": "assets/fx/debris_0.png",
@@ -118,6 +118,21 @@
       "size": 5945
     },
     {
+      "p": "assets/fx/fire_breath_inner_4f.png",
+      "sha1": "44668cba11af02ac4ea646e1691a05234bb84e77",
+      "size": 4689
+    },
+    {
+      "p": "assets/fx/fire_breath_outer_4f.png",
+      "sha1": "1b5d17b833b75063258bbf1e8b9ee3b6d9d27067",
+      "size": 7064
+    },
+    {
+      "p": "assets/fx/fire_breath_sparks_4f.png",
+      "sha1": "8631fd4e6bae23fb6ba33047e461b077c4bb7ff6",
+      "size": 4547
+    },
+    {
       "p": "assets/fx/fire_land_ring.png",
       "sha1": "262c8a9c2ad47dc2d197c59c79445b547699fef7",
       "size": 6386
@@ -129,8 +144,8 @@
     },
     {
       "p": "assets/fx/smoke_8f.png",
-      "sha1": "cd12c0583abda0535e31b3a2a1f966a0a168d0a3",
-      "size": 34057
+      "sha1": "54e35416f163fa8795d90384cfa4a229423ec595",
+      "size": 80106
     },
     {
       "p": "assets/fx/spark.png",
@@ -148,9 +163,24 @@
       "size": 82752
     },
     {
+      "p": "assets/proj/proj_arrow_4f.png",
+      "sha1": "89ee6d3aff116b27b86cab735bef3a3db7369747",
+      "size": 4834
+    },
+    {
+      "p": "assets/proj/proj_fireball_4f.png",
+      "sha1": "1dee29ad69ba4a96aaa3fda625be6f63571bbd38",
+      "size": 7433
+    },
+    {
+      "p": "assets/proj/proj_sword_4f.png",
+      "sha1": "7bd647b8e1ba998ea89f9798d34bf1966bac2645",
+      "size": 4904
+    },
+    {
       "p": "assets/ui/FONT_LICENSE.txt",
-      "sha1": "34f789a9fde075d4fd91365f0c22dcfe1bc4df18",
-      "size": 1046
+      "sha1": "1840660360af396697d6932c5be51a0d3c390d7b",
+      "size": 1403
     },
     {
       "p": "assets/ui/expbar.png",
@@ -159,8 +189,8 @@
     },
     {
       "p": "assets/ui/font_ui_cn_bold.woff2",
-      "sha1": "b8b332a02f5dbef68a7b78e73fd50ab7288cb143",
-      "size": 524840
+      "sha1": "95572b808a3c7c0b1de3b7746e0c33c3141ec756",
+      "size": 335204
     },
     {
       "p": "assets/ui/font_ui_num.woff2",
@@ -174,8 +204,8 @@
     },
     {
       "p": "assets/ui/icon_anglidaxian_atk.png",
-      "sha1": "a99896433b7246d4b0a668143f0f953d46f670f6",
-      "size": 7644
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
     },
     {
       "p": "assets/ui/icon_anglidaxian_s1.png",
@@ -193,9 +223,14 @@
       "size": 25327
     },
     {
+      "p": "assets/ui/icon_atk_fist.png",
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
+    },
+    {
       "p": "assets/ui/icon_baixiangwang_atk.png",
-      "sha1": "696477d11dcf86a7d13db8e213afeb22c80acfb8",
-      "size": 6342
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
     },
     {
       "p": "assets/ui/icon_baixiangwang_s1.png",
@@ -214,8 +249,8 @@
     },
     {
       "p": "assets/ui/icon_change_atk.png",
-      "sha1": "3cefaac8d06490a9711d9787e161f571ec6b4bac",
-      "size": 7720
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
     },
     {
       "p": "assets/ui/icon_change_s1.png",
@@ -239,8 +274,8 @@
     },
     {
       "p": "assets/ui/icon_honghaier_atk.png",
-      "sha1": "0ecca5136a3cb1ed3e4919949ffd1e1af32785fb",
-      "size": 7815
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
     },
     {
       "p": "assets/ui/icon_honghaier_s1.png",
@@ -259,8 +294,8 @@
     },
     {
       "p": "assets/ui/icon_jinjiao_atk.png",
-      "sha1": "5088cb1c48b541c99fcd5ace565a54fd4dd8b2f6",
-      "size": 7754
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
     },
     {
       "p": "assets/ui/icon_jinjiao_s1.png",
@@ -279,8 +314,8 @@
     },
     {
       "p": "assets/ui/icon_julingshen_atk.png",
-      "sha1": "5f5f94826647393ae90dda60f214857a38000c0e",
-      "size": 7783
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
     },
     {
       "p": "assets/ui/icon_julingshen_s1.png",
@@ -299,8 +334,8 @@
     },
     {
       "p": "assets/ui/icon_liushadawang_atk.png",
-      "sha1": "898b0b064c22efb6db834c8e486c339fadcb176d",
-      "size": 7762
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
     },
     {
       "p": "assets/ui/icon_liushadawang_s1.png",
@@ -319,8 +354,8 @@
     },
     {
       "p": "assets/ui/icon_ouyi_atk.png",
-      "sha1": "7e243b08b66bc36779bcee034e6acaca79f4224d",
-      "size": 7759
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
     },
     {
       "p": "assets/ui/icon_ouyi_s1.png",
@@ -339,8 +374,8 @@
     },
     {
       "p": "assets/ui/icon_qingshe_atk.png",
-      "sha1": "93addf3111d72842bad522b01b8f8968bfc928c8",
-      "size": 7590
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
     },
     {
       "p": "assets/ui/icon_qingshe_s1.png",
@@ -364,13 +399,13 @@
     },
     {
       "p": "assets/ui/icon_xiaobailong_atk.png",
-      "sha1": "63896f96451992abbc2cad5633a2f7fb7c00e3d1",
-      "size": 24611
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
     },
     {
       "p": "assets/ui/icon_xiaobailong_atk_final.png",
-      "sha1": "6088e76bdbabf388392ed6e54e4db102ebc038ab",
-      "size": 28558
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
     },
     {
       "p": "assets/ui/icon_xiaobailong_s1.png",
@@ -399,8 +434,8 @@
     },
     {
       "p": "assets/ui/icon_yangjian_atk.png",
-      "sha1": "e59c04e476d0672773f1f2de194db997afeea589",
-      "size": 7770
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
     },
     {
       "p": "assets/ui/icon_yangjian_s1.png",
@@ -504,8 +539,8 @@
     },
     {
       "p": "css/battle.css",
-      "sha1": "322e4e829b915fbcdcaaa082193ba80a6ba922e4",
-      "size": 53943
+      "sha1": "e33c0b44685ea75e5a8fcfe6b5ecd4acdef6507f",
+      "size": 53977
     },
     {
       "p": "css/heroes-fabao.css",
@@ -539,7 +574,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "8fc7aa876b3d9fd419b114d409e8d12073760a0d",
+      "sha1": "c8854f67cc3c6960baed3b9fcdaee28d51830f02",
       "size": 82699
     },
     {
@@ -599,7 +634,7 @@
     },
     {
       "p": "js/boot.js",
-      "sha1": "9bb3d28ab5da3f2297aeb1e2650b6027843af5e9",
+      "sha1": "8663645cbd4a6ade0434f669a2bce595073ce2a6",
       "size": 22211
     },
     {
@@ -619,8 +654,8 @@
     },
     {
       "p": "js/hero-visuals.js",
-      "sha1": "aec5312b99c88777afe6668525b9e5465f095865",
-      "size": 80402
+      "sha1": "14a73836d2c6a67a03cd2082a2cd3572fcf5b669",
+      "size": 83299
     },
     {
       "p": "js/hero-xiaobailong.js",
@@ -669,8 +704,8 @@
     },
     {
       "p": "js/render.js",
-      "sha1": "9bf249bb9bd6e5bdc334876a51ff1260db615481",
-      "size": 135664
+      "sha1": "16e9684053f4891b5556e8080b354889ce090ddf",
+      "size": 140629
     },
     {
       "p": "js/result.js",
@@ -699,8 +734,8 @@
     },
     {
       "p": "js/sprites.js",
-      "sha1": "15c92e973ebf77030a7ad80c3a7a0660e4be9f67",
-      "size": 31569
+      "sha1": "e97cfe14a11754b4272636955e61beba160cf8cb",
+      "size": 34029
     },
     {
       "p": "js/sync-input.js",
@@ -719,8 +754,8 @@
     },
     {
       "p": "js/ui-assets.js",
-      "sha1": "70726691b78200bb74b167ac3bfacf7606191ffa",
-      "size": 3987
+      "sha1": "18e98f694c90276e2aa0f489fd629b2da8e74263",
+      "size": 4591
     },
     {
       "p": "js/ui-fabao.js",

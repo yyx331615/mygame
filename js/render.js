@@ -631,13 +631,14 @@ function drawNamePlate9(g, im, x, y, w, h) {
   }
 }
 function headLabelSprite(nm, digits, rune, isPlayer, stroke) {
-  const key = nm + '|' + digits + '|' + (rune || '') + '|' + (isPlayer ? 1 : 0) + '|' + (stroke ? 1 : 0);
+  const _ff = (typeof QUALITY !== 'undefined' && QUALITY.param && QUALITY.param.font === 0) ? 0 : 1;
+  const key = nm + '|' + digits + '|' + (rune || '') + '|' + (isPlayer ? 1 : 0) + '|' + (stroke ? 1 : 0) + '|f' + _ff;
   let sp = __HEAD_LABEL[key];
   if (sp) return sp;
   try {
     /* 验收反馈④：名字牌改为单行——桃图标+桃数+名字+符文徽章全部排在同一行，不再向下悬挂压住血条。 */
-    const nameFont = 'bold 13px "DT UI CN","DT UI Num",monospace';
-    const numFont = 'bold 13px "DT UI Num","DT UI CN",monospace';
+    const nameFont = cnCanvasFont(13, 'bold');
+    const numFont = cnNumCanvasFont(13, 'bold');
     if (!__CHW) { const m0 = document.createElement('canvas').getContext('2d'); m0.font = numFont; __CHW = m0.measureText('0').width || 8; }
     const nameSp = txtSprite(nm, nameFont, isPlayer ? '#fff3d6' : '#ffffff', stroke ? 'rgba(0,0,0,.8)' : '', stroke ? 2.5 : 0);
     if (!nameSp) return null;
@@ -675,6 +676,16 @@ function headLabelSprite(nm, digits, rune, isPlayer, stroke) {
   } catch (e) { return null; }
   return sp;
 }
+/* v402：国风宋体（DT UI CN）canvas 字体串；低档 font=0 回退系统宋体/衬线，数字仍用 DT UI Num */
+function cnCanvasFont(px, weight) {
+  var fam = (typeof cnFontFamily === 'function') ? cnFontFamily() : '"DT UI CN","Noto Serif SC","Songti SC","STSong","SimSun",serif';
+  return (weight || 'bold') + ' ' + px + 'px ' + fam;
+}
+function cnNumCanvasFont(px, weight) {
+  /* 数字固定走 DejaVu Mono 子集（DT UI Num）；低档只把中文回退系统字体，数字仍用等宽数字字体 */
+  var fb = '"Noto Serif SC","Songti SC","STSong","SimSun",serif';
+  return (weight || 'bold') + ' ' + px + 'px "DT UI Num",' + fb;
+}
 function drawTxt(text, x, y, font, fill, stroke, lw, align) {
   const sp = txtSprite(text, font, fill, stroke, lw);
   if (!sp) {
@@ -697,7 +708,7 @@ function dmgSprite(text, col) {
   if (sp) return sp;
   try {
     if (!__MEAS_CTX) __MEAS_CTX = document.createElement('canvas').getContext('2d');
-    const m = __MEAS_CTX, font = 'bold 12px "DT UI Num","DT UI CN",monospace';
+    const m = __MEAS_CTX, font = cnNumCanvasFont(12, 'bold');
     if (m.__f !== font) { m.font = font; m.__f = font; }
     const tw = Math.ceil(m.measureText(text).width);
     const fs = 12, pad = 2, SS = 2, by = pad + Math.ceil(fs * 1.08);
@@ -724,7 +735,7 @@ function drawDmgText(text, x, y, col) {
     X.drawImage(sp.cv, x - sp.tw / 2 - sp.pad, y - sp.by, sp.w, sp.h);
     return;
   }
-  X.save(); X.font = 'bold 12px "DT UI Num","DT UI CN",monospace'; X.textAlign = 'center'; X.textBaseline = 'alphabetic';
+  X.save(); X.font = cnNumCanvasFont(12, 'bold'); X.textAlign = 'center'; X.textBaseline = 'alphabetic';
   X.fillStyle = 'rgba(12,8,14,.80)'; X.fillText(text, x + 1, y + 1);
   X.fillStyle = col || '#ffb3a7'; X.fillText(text, x, y);
   X.restore();
@@ -935,14 +946,18 @@ function drawAmbient() {
     X.drawImage(cb, 0, 0, 1024, 128, xB + tileW, yB, tileW, tileH);
   }
 
+  /* 2) 光斑（v402）：柔边局部光斑，不再整屏贯穿；宽度按档位分档（high 0.64VW / mid 0.42VW） */
+  var lp = A.light_patch;
+  if (envImgOk(lp)) {
+    var sway = Math.round(Math.sin(t * Math.PI * 2 / 12) * 6);
+    var lpW = Math.round(vw * (env >= 2 ? 0.64 : 0.42));
+    var lpH = Math.round(vh * (env >= 2 ? 0.92 : 0.78));
+    var lpX = Math.round((vw - lpW) / 2 + sway);
+    var lpY = Math.round((vh - lpH) * 0.42);
+    X.globalAlpha = env >= 2 ? 0.88 : 0.62;
+    X.drawImage(lp, lpX, lpY, lpW, lpH);
+  }
   if (env >= 2) {
-    /* 2) 光斑：屏幕空间 1 次整屏 drawImage，12s 周期整数像素左右摆 ±6px（alpha 0.06~0.12 已烘进图） */
-    var lp = A.light_patch;
-    if (envImgOk(lp)) {
-      var sway = Math.round(Math.sin(t * Math.PI * 2 / 12) * 6);
-      X.globalAlpha = 0.88;
-      X.drawImage(lp, sway, 0, vw, vh);
-    }
     /* 3) 水面细弧高光：仅天池固定世界坐标范围叠 3 条，alpha 呼吸 0.20~0.44（图内≤0.76→屏上约 0.15~0.35） */
     var rp = A.ripple;
     if (envImgOk(rp)) {
@@ -971,8 +986,14 @@ function drawAmbient() {
         X.drawImage(pt, px, py, p.sz, p.sz);
       }
     }
-    /* 5) 前景草叶/藤蔓剪影：v397 按用户反馈停用（屏幕底边随镜头 1.15× 视差的“阴影”观感即为此层）；
-          素材与预载保留，仅不再绘制，避免底边黑影跟随角色/镜头移动 */
+    /* 5) 前景草叶剪影（v402）：按本轮观感清单恢复，alpha=0.60；改为静态贴底（去掉旧镜头视差，避免“黑影跟角色移动”观感） */
+    var ft = A.fg_tuft;
+    if (envImgOk(ft)) {
+      var ftW = Math.round(vw * 0.52), ftH = Math.round(ftW * 0.5);
+      X.globalAlpha = 0.60;
+      X.drawImage(ft, 0, vh - ftH, ftW, ftH);
+      X.drawImage(ft, vw - ftW, vh - ftH, ftW, ftH);
+    }
   }
 
   X.globalAlpha = 1;
@@ -988,29 +1009,42 @@ function drawAmbient() {
  * ============================================================ */
 function fxSprOk(k) { return (typeof fxArtImg === 'function') ? fxArtImg(k) : null; }
 function fxSprLevel() { return (typeof fxArtLevel === 'function') ? fxArtLevel() : 0; }
-/* 三昧真火：火球序列 1 帧（拉长成火舌主体）+ 落地火环（起点地面压扁），共 2 次 drawImage */
+/* 三昧真火（v402）：外焰 / 内焰 / 火星 3 层（各 4 帧预烘，每层 1 次 drawImage）+ 落地火环
+   - 体量较 Round18 缩 ~17%、整体 alpha 0.55~0.70，名字牌可透出；边缘火舌分叉烘在素材里 */
 function fxSpriteBreath(X, fx) {
   if (fxSprLevel() < 1) return false;
-  var im = fxSprOk('fire'), ring = fxSprOk('fireRing');
-  if (!im || !ring) return false;
+  var outer = fxSprOk('fireOuter'), inner = fxSprOk('fireInner'), ring = fxSprOk('fireRing');
+  var sparks = fxSprOk('fireSparks');
+  if (!outer || !inner || !ring) return false;
   var q = clamp(fx.t / 0.22, 0, 1), kk = 1 - q;
   var hw = (fx.wid || 75) / 2;
-  var FL = (fx.len || 300) * (0.60 + 0.40 * Math.min(1, kk * 5)) * (0.50 + 0.50 * Math.min(1, q * 2.8));
-  var AL = 0.38 + 0.62 * q;
-  var fr = (Math.floor(kk * 12 + (fx.seed || 0)) % 6 + 6) % 6;
+  var FL = (fx.len || 300) * (0.60 + 0.40 * Math.min(1, kk * 5)) * (0.50 + 0.50 * Math.min(1, q * 2.8)) * 0.84;
+  var AL = (0.55 + 0.11 * Math.min(1, q * 2.2)) * (0.62 + 0.38 * Math.min(1, kk * 5 + 0.18));
+  var fr = (Math.floor(kk * 8 + (fx.seed || 0)) % 4 + 4) % 4;
+  var sx = fr * 128;
   X.save();
   X.translate(fx.x0, fx.y0 + 10);
   X.scale(1, 0.52);
-  X.globalAlpha = Math.min(1, AL * 0.58);
-  var RS = hw * 3.4;
+  X.globalAlpha = Math.min(0.55, AL * 0.72);
+  var RS = hw * 2.7;
   X.drawImage(ring, -RS / 2, -RS / 2, RS, RS);
   X.restore();
   X.save();
   X.translate(fx.x0, fx.y0);
   X.rotate(Math.atan2(fx.uy, fx.ux));
-  X.globalAlpha = Math.min(1, AL);
-  var DH = hw * 4.9;
-  X.drawImage(im, fr * 96, 0, 96, 96, -FL * 0.07, -DH * 0.48, FL * 1.14, DH);
+  var DH = hw * 4.35;   /* v402：整体高度比 Round18 旧火焰缩约 16%（火舌分叉烘在精灵里） */
+  var x0 = -FL * 0.05, w0 = FL * 0.96;
+  /* 外焰（深红→橙，半透明 0.55~0.66） */
+  X.globalAlpha = Math.min(0.67, AL);
+  X.drawImage(outer, sx, 0, 128, 128, x0, -DH * 0.5, w0, DH);
+  /* 内焰（亮黄白芯，略短略窄；与底层叠加后中段仍保持半透明可透字） */
+  X.globalAlpha = Math.min(0.67, AL * 1.03);
+  X.drawImage(inner, sx, 0, 128, 128, x0 + w0 * 0.05, -DH * 0.43, w0 * 0.88, DH * 0.86);
+  /* 火星（沿边缘飞散） */
+  if (sparks) {
+    X.globalAlpha = Math.min(0.80, AL * 1.16);
+    X.drawImage(sparks, sx, 0, 128, 128, x0 - w0 * 0.04, -DH * 0.62, w0 * 1.06, DH * 1.24);
+  }
   X.restore();
   return true;
 }
@@ -1053,10 +1087,10 @@ function fxSpriteBoomDust(X, fx, a, QP, isDust, lvl) {
   var k = 1 - a, R0 = fx.r || (isDust ? 24 : 20);
   var fr = Math.min(7, Math.max(0, Math.floor(k * 8)));
   var sx = (fr % 4) * 128, sy = Math.floor(fr / 4) * 128;
-  var sz = isDust ? (R0 * (2.0 + 2.1 * k)) : (R0 * (2.55 + 2.7 * k));
+  var sz = isDust ? (R0 * (2.52 + 2.58 * k)) : (R0 * (3.12 + 3.25 * k));
   X.save();
-  X.globalCompositeOperation = 'lighter';
-  X.globalAlpha = clamp(a * (isDust ? 0.82 : 0.95), 0, 1);
+  /* v402：烟尘改 source-over 并提高 alpha，亮底图上近景也能看清轮廓（仍仅 1 次 drawImage/层） */
+  X.globalAlpha = isDust ? clamp(a * 1.85 + 0.14, 0.22, 0.95) : clamp(a * 2.05 + 0.12, 0.24, 1.0);
   X.drawImage(smoke, sx, sy, 128, 128, fx.x - sz / 2, fx.y - sz / 2, sz, sz);
   X.restore();
   var n = lvl >= 2 ? (isDust ? 2 : 3) : 1;
@@ -1073,7 +1107,7 @@ function fxSpriteBoomDust(X, fx, a, QP, isDust, lvl) {
       X.save();
       X.translate(px, py); X.rotate(rot);
       X.globalCompositeOperation = 'lighter';
-      X.globalAlpha = clamp(a * (isDust ? 0.85 : 0.98), 0, 1);
+      X.globalAlpha = clamp(a * (isDust ? 1.25 : 1.45), 0, 1);
       X.drawImage(dim, -ds / 2, -ds / 2, ds, ds);
       X.restore();
     }
@@ -1098,12 +1132,13 @@ function fxSpriteArc(X, fx, a) {
     ca = f > 0 ? 0 : Math.PI;
     ca += (f > 0 ? 1 : -1) * (k - 0.5) * 0.45;
   }
-  var S = R * 2.82;
+  var S = R * 3.35;
+  var fr = k < 0.35 ? 0 : 1;
   X.save();
   X.translate(fx.x, fx.y); X.rotate(ca);
   X.globalCompositeOperation = 'lighter';
-  X.globalAlpha = clamp(a * 1.0, 0, 1);
-  X.drawImage(im, -S * 0.5, -S * 0.5, S, S);
+  X.globalAlpha = clamp(a * 1.55, 0, 1);
+  X.drawImage(im, fr * 256, 0, 256, 256, -S * 0.5, -S * 0.5, S, S);
   X.restore();
   return true;
 }
@@ -1112,10 +1147,10 @@ function fxSpriteRing(X, fx, a) {
   var im = fxSprOk('ring'); if (!im) return false;
   var k = 1 - a, R = fx.r || 20;
   var fr = k < 0.42 ? 0 : 1;
-  var S = R * (2.35 + 0.6 * k);
+  var S = R * (2.90 + 0.95 * k);
   X.save();
   X.globalCompositeOperation = 'lighter';
-  X.globalAlpha = clamp(a * 1.0, 0, 1);
+  X.globalAlpha = clamp(a * 1.50, 0, 1);
   X.drawImage(im, fr * 256, 0, 256, 256, fx.x - S / 2, fx.y - S / 2, S, S);
   X.restore();
   return true;
@@ -1125,8 +1160,9 @@ function fxSpriteBolt(X, fx, a) {
   var im = fxSprOk('bolt'); if (!im) return false;
   X.save();
   X.globalCompositeOperation = 'lighter';
-  X.globalAlpha = clamp(a * 1.0, 0, 1);
-  X.drawImage(im, 0, 0, 128, 256, fx.x - 11, fx.y - 41, 22, 44);
+  X.globalAlpha = clamp(a * 1.55, 0, 1);
+  var fr = (1 - a) < 0.38 ? 0 : 1;
+  X.drawImage(im, fr * 128, 0, 128, 256, fx.x - 17, fx.y - 56, 34, 64);
   X.restore();
   return true;
 }
@@ -1135,12 +1171,12 @@ function fxSpriteSpark(X, fx, a) {
   var im = fxSprOk('spark'); if (!im) return false;
   var k = 1 - a;
   var sc = fx.r ? Math.max(0.8, Math.min(1.4, fx.r / 14)) : 1;
-  var S = (42 + 50 * k) * sc;
+  var S = (56 + 68 * k) * sc;
   var rot = ((fx.x || 0) * 0.37 + (fx.y || 0) * 0.19) % 6.283;
   X.save();
   X.translate(fx.x, fx.y); X.rotate(rot + k * 0.4);
   X.globalCompositeOperation = 'lighter';
-  X.globalAlpha = clamp(a * 0.96, 0, 1);
+  X.globalAlpha = clamp(a * 1.12, 0, 1);
   X.drawImage(im, -S * 0.5, -S * 0.5, S, S);
   X.restore();
   return true;
@@ -1612,6 +1648,7 @@ const RUNE_FIX = {
     else {
       X.save();
       if (liushaInRiver(h)) X.globalAlpha = 0.46;   // 流沙河隐身：半透明身形
+      if (typeof paintHeroAfterimage === 'function') paintHeroAfterimage(X, h, h.x, h.y, sc, h.face);
       paintHero(X, heroArtRef(h), h.x, h.y, sc, h.face, G.t, flash);
       X.restore();
     }
@@ -1672,18 +1709,20 @@ const RUNE_FIX = {
       }
       X.globalAlpha = _hlA;
       X.drawImage(_hl.cv, _lx, _ly, _hl.W, _hl.H);
-      drawTxt(numTxt, h.x + _hl.numX, h.y - 66, 'bold 13px "DT UI Num","DT UI CN",monospace', '#fff3d6', _ns ? 'rgba(0,0,0,.8)' : '', _ns ? 2.5 : 0, 'left');
+      drawTxt(numTxt, h.x + _hl.numX, h.y - 66, cnNumCanvasFont(13, 'bold'), '#fff3d6', _ns ? 'rgba(0,0,0,.8)' : '', _ns ? 2.5 : 0, 'left');
       X.globalAlpha = 1;
     } else {
-      let nmW = NAME_W_CACHE[nm];
-      if (nmW === undefined) { X.font = 'bold 13px "DT UI CN","DT UI Num",monospace'; nmW = NAME_W_CACHE[nm] = X.measureText(nm).width; }
-      drawTxt(nm, h.x, h.y - 66, 'bold 13px "DT UI CN","DT UI Num",monospace', h.isPlayer ? '#fff3d6' : '#ffffff',
+      const _nf = cnCanvasFont(13, 'bold');
+      const _nkey = nm + '|f' + ((typeof QUALITY !== 'undefined' && QUALITY.param && QUALITY.param.font === 0) ? 0 : 1);
+      let nmW = NAME_W_CACHE[_nkey];
+      if (nmW === undefined) { X.font = _nf; nmW = NAME_W_CACHE[_nkey] = X.measureText(nm).width; }
+      drawTxt(nm, h.x, h.y - 66, cnCanvasFont(13, 'bold'), h.isPlayer ? '#fff3d6' : '#ffffff',
         _ns ? 'rgba(0,0,0,.8)' : '', _ns ? 3 : 0);
       const nameL = h.x - nmW / 2;
       let numW = NAME_W_CACHE['n:' + numTxt];
-      if (numW === undefined) { X.font = 'bold 13px "DT UI Num","DT UI CN",monospace'; numW = NAME_W_CACHE['n:' + numTxt] = X.measureText(numTxt).width; }
+      if (numW === undefined) { X.font = cnNumCanvasFont(13, 'bold'); numW = NAME_W_CACHE['n:' + numTxt] = X.measureText(numTxt).width; }
       const numX = nameL - 3 - numW;
-      drawTxt(numTxt, numX, h.y - 66, 'bold 13px "DT UI Num","DT UI CN",monospace', '#fff3d6', _ns ? 'rgba(0,0,0,.8)' : '', _ns ? 2.5 : 0, 'left');
+      drawTxt(numTxt, numX, h.y - 66, cnNumCanvasFont(13, 'bold'), '#fff3d6', _ns ? 'rgba(0,0,0,.8)' : '', _ns ? 2.5 : 0, 'left');
       paintPeach(X, numX - 3 - 6, h.y - 66, 12 / PEACH_N, null);
       if (h.rune) paintRuneBadge(X, h.rune, h.x + nmW / 2 + 1 + 7.5, h.y - 66 - 5, 15);
     }
@@ -1697,7 +1736,7 @@ const RUNE_FIX = {
     // 桃王
     if (G.king === h) {
       X.globalAlpha = _hlA;
-      drawTxt('♛', h.x + ((_hl && _hl.crownX) ? _hl.crownX : 38), h.y - 68, '12px "DT UI CN",monospace', '#ffd479', '', 0, 'center');
+      drawTxt('♛', h.x + ((_hl && _hl.crownX) ? _hl.crownX : 38), h.y - 68, '12px ' + ((typeof cnFontFamily === 'function') ? cnFontFamily() : '"DT UI CN",monospace'), '#ffd479', '', 0, 'center');
       X.globalAlpha = 1;
     }
     // 持符图标已统一画在名字右下方（见上），这里不再额外在英雄身上重复标注
@@ -1757,6 +1796,21 @@ const RUNE_FIX = {
     if (p.sword) {
       // 金角·七星剑：一把飞剑，剑尖朝飞行方向（外观整体放大 1.45 倍，与加宽后的碰撞体积同步）
       const a = p.ang != null ? p.ang : Math.atan2(p.vy, p.vx);
+      /* v402：飞剑 → 手绘 4 帧序列（high 2 / mid 1 / low 回退下面旧几何） */
+      const _spl = (typeof projArtLevel === 'function') ? projArtLevel() : 0;
+      const _spa = _spl >= 1 ? ((typeof projArtImg === 'function') ? projArtImg('sword') : null) : null;
+      if (_spa) {
+        const _S = 104, _fr = (Math.floor((G.t * 18 + p.x * 0.013)) & 3);
+        X.save(); X.translate(p.x, p.y); X.rotate(a);
+        if (_spl >= 2) {
+          X.globalAlpha = 0.24;
+          X.drawImage(_spa, ((_fr + 3) & 3) * 128, 0, 128, 128, -_S * 0.74, -_S * 0.46, _S * 0.88, _S * 0.88);
+          X.globalAlpha = 1;
+        }
+        X.drawImage(_spa, _fr * 128, 0, 128, 128, -_S * 0.5, -_S * 0.5, _S, _S);
+        X.restore();
+        return;
+      }
       X.save(); X.translate(p.x, p.y); X.rotate(a); X.scale(1.45, 1.45);
       X.globalAlpha = 0.20; X.fillStyle = p.color;
       X.beginPath(); X.ellipse(-30, 0, 44, 9, 0, 0, 6.283); X.fill();
@@ -1864,6 +1918,26 @@ const RUNE_FIX = {
       X.globalAlpha = 1;
       return;
     }
+    /* v402：普攻箭弹道 → 手绘 4 帧序列（high 2 drawImage / mid 1 / low 0 回退几何） */
+    if (p.basic && !p.poop && !p.isRune && !p.peach && !p.bird && !p.sheep && !p.sword && !p.halb && !isPoopProj(p)) {
+      const _pl = (typeof projArtLevel === 'function') ? projArtLevel() : 0;
+      const _pa = _pl >= 1 ? ((typeof projArtImg === 'function') ? projArtImg('arrow') : null) : null;
+      if (_pa) {
+        const _ang = Math.atan2(p.vy || 0, p.vx || 0);
+        const _S = Math.max(34, (p.r || 6) * 4.6);
+        const _fr = (Math.floor((G.t * 16 + p.x * 0.028 + p.y * 0.011)) & 3);
+        X.save(); X.translate(p.x, p.y); X.rotate(_ang);
+        if (_pl >= 2) {
+          /* high：拖后 7px 的淡余像，强化飞行速度感（第 2 次 drawImage） */
+          X.globalAlpha = 0.22;
+          X.drawImage(_pa, ((_fr + 3) & 3) * 128, 0, 128, 128, -_S * 0.86, -_S * 0.5, _S * 0.92, _S * 0.92);
+          X.globalAlpha = 1;
+        }
+        X.drawImage(_pa, _fr * 128, 0, 128, 128, -_S * 0.5, -_S * 0.5, _S, _S);
+        X.restore();
+        return;
+      }
+    }
     // 弹道拖尾（低档只画弹体本体，省两次描边）
     const sp = Math.hypot(p.vx || 0, p.vy || 0);
     if (sp > 1 && (!QP || QP.trail)) {
@@ -1906,6 +1980,19 @@ const RUNE_FIX = {
     X.globalAlpha = 0.18; X.fillStyle = '#ff7a1e';
     X.beginPath(); X.ellipse(b.x, b.y + rr * 0.7, rr * 1.9, rr * 0.5, 0, 0, 6.283); X.fill();
     X.globalAlpha = 1;
+    /* v402：火球 → 手绘 4 帧序列（high 2 / mid 1 / low 回退下面的旧火团链几何） */
+    const _bl = (typeof projArtLevel === 'function') ? projArtLevel() : 0;
+    const _bfb = _bl >= 1 ? ((typeof projArtImg === 'function') ? projArtImg('fireball') : null) : null;
+    if (_bfb) {
+      const _S = rr * 4.9, _fr = (Math.floor(tt * 14 + b.x * 0.02)) & 3;
+      X.save(); X.translate(b.x, b.y); X.rotate(Math.atan2(b.vy, b.vx));
+      if (_bl >= 2) {
+        X.save(); X.globalAlpha = 0.30; X.drawImage(_bfb, ((_fr + 3) & 3) * 128, 0, 128, 128, -_S * 0.88, -_S * 0.5, _S, _S); X.restore();
+      }
+      X.drawImage(_bfb, _fr * 128, 0, 128, 128, -_S * 0.594, -_S * 0.5, _S, _S);
+      X.restore();
+      return;
+    }
     // 尾迹：球碾过的地方留一串还在烧的火，越老越矮越淡（三层叠加出蓬松感，纯色避免低端机吃渐变）
     if (b.tr && b.tr.length) {
       for (let i = 0; i < b.tr.length; i++) {
@@ -2582,7 +2669,7 @@ const RUNE_FIX = {
           drawDmgText(fx.txt, fx.x, ty, fx.col);
         }
       } else {
-        drawTxt(fx.txt, fx.x, ty, 'bold 12px "DT UI CN","DT UI Num",monospace', fx.col, '', 0, 'center');
+        drawTxt(fx.txt, fx.x, ty, cnCanvasFont(12, 'bold'), fx.col, '', 0, 'center');
       }
     }
     X.globalAlpha = 1;
@@ -2689,13 +2776,13 @@ const RUNE_FIX = {
   // 决胜时刻横幅
   if (G.final.team >= 0) {
     X.fillStyle = 'rgba(0,0,0,.5)'; X.fillRect(VW / 2 - 96, 30, 192, 22);
-    drawTxt('决胜时刻 ' + Math.ceil(G.final.t) + 's', VW / 2, 45, 'bold 12px "DT UI CN","DT UI Num",monospace', TCOL[G.final.team], '', 0, 'center');
+    drawTxt('决胜时刻 ' + Math.ceil(G.final.t) + 's', VW / 2, 45, cnCanvasFont(12, 'bold'), TCOL[G.final.team], '', 0, 'center');
   }
   // 复活提示
   const me = G.heroes[0];
   if (!me.alive && !G.over) {
     X.fillStyle = 'rgba(0,0,0,.45)'; X.fillRect(0, VH / 2 - 26, VW, 40);
-    drawTxt('复活中 ' + Math.ceil(me.respawnT) + 's', VW / 2, VH / 2, 'bold 16px "DT UI CN","DT UI Num",monospace', '#ffe0a3', '', 0, 'center');
+    drawTxt('复活中 ' + Math.ceil(me.respawnT) + 's', VW / 2, VH / 2, cnCanvasFont(16, 'bold'), '#ffe0a3', '', 0, 'center');
   }
   if (G.paused && !G.over) {
     X.fillStyle = 'rgba(4,2,8,.55)'; X.fillRect(0, 0, VW, VH);

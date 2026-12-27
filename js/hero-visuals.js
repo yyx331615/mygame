@@ -528,16 +528,18 @@ function bakeBody(k, skin){
 /* 英雄脚下的祥云：单路径并集填充，先灰蓝轮廓再填白色，无内部接缝
    —— 祥云是纯静态图形，预烘焙成 3 倍超采样精灵，每帧只 drawImage 一次
    （原来每朵云每帧要建 14 个圆 + 2 次并集填充，一屏 4~8 个单位就是上百次 arc） */
-var CLOUD_SPR = null, CLOUD_SPR_R = 12, CLOUD_SPR_W = 2.6, CLOUD_SPR_H = 1.7;
-function drawCloudShape(c, cx, cy, r) {
+var CLOUD_SPR = [null, null], CLOUD_SPR_R = 12, CLOUD_SPR_W = 2.6, CLOUD_SPR_H = 1.7;
+function drawCloudShape(c, cx, cy, r, fr) {
   const lobes = [
     [-0.78, 0.10, 0.34], [-0.38, 0.18, 0.40], [0.06, 0.20, 0.42], [0.50, 0.14, 0.36],
     [-0.44, -0.06, 0.34], [0.00, -0.14, 0.38], [0.42, -0.04, 0.32]
   ];
+  /* v402：2 帧缓慢流动——第 2 帧各云瓣横向轻移+大小微变，预烘成独立帧，不逐帧建 canvas */
+  const shx = [0.10, -0.07, 0.08, -0.06, -0.08, 0.07, -0.05], shr = [1.05, 0.94, 1.04, 0.95, 0.96, 1.05, 0.93];
   function lobesPath(k) {
     c.beginPath();
     for (var i = 0; i < lobes.length; i++) {
-      var dx = lobes[i][0], dy = lobes[i][1], rr = lobes[i][2];
+      var dx = lobes[i][0] + (fr ? shx[i] : 0), dy = lobes[i][1], rr = lobes[i][2] * (fr ? shr[i] : 1);
       var x = cx + dx * r, y = cy + dy * r, rad = rr * r * k;
       c.moveTo(x + rad, y);
       c.arc(x, y, rad, 0, 6.283);
@@ -554,8 +556,9 @@ function drawCloudShape(c, cx, cy, r) {
   c.beginPath(); c.ellipse(cx, cy + r * 0.34, r * 0.70, r * 0.18, 0, 0, 6.283); c.fill();
   c.restore();
 }
-function cloudHeroSprite() {
-  if (CLOUD_SPR) return CLOUD_SPR;
+function cloudHeroSpriteAt(fr) {
+  fr = fr ? 1 : 0;
+  if (CLOUD_SPR[fr]) return CLOUD_SPR[fr];
   const r = CLOUD_SPR_R, SS = 3;
   const W = CLOUD_SPR_W * r, H = CLOUD_SPR_H * r;
   const cv = document.createElement('canvas');
@@ -563,10 +566,11 @@ function cloudHeroSprite() {
   const g = cv.getContext('2d');
   g.scale(SS, SS);
   g.translate(W / 2 + 0.13 * r, H / 2 - 0.13 * r);
-  drawCloudShape(g, 0, 0, r);
-  CLOUD_SPR = cv;
+  drawCloudShape(g, 0, 0, r, fr);
+  CLOUD_SPR[fr] = cv;
   return cv;
 }
+function cloudHeroSprite() { return cloudHeroSpriteAt(0); }
 function paintCloud(c, cx, cy, r) {
   r = r || 10;
   const spr = cloudHeroSprite();
@@ -590,7 +594,7 @@ function heroShadowSprite() {
 }
 
 /* v377：英雄脚下「影子 + 祥云」合成为一张底盘精灵（两者相对身体坐标固定，只依赖祥云半径与开关）。
-   原来每英雄每帧 2 次 drawImage，现 1 次；按 (祥云半径, 是否有影子) 缓存，条目极少。 */
+   v402：同一张精灵改为上下两帧（祥云 2 帧缓慢流动；影子若启用两帧相同），每帧仍只 drawImage 1 次。 */
 var HERO_BASE_CV = {};
 function heroBaseSprite(cloudR, shadow) {
   const key = (cloudR ? cloudR.toFixed(2) : '0') + '|' + (shadow ? 1 : 0);
@@ -598,14 +602,18 @@ function heroBaseSprite(cloudR, shadow) {
   if (sp) return sp;
   const SS = 3, W = 40, H = 26, ox = 21, oy = 5;
   const cv = document.createElement('canvas');
-  cv.width = W * SS; cv.height = H * SS;
+  cv.width = W * SS; cv.height = H * 2 * SS;
   const g = cv.getContext('2d'); g.scale(SS, SS);
-  if (shadow) g.drawImage(heroShadowSprite(), -5.8 + ox, 6 - 2.2 + oy, 11.6, 4.4);
-  if (cloudR) {
-    const cw = CLOUD_SPR_W * cloudR, ch = CLOUD_SPR_H * cloudR;
-    g.drawImage(cloudHeroSprite(), -cw / 2 - 0.13 * cloudR + ox, 6.5 - ch / 2 + 0.13 * cloudR + oy, cw, ch);
+  for (var fr = 0; fr < 2; fr++) {
+    g.save(); g.translate(0, fr * H);
+    if (shadow) g.drawImage(heroShadowSprite(), -5.8 + ox, 6 - 2.2 + oy, 11.6, 4.4);
+    if (cloudR) {
+      const cw = CLOUD_SPR_W * cloudR, ch = CLOUD_SPR_H * cloudR;
+      g.drawImage(cloudHeroSpriteAt(fr), -cw / 2 - 0.13 * cloudR + ox, 6.5 - ch / 2 + 0.13 * cloudR + oy, cw, ch);
+    }
+    g.restore();
   }
-  sp = { cv: cv, ox: ox, oy: oy, W: W, H: H };
+  sp = { cv: cv, ox: ox, oy: oy, W: W, H: H, pxW: Math.ceil(W * SS), pxH: Math.ceil(H * SS) };
   HERO_BASE_CV[key] = sp;
   return sp;
 }
@@ -777,6 +785,8 @@ function paintActFrame(c, actIm, actA, fi, xa, ya, AWa, AHa, fa) {
   }
 }
 function paintHeroArt(c, hero, cx, cy, sc, face, t, flash, noCloud, noShadow){
+  /* v402：英雄视觉 1.15×（仅绘制缩放，heroRadius/碰撞/命中/移速完全不变）；低档 heroArt=0 回退 1.0× */
+  if (typeof heroArtOn === 'function' && heroArtOn()) sc = sc * 1.15;
   const body = bakeBody(hero.id, hero.skin || 'default');
   /* 默认皮肤的动作动画帧（普攻 / 技能）：有可用序列帧时优先按动作帧画，否则照旧画静态小人 */
   const actKey = (hero.act && hero.act.key) || null;
@@ -795,6 +805,8 @@ function paintHeroArt(c, hero, cx, cy, sc, face, t, flash, noCloud, noShadow){
   var _qp = (typeof QUALITY === 'undefined' || !QUALITY.param) ? null : QUALITY.param;
   var _wantSm = !(_qp && _qp.smooth === 0);
   var _idleW = (!actIm && body && hero.idle > 0) ? +hero.idle : 0;
+  /* v402：祥云 2 帧缓慢流动（约 0.9Hz；低档固定第 0 帧） */
+  var _clFr = (typeof heroArtOn === 'function' && heroArtOn() && (Math.floor((t || 0) * 0.9 + ((hero.id ? hero.id.length : 0) * 0.17)) & 1)) ? 1 : 0;
   /* v386：待机/移动静态本体分支——身体脚底锚点做呼吸/朝向，影子与祥云留在原地；
      动作帧（actIm 可用）、施法/冲刺/滚动/被控/死亡/仙鹤/流沙隐身等 hero.idle=0，走下方 385 原路径保持原样 */
   if (_idleW) {
@@ -827,7 +839,7 @@ function paintHeroArt(c, hero, cx, cy, sc, face, t, flash, noCloud, noShadow){
       c.save();
       c.scale(face < 0 ? -1 : 1, 1);
       c.translate(0, 6.25); c.scale(_bsk, _bsk); c.translate(0, -6.25);
-      c.drawImage(_bs.cv, -_bs.ox, -_bs.oy, _bs.W, _bs.H);
+      c.drawImage(_bs.cv, 0, _clFr * _bs.pxH, _bs.pxW, _bs.pxH, -_bs.ox, -_bs.oy, _bs.W, _bs.H);
       c.restore();
     }
     if (c.imageSmoothingEnabled !== _wantSm) c.imageSmoothingEnabled = _wantSm;
@@ -865,11 +877,20 @@ function paintHeroArt(c, hero, cx, cy, sc, face, t, flash, noCloud, noShadow){
       if (_fs) c.rotate(-_fy * _fs * 0.06);           // 偏航暗示（纯上下移动 _fs=0 不倾）
       c.scale(1 - 0.12 * _fy, 1 + 0.035 * _fy);       // 朝上变窄、朝下变宽变高
     }
-    c.translate(0.4 * _sw * _idleW, -_mo.lift * _br * _idleW);
-    c.rotate((_mo.rotAmp * _sw + (_microType === 0 ? _microSide * _mo.microLean * _microEnv : 0)) * _idleW);
-    if (_microType === 0) c.translate(0, 0.5 * _microEnv * _idleW);
+    /* v402：移动时切轻跑/倾斜 1~2 帧（仅普通待机分支且 heroArt=1；纯视觉，不改移速/位移） */
+    var _runK = (hero.mv && _idleW >= 0.99 && typeof heroArtOn === 'function' && heroArtOn()) ? 1 : 0;
+    var _runPh = _tt * 11.5 + (hero.id ? (hero.id.length * 0.73) : 0);
+    var _runS = Math.sin(_runPh), _runC = Math.abs(_runS);
+    if (_runK) {
+      c.translate(0.15 * _runS, -1.15 * _runC);
+      c.rotate(0.075 + 0.035 * _runS);   /* 已由 scale(face,1) 镜像，正角即朝行进方向前倾 */
+    } else {
+      c.translate(0.4 * _sw * _idleW, -_mo.lift * _br * _idleW);
+      c.rotate((_mo.rotAmp * _sw + (_microType === 0 ? _microSide * _mo.microLean * _microEnv : 0)) * _idleW);
+      if (_microType === 0) c.translate(0, 0.5 * _microEnv * _idleW);
+    }
     var _syB = (1 + _mo.scaleA * _br * _idleW) * (1 + (_microType === 1 ? 0.03 * _microEnv : 0) * _idleW);
-    c.scale(1, _syB);
+    if (_runK) { c.scale(1 + 0.025 * _runS, _syB * (1 - 0.035 * _runC)); } else c.scale(1, _syB);
     var _bcv = body.cv;
     if (_fy > 0.04 && body.dark) _bcv = body.dark;          // 朝上 0.90 亮度缓存
     else if (_fy < -0.04 && body.lit) _bcv = body.lit;      // 朝下 1.03 亮度缓存
@@ -890,7 +911,7 @@ function paintHeroArt(c, hero, cx, cy, sc, face, t, flash, noCloud, noShadow){
   var _sh = false;
   // 没有坐骑的英雄脚下踩一朵祥云（红孩儿有自己的小车，不踩云）；noCloud=true 时由调用方另外画不随身体旋转的云
   var _cr = (body && !noCloud && !FEET_HIDDEN[hero.id]) ? Math.max(9, Math.min(13.5, AHW(body) * 0.85)) : 0;
-  if (_sh || _cr) { const _bs = heroBaseSprite(_cr, _sh); c.drawImage(_bs.cv, -_bs.ox, -_bs.oy, _bs.W, _bs.H); }
+  if (_sh || _cr) { const _bs = heroBaseSprite(_cr, _sh); c.drawImage(_bs.cv, 0, _clFr * _bs.pxH, _bs.pxW, _bs.pxH, -_bs.ox, -_bs.oy, _bs.W, _bs.H); }
   var _qp = (typeof QUALITY === 'undefined' || !QUALITY.param) ? null : QUALITY.param;
   var _wantSm = !(_qp && _qp.smooth === 0);
   if (c.imageSmoothingEnabled !== _wantSm) c.imageSmoothingEnabled = _wantSm;   // v374：同值不重复设状态
@@ -974,6 +995,23 @@ function paintHeroArt(c, hero, cx, cy, sc, face, t, flash, noCloud, noShadow){
 }
 function paintHero(c, hero, cx, cy, sc, face, t, flash, noCloud, noShadow){
   paintHeroArt(c, hero, cx, cy, sc, face, t, flash, noCloud, noShadow);
+}
+/* v402：冲刺/位移 1 帧残影（复用 bakeBody 缓存，不新建 canvas；heroArt=0 回退不画） */
+function paintHeroAfterimage(c, h, cx, cy, sc, face) {
+  if (!h || !h.dash || !(h.dashT > 0) || !h.def) return;
+  if (typeof heroArtOn === 'function' && !heroArtOn()) return;
+  var body = null;
+  try { body = bakeBody(h.def.id, h.skin || 'default'); } catch (e) {}
+  if (!body) return;
+  var ux = h.dash.ux || 0, uy = h.dash.uy || 0;
+  var off = 15.0 * Math.max(0.45, Math.min(1, (h.dashT || 0) / 0.22));
+  c.save();
+  c.globalAlpha = 0.32;
+  c.translate(cx - ux * off, cy - uy * off);
+  c.scale(sc * 1.15 * (face < 0 ? -1 : 1), sc * 1.15);
+  var AH = 26.5, AW = AH * body.w / body.h;
+  c.drawImage(body.cv, -AW / 2, 2.5 - AH, AW, AH);
+  c.restore();
 }
 /* 动作序列帧：默认皮肤在 HERO_ACTIONS，24 个原版皮肤在 HERO_SKIN_ACTIONS[hero][skin]；按需懒加载 PNG 条图 */
 var ACTIMG = {};
@@ -1077,6 +1115,8 @@ function prewarmBattleArt(pairs) {
   var envP = (typeof preloadEnvArt === 'function') ? preloadEnvArt() : Promise.resolve(null);
   /* 第3步：手绘化技能特效素材同样首帧前预载（缺张静默回落旧几何，不阻塞开战） */
   var fxP = (typeof preloadFxArt === 'function') ? preloadFxArt() : Promise.resolve(null);
+  /* 第4步：弹道手绘化预烘图同样首帧前预载（缺张静默回落旧几何） */
+  var projP = (typeof preloadProjArt === 'function') ? preloadProjArt() : Promise.resolve(null);
   try { if (typeof MSLOG !== 'undefined' && MSLOG.pf) bStart0 = MSLOG.pf.bakePre | 0; } catch (e) {}
   var list = [], seenPair = {};
   if (pairs && pairs.length) {
@@ -1136,7 +1176,10 @@ function prewarmBattleArt(pairs) {
   waitList.push(uiP);
   waitList.push(envP);
   waitList.push(fxP);
+  waitList.push(projP);
   return Promise.all(waitList).then(function () {
+    /* v402：祥云 2 帧都在预热阶段烘好，避免首帧临时建 canvas */
+    try { if (typeof cloudHeroSpriteAt === 'function') { cloudHeroSpriteAt(0); cloudHeroSpriteAt(1); } } catch (eC) {}
     var b0 = bStart0;
     allPairs.forEach(function (p) {
       try { bakeBody(p[0], p[1]); } catch (e) {}

@@ -226,9 +226,9 @@ var QUALITY_P = [
   /* 第2步：新增 env 档位（环境氛围层）挂到同一套画质参数——high=2 全开 / mid=1 只留云带+暗角 / low=0 全关。
      已有装饰开关：deco 地表碎屑+传送门+环场风柱；shadows 地面阴影；glow 发光描边/光柱；trail 拖尾；
      beamGlow 光束发光；nameStroke 名字描边；runeSmooth 符文平滑；capMul/fxMax/各粒子数量 仅改数量/层数。 */
-  { name: 'high', deco: 1, shadows: 1, glow: 1, env: 2, fxArt: 2, fxMax: 140, capMul: 1, sparkN: 6, dustN: 6, boomRays: 4, chainN: 12, flameN: 16, trail: 1, beamGlow: 1, nameStroke: 1, runeSmooth: 1, smooth: 1 },
-  { name: 'mid',  deco: 1, shadows: 1, glow: 0, env: 1, fxArt: 1, fxMax: 88,  capMul: 0.70, sparkN: 5, dustN: 4, boomRays: 3, chainN: 8,  flameN: 9,  trail: 1, beamGlow: 0, nameStroke: 1, runeSmooth: 0, smooth: 1 },
-  { name: 'low',  deco: 0, shadows: 0, glow: 0, env: 0, fxArt: 0, fxMax: 48,  capMul: 0.45, sparkN: 3, dustN: 2, boomRays: 2, chainN: 5,  flameN: 6,  trail: 0, beamGlow: 0, nameStroke: 0, runeSmooth: 0, smooth: 0 }
+  { name: 'high', deco: 1, shadows: 1, glow: 1, env: 2, fxArt: 2, heroArt: 1, font: 1, projArt: 2, fxMax: 140, capMul: 1, sparkN: 6, dustN: 6, boomRays: 4, chainN: 12, flameN: 16, trail: 1, beamGlow: 1, nameStroke: 1, runeSmooth: 1, smooth: 1 },
+  { name: 'mid',  deco: 1, shadows: 1, glow: 0, env: 1, fxArt: 1, heroArt: 1, font: 1, projArt: 1, fxMax: 88,  capMul: 0.70, sparkN: 5, dustN: 4, boomRays: 3, chainN: 8,  flameN: 9,  trail: 1, beamGlow: 0, nameStroke: 1, runeSmooth: 0, smooth: 1 },
+  { name: 'low',  deco: 0, shadows: 0, glow: 0, env: 0, fxArt: 0, heroArt: 0, font: 0, projArt: 0, fxMax: 48,  capMul: 0.45, sparkN: 3, dustN: 2, boomRays: 2, chainN: 5,  flameN: 6,  trail: 0, beamGlow: 0, nameStroke: 0, runeSmooth: 0, smooth: 0 }
 ];
 var QUALITY = {
   modes: ['auto', 'high', 'mid', 'low'], mode: 'auto', tier: 0, param: QUALITY_P[0],
@@ -236,12 +236,26 @@ var QUALITY = {
 };
 function qualityNowMs() { try { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); } catch (e) { return Date.now(); } }
 function qualityModeTier(m) { return m === 'mid' ? 1 : (m === 'low' ? 2 : 0); }
+function qualityDomSync() {
+  try {
+    if (typeof document === 'undefined' || !document.documentElement) return;
+    var off = !!(QUALITY && QUALITY.param && QUALITY.param.font === 0);
+    if (off) document.documentElement.classList.add('dt-font-sys');
+    else document.documentElement.classList.remove('dt-font-sys');
+  } catch (e) {}
+}
+function cnFontFamily() {
+  var q = (typeof QUALITY !== 'undefined' && QUALITY) ? QUALITY.param : null;
+  if (q && q.font === 0) return '"Noto Serif CJK SC","Songti SC","STSong","SimSun",serif';
+  return '"DT UI CN","Noto Serif SC","Songti SC","STSong","SimSun",serif';
+}
 function qualityLoad() {
   var m = 'auto';
   try { if (typeof SAVE !== 'undefined' && SAVE && (SAVE.quality === 'auto' || SAVE.quality === 'high' || SAVE.quality === 'mid' || SAVE.quality === 'low')) m = SAVE.quality; } catch (e) {}
   QUALITY.mode = m; QUALITY.tier = qualityModeTier(m); QUALITY.param = QUALITY_P[QUALITY.tier] || QUALITY_P[0];
+  qualityDomSync();
 }
-function qualitySetTier(t) { t = Math.max(0, Math.min(2, t | 0)); QUALITY.tier = t; QUALITY.param = QUALITY_P[t]; }
+function qualitySetTier(t) { t = Math.max(0, Math.min(2, t | 0)); QUALITY.tier = t; QUALITY.param = QUALITY_P[t]; qualityDomSync(); }
 /* 手动模式：auto / high / mid / low；auto 时按当前实测帧率先落到合适档，再继续自动跟随 */
 function qualitySetMode(m) {
   if (QUALITY.modes.indexOf(m) < 0) return;
@@ -364,7 +378,9 @@ function envSetVignette(on) {
 var FX_ART = {};
 var FX_PRELOAD_P = null;
 var FX_ASSET_LIST = [
-  { k: 'fire', p: 'assets/fx/fire_breath_6f.png' },
+  { k: 'fireOuter', p: 'assets/fx/fire_breath_outer_4f.png' },
+  { k: 'fireInner', p: 'assets/fx/fire_breath_inner_4f.png' },
+  { k: 'fireSparks', p: 'assets/fx/fire_breath_sparks_4f.png' },
   { k: 'fireRing', p: 'assets/fx/fire_land_ring.png' },
   { k: 'beamCore', p: 'assets/fx/beam_core.png' },
   { k: 'beamHalo', p: 'assets/fx/beam_halo.png' },
@@ -403,6 +419,48 @@ function fxArtLevel() {
     if (!q) return 0;
     return (typeof q.fxArt === 'number') ? q.fxArt : (q.glow ? 2 : 0);
   } catch (e) { return 0; }
+}
+/* ============ v402（第4步）：弹道手绘化预烘序列（assets/proj，4 帧×128；high 2 drawImage / mid 1 / low 0 回退几何） ============ */
+var PROJ_ART = {};
+var PROJ_PRELOAD_P = null;
+var PROJ_ASSET_LIST = [
+  { k: 'arrow', p: 'assets/proj/proj_arrow_4f.png' },
+  { k: 'fireball', p: 'assets/proj/proj_fireball_4f.png' },
+  { k: 'sword', p: 'assets/proj/proj_sword_4f.png' }
+];
+function preloadProjArt() {
+  if (PROJ_PRELOAD_P) return PROJ_PRELOAD_P;
+  var jobs = PROJ_ASSET_LIST.map(function (it) {
+    return (typeof envPreloadImg === 'function') ? envPreloadImg(it.p) : Promise.resolve(null);
+  });
+  PROJ_PRELOAD_P = Promise.all(jobs).then(function (res) {
+    var ok = 0, fail = [];
+    for (var i = 0; i < PROJ_ASSET_LIST.length; i++) {
+      if (res[i]) { PROJ_ART[PROJ_ASSET_LIST[i].k] = res[i]; ok++; }
+      else fail.push(PROJ_ASSET_LIST[i].p);
+    }
+    try { if (typeof MSLOG !== 'undefined') MSLOG.projArt = { total: PROJ_ASSET_LIST.length, ok: ok, fail: fail }; } catch (e) {}
+    return { total: PROJ_ASSET_LIST.length, ok: ok, fail: fail };
+  });
+  return PROJ_PRELOAD_P;
+}
+function projArtImg(k) {
+  var im = PROJ_ART[k];
+  return (im && (im.naturalWidth > 0 || im.width > 0)) ? im : null;
+}
+function projArtLevel() {
+  try {
+    var q = QUALITY && QUALITY.param;
+    if (!q) return 0;
+    if (typeof q.projArt === 'number') return q.projArt;
+    return fxArtLevel();
+  } catch (e) { return 0; }
+}
+function heroArtOn() {
+  try {
+    var q = QUALITY && QUALITY.param;
+    return !q || q.heroArt !== 0;
+  } catch (e) { return true; }
 }
 qualityLoad();
 /* 当前档位下某类特效的同屏上限（伤害飘字 dmg / 普通文字 txt 不缩，保证飘字语义不变） */

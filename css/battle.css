@@ -512,11 +512,13 @@
   src:url('../assets/ui/font_ui_num.woff2') format('woff2');
   font-weight:700;font-style:normal;font-display:swap;
 }
+:root{--dt-cn-font:'DT UI CN','Noto Serif SC','Songti SC','STSong','SimSun',serif;}
+html.dt-font-sys{--dt-cn-font:'Noto Serif CJK SC','Songti SC','STSong','SimSun',serif;}
 
 /* ---- 字体：中文粗体（顶栏/按钮名/技能树/提示） + 等宽数字（冷却/计数） ---- */
 .topbar,.tbBox,.clock,#skEntry,.sk .lb,.lvTag,.buffIco span,.buffIco i,.buffIco em,
-#sktree,.tHead,.tRow,.tPlus,#skInfo,#battleSetBtn,#scoreBtn{font-family:'DT UI CN','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;}
-.sk .cdNum,.sk .chg,.hpbar u,.xpbar u,.hpPre,.xpPre,.tbBox b,.tRow .pRow .lv{font-family:'DT UI Num','DT UI CN','DejaVu Sans Mono',ui-monospace,monospace;}
+#battle,#hud,#toast,#sktree,.tHead,.tRow,.tPlus,#skInfo,#battleSetBtn,#scoreBtn{font-family:var(--dt-cn-font);}
+.sk .cdNum,.sk .chg,.hpbar u,.xpbar u,.hpPre,.xpPre,.tbBox b,.tRow .pRow .lv{font-family:'DT UI Num',var(--dt-cn-font),ui-monospace,monospace;}
 
 /* ---- 顶栏计分条 1024×72（透明 PNG，中心留空由玻璃底透出；条内无文字） ---- */
 .topbar{background:none;gap:4px;padding:6px 4px;position:absolute;z-index:2;}
@@ -627,11 +629,11 @@ body.h560 .hpbar u,body.h560 .xpbar u{font-size:8px;}
 
 /* ---- 技能树（折叠态 display:none，展开时才写 DOM；同样玻璃描金皮） ---- */
 #sktree.collapsed{display:none;}
-#sktree{font-family:'DT UI CN','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;gap:3px;}
+#sktree{font-family:var(--dt-cn-font);gap:3px;}
 .tHead{background:linear-gradient(180deg,rgba(58,30,92,.96),rgba(18,7,32,.96));border:1px solid #f5d38a;
   border-radius:6px;color:#fff3d6;font-weight:700;letter-spacing:1px;min-height:24px;
   text-shadow:0 1px 2px #090412;box-shadow:none;}
-.tHead em{color:#ffcf6b;font-family:'DT UI Num','DT UI CN',monospace;}
+.tHead em{color:#ffcf6b;font-family:'DT UI Num',var(--dt-cn-font),monospace;}
 .tHead em.on{background:#6e3a95;box-shadow:none;color:#fff6d9;animation:none;}
 .tHead .tToggle{background:rgba(42,19,64,.92);border:1px solid rgba(245,211,138,.8);color:#fff1cc;border-radius:5px;}
 .tHead .tToggle:active{background:#4a2a72;}
@@ -647,7 +649,7 @@ body.h560 .hpbar u,body.h560 .xpbar u{font-size:8px;}
 .tPlus{background:rgba(20,9,34,.85);border:1px solid rgba(245,211,138,.38);color:#c5a66e;border-radius:4px;}
 .tRow.up .tPlus{color:#2a1400;background:linear-gradient(#ffe5a3,#e6b352);border-color:#fff2cd;text-shadow:none;box-shadow:none;}
 #skInfo{background:linear-gradient(180deg,rgba(45,22,72,.98),rgba(14,7,26,.98));border:1px solid #f5d38a;
-  border-radius:6px;box-shadow:none;color:#efe3fb;font-family:'DT UI CN','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;}
+  border-radius:6px;box-shadow:none;color:#efe3fb;font-family:var(--dt-cn-font);}
 #skInfo .si-t{color:#ffcf6b;font-weight:700;}
 #skInfo .si-bt{background:rgba(42,19,64,.95);border-color:#f5d38a;color:#fff1cc;}
 #skInfo.sideR:before{background:#2d1648;}
