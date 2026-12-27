@@ -1048,10 +1048,11 @@ function fxSpriteBeam(X, fx, L, hw, a) {
   X.restore();
   return true;
 }
-/* 爆炸 / 尘土（v404）：短寿命特效按自身 ttl 归一化（fx.t/0.18），不再直接拿全局 a=fx.t/0.5 当透明度；
-   爆炸=高饱和橙金爆环 2 帧 + 星芒（2 次 drawImage，source-over，亮底可见且不产生灰雾）；
-   尘土仅英雄倒地：烟尘序列 1 帧 + 碎片 1~2。same fxArt 档位（high/mid 1、low 回退几何）。 */
-function fxLife(fx, ttl) { return clamp((fx.t || 0) / ttl, 0, 1); }
+/* 爆炸 / 尘土（v405）：v404 的厚重实心太阳盘反馈"挡视野"，改回半透明轻量线稿：
+   fx.t 是剩余时间（秒）。淡出用 rem/0.15 归一（短 ttl 也立即有清晰透明度），外扩用 1-rem/0.26；
+   爆点尺寸按 fx.r 等比（不再 Math.max(66) 放大所有普攻），大爆炸封顶 180；alpha 峰值 ≤0.95，
+   素材中心全透明，只保留细亮环 + 少量细星芒；source-over 不再用 lighter 洗白。 */
+function fxRem(fx) { return Math.max(0, fx.t || 0); }
 function fxSpriteBoomDust(X, fx, a, QP, isDust, lvl) {
   if (lvl < 1) return false;
   var R0 = fx.r || (isDust ? 24 : 20);
@@ -1084,31 +1085,33 @@ function fxSpriteBoomDust(X, fx, a, QP, isDust, lvl) {
   }
   var ring = fxSprOk('ring'), star = fxSprOk('spark');
   if (!ring) return false;
-  var life = fxLife(fx, 0.18), kk = 1 - life;
-  var fr2 = kk < 0.35 ? 0 : 1;
-  var S = Math.max(66, R0 * (4.4 + 2.6 * kk));
-  var al = clamp(life * 1.45, 0, 1);
+  var rem = fxRem(fx);
+  var life = clamp(rem / 0.15, 0, 1);
+  var kk = clamp(1 - rem / 0.26, 0, 1);
+  var fr2 = kk < 0.42 ? 0 : 1;
+  var S = Math.min(190, R0 * (2.00 + 1.50 * kk));
   X.save();
-  X.globalAlpha = al;
+  X.globalAlpha = life * 0.90;
   X.drawImage(ring, fr2 * 256, 0, 256, 256, fx.x - S / 2, fx.y - S / 2, S, S);
   X.restore();
-  if (star) {
+  if (star && S >= 24) {
     X.save();
     X.translate(fx.x, fx.y);
     X.rotate((((fx.x || 0) * 0.021 + (fx.y || 0) * 0.017) % 6.283) + kk * 0.55);
-    X.globalAlpha = clamp(life * 1.50, 0, 1);
-    var SS = S * 0.92;
+    X.globalAlpha = life * 0.70;
+    var SS = Math.min(122, S * 0.62);
     X.drawImage(star, -SS / 2, -SS / 2, SS, SS);
     X.restore();
   }
   return true;
 }
-/* 弧光：1 次 drawImage（带方向/朝向旋转），按原 dv/face 规则对齐，不改半径与命中 */
+/* 弧光：1 次 drawImage（带方向/朝向旋转），按原 dv/face 规则对齐，不改半径与命中；v405 半透明细弧 */
 function fxSpriteArc(X, fx, a) {
   if (fxSprLevel() < 1) return false;
   var im = fxSprOk('arc'); if (!im) return false;
-  var life = fxLife(fx, 0.17), k = 1 - life, f = fx.face || 1;
-  var R = (fx.r || 32) * (0.82 + 0.42 * k);
+  var rem = fxRem(fx);
+  var life = clamp(rem / 0.13, 0, 1), k = clamp(1 - rem / 0.22, 0, 1), f = fx.face || 1;
+  var R = (fx.r || 32) * (0.80 + 0.32 * k);
   var ca;
   if (fx.dv) {
     var sgn = fx.sg === 2 ? 2 : 1;
@@ -1125,7 +1128,7 @@ function fxSpriteArc(X, fx, a) {
   var fr = k < 0.35 ? 0 : 1;
   X.save();
   X.translate(fx.x, fx.y); X.rotate(ca);
-  X.globalAlpha = clamp(life * 1.50, 0, 1);
+  X.globalAlpha = life * 0.92;
   X.drawImage(im, fr * 256, 0, 256, 256, -S * 0.5, -S * 0.5, S, S);
   X.restore();
   return true;
@@ -1133,11 +1136,12 @@ function fxSpriteArc(X, fx, a) {
 function fxSpriteRing(X, fx, a) {
   if (fxSprLevel() < 1) return false;
   var im = fxSprOk('ring'); if (!im) return false;
-  var life = fxLife(fx, 0.22), k = 1 - life, R = fx.r || 20;
-  var fr = k < 0.42 ? 0 : 1;
-  var S = Math.max(40, R * (2.90 + 1.05 * k));
+  var rem = fxRem(fx);
+  var life = clamp(rem / 0.18, 0, 1), k = clamp(1 - rem / 0.30, 0, 1), R = fx.r || 20;
+  var fr = k < 0.45 ? 0 : 1;
+  var S = R * (2.65 + 0.85 * k);
   X.save();
-  X.globalAlpha = clamp(life * 1.50, 0, 1);
+  X.globalAlpha = life * 0.80;
   X.drawImage(im, fr * 256, 0, 256, 256, fx.x - S / 2, fx.y - S / 2, S, S);
   X.restore();
   return true;
@@ -1145,29 +1149,30 @@ function fxSpriteRing(X, fx, a) {
 function fxSpriteBolt(X, fx, a) {
   if (fxSprLevel() < 1) return false;
   var im = fxSprOk('bolt'); if (!im) return false;
-  var life = fxLife(fx, 0.18);
+  var rem = fxRem(fx);
+  var life = clamp(rem / 0.13, 0, 1);
   X.save();
-  X.globalAlpha = clamp(life * 1.55, 0, 1);
-  var fr = (1 - life) < 0.38 ? 0 : 1;
-  X.drawImage(im, fr * 128, 0, 128, 256, fx.x - 20, fx.y - 64, 40, 72);
+  X.globalAlpha = life * 0.94;
+  var fr = rem < 0.07 ? 0 : 1;
+  X.drawImage(im, fr * 128, 0, 128, 256, fx.x - 17, fx.y - 52, 34, 60);
   X.restore();
   return true;
 }
 function fxSpriteSpark(X, fx, a) {
   if (fxSprLevel() < 1) return false;
   var im = fxSprOk('spark'); if (!im) return false;
-  var life = fxLife(fx, 0.17), k = 1 - life;
-  var sc = fx.r ? Math.max(0.85, Math.min(1.4, fx.r / 14)) : 1;
-  var S = (62 + 52 * k) * sc;
+  var rem = fxRem(fx);
+  var life = clamp(rem / 0.12, 0, 1), k = clamp(1 - rem / 0.18, 0, 1);
+  var sc = fx.r ? Math.max(0.8, Math.min(1.3, fx.r / 14)) : 1;
+  var S = (32 + 22 * k) * sc;
   var rot = ((fx.x || 0) * 0.37 + (fx.y || 0) * 0.19) % 6.283;
   X.save();
   X.translate(fx.x, fx.y); X.rotate(rot + k * 0.4);
-  X.globalAlpha = clamp(life * 1.50, 0, 1);
+  X.globalAlpha = life * 0.95;
   X.drawImage(im, -S * 0.5, -S * 0.5, S, S);
   X.restore();
   return true;
 }
-
 function render() {
   var __rt = _rnow();
   const camx = G.camx, camy = G.camy;  const _rs = (typeof RS === 'number' && RS > 0) ? RS : 1;  X.setTransform(_rs, 0, 0, _rs, 0, 0);
