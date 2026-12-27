@@ -121,6 +121,10 @@ function runeFxDetail() {
   if (typeof Q.fxArt === 'number') return Math.max(0, Math.min(2, Q.fxArt));
   return Q.glow ? 2 : 1;
 }
+/* v401：土符扔出的“一坨屎💩”弹体识别（主机带 poop/isRune；客机影子弹道按与土符一致的颜色+半径兜底） */
+function isPoopProj(p) {
+  return !!(p && (p.poop || p.isRune || (p.r === 24 && p.color === '#c9a06a')));
+}
 /* useRune() 末尾调用（主机/客机重放都走这里）：只记视觉计时，不改任何数值/网络 */
 function runeUseFx(h, type) {
   if (!h || !type) return;
@@ -1870,6 +1874,22 @@ const RUNE_FIX = {
       X.globalAlpha = 0.55; X.lineWidth = Math.max(1.5, p.r * 0.55);
       X.beginPath(); X.moveTo(p.x - ux * L * 0.5, p.y - uy * L * 0.5); X.lineTo(p.x, p.y); X.stroke();
       X.restore();
+    }
+    if (isPoopProj(p)) {
+      /* 土符：一坨💩（表情字形；略微左右晃动，保持抛物的活感；颜色/高光由表情自带） */
+      const wob = Math.sin(G.t * 9 + p.x * 0.045) * 0.22;
+      X.save();
+      X.translate(p.x, p.y);
+      X.rotate(wob);
+      X.globalAlpha = 0.30; X.fillStyle = '#4a2c12';
+      X.beginPath(); X.ellipse(0, 12, 15, 4.2, 0, 0, 6.2832); X.fill();
+      X.globalAlpha = 1;
+      X.font = '32px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji","EmojiOne Color",sans-serif';
+      X.textAlign = 'center'; X.textBaseline = 'middle';
+      X.fillStyle = '#5a3418';
+      X.fillText('💩', 0, -2);
+      X.restore();
+      return;
     }
     X.fillStyle = p.color;
     X.fillRect(p.x - p.r / 2, p.y - p.r / 2, p.r, p.r);

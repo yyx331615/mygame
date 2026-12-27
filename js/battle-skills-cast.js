@@ -661,6 +661,7 @@ function fireProj(h, ux, uy, dmg, o) {
     r: o.r || (o.pierce ? 8 : 6), dmg, owner: h, team: h.team, life: 1.4, color: o.color || h.color,
     pierce: !!o.pierce, hit: [], slow: o.slow, stun: o.stun, isRune: !!o.stun, basic: !!o.basic, skill: !!o.skill,
     buffSrc: o.buffSrc || null,
+    maxD: o.maxD || 0, trav: 0, poop: o.poop ? 1 : 0,   // v401：可选最远飞行距离（到点消失）与土符💩表现标记
     tg: o.tg || null });   // tg：锁定目标，飞行中每帧修正方向（普攻专用，绝不空放）
 }
 /* 距离换算：screenUnits 与 du 等价（固定 1 像素 = 1.6 距离，定义见英雄表上方） */

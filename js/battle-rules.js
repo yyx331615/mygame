@@ -671,7 +671,8 @@ function useRune(h, ax, ay) {
     G.fx.push({ x: ex, y: ey, r: 28, ring: true, t: 0.32, col: '#6fd3ff' });
   }
   else if (t === '火') { h.buffs.atkUp = Math.max(h.buffs.atkUp, 0.5); h.buffs.atkT = 6; setBuffSrc(h, 'atk', { rune: '火', name: '火符' }); }
-  else if (t === '土') { fireProj(h, ux, uy, h.atk * 3.4, { speed: du(640), color: '#c9a06a', stun: RUNE_TU_STUN, r: 24, buffSrc: { rune: '土', name: '土符' } }); }
+  // v401：土符扔出💩，最多飞 480 距离（与方向走廊提示一致），超过后消失；伤害/眩晕/弹速不变
+  else if (t === '土') { fireProj(h, ux, uy, h.atk * 3.4, { speed: du(640), color: '#c9a06a', stun: RUNE_TU_STUN, r: 24, maxD: du(480), poop: 1, buffSrc: { rune: '土', name: '土符' } }); }
   /* v400：五行符外在表现只在“使用后有效期间”显示——记一次性爆发与有效时长（纯视觉，不改判定/同步字段） */
   if (typeof runeUseFx === 'function') runeUseFx(h, t);
   G.fx.push({ x: h.x, y: h.y - 46, txt: t + '符', t: 0.9, col: RUNE_INFO[t].c });
