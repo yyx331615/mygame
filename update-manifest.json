@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 403,
-  "version": "1.9.403",
+  "build": 404,
+  "version": "1.9.404",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -79,8 +79,8 @@
     },
     {
       "p": "assets/fx/arc.png",
-      "sha1": "d17db0779fd21002ac28b8a6f20acafb92662914",
-      "size": 12576
+      "sha1": "5d7f1cf2b902116fb36251ab10019f05f03fa83b",
+      "size": 45006
     },
     {
       "p": "assets/fx/beam_core.png",
@@ -94,23 +94,23 @@
     },
     {
       "p": "assets/fx/bolt.png",
-      "sha1": "e0395f84935265cf8524d4b889debf05a384344d",
-      "size": 9624
+      "sha1": "8ac2df1422a5d4c03a39261094568b5f3fd224cb",
+      "size": 15701
     },
     {
       "p": "assets/fx/debris_0.png",
-      "sha1": "5bcec984538f1802d28d8b6b657d3ef2fb72fa5f",
-      "size": 1650
+      "sha1": "5e15bd39d1deabbf4d22b31644ebd2cd9bd71775",
+      "size": 2637
     },
     {
       "p": "assets/fx/debris_1.png",
-      "sha1": "c14edfb2f68f87c71429752bb712ef551864d130",
-      "size": 1941
+      "sha1": "385667f769d00cfcb6ee5f2b3c627861611349a9",
+      "size": 2739
     },
     {
       "p": "assets/fx/debris_2.png",
-      "sha1": "87dd015a2dd624a5d4f521a7b7c54ec41894fda6",
-      "size": 1549
+      "sha1": "a47e555e0664f14a43d9d1fed20b7028327e7bcf",
+      "size": 2762
     },
     {
       "p": "assets/fx/fire_breath_6f.png",
@@ -139,8 +139,8 @@
     },
     {
       "p": "assets/fx/ring_2f.png",
-      "sha1": "14c8c45c19ab1ca477bb72ca1e23098d59e3f5d9",
-      "size": 33356
+      "sha1": "d56b6a0c13d8ae06959d557cc574cdb09e350efc",
+      "size": 56849
     },
     {
       "p": "assets/fx/smoke_8f.png",
@@ -149,8 +149,8 @@
     },
     {
       "p": "assets/fx/spark.png",
-      "sha1": "11459c41351305c67292108aee9f596bc178c765",
-      "size": 2392
+      "sha1": "e58b93ed49b48d08bb032945bcb02a6f9db19da0",
+      "size": 14840
     },
     {
       "p": "assets/home_bg.jpg",
@@ -574,7 +574,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "b3777461de9ee70ef2afc5350a1f028be2793c6f",
+      "sha1": "3ca6b9eac22d79ebc3c30564bc662c7541dbfbbf",
       "size": 82699
     },
     {
@@ -634,7 +634,7 @@
     },
     {
       "p": "js/boot.js",
-      "sha1": "ce44aa446aeaef0a7199668fee28c7d7795d2d7e",
+      "sha1": "1ed5a2521ea7b53e3c9ae51757ee4f948b672f10",
       "size": 22211
     },
     {
@@ -704,8 +704,8 @@
     },
     {
       "p": "js/render.js",
-      "sha1": "22f9c79f664b8cbb109da5671c74c4ad8602a3b8",
-      "size": 141488
+      "sha1": "cfebc0c9b38ee687c840ae415271ea1f30b6f4c7",
+      "size": 139923
     },
     {
       "p": "js/result.js",
