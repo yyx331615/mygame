@@ -788,9 +788,8 @@ function paintHeroArt(c, hero, cx, cy, sc, face, t, flash, noCloud, noShadow){
      与 sprites.js 里 creep 的闪白分支同一套：烘好的 #fff6e2 剪影按 0.62×强度 叠一次 */
   const fa = typeof flash === 'number' ? Math.max(0, Math.min(1, flash || 0)) : (flash ? 1 : 0);
   const bob = Math.sin((t||0)*6)*0.9;
-  // 影子（v362：低画质档省掉所有英雄脚下椭圆影子）
-  var _qsh = (typeof QUALITY === 'undefined' || !QUALITY.param) ? 1 : QUALITY.param.shadows;
-  var _sh = !noShadow && !!_qsh;
+  // v395：移除英雄脚下椭圆影子（不在角色下方画黑影，祥云/本体不变）
+  var _sh = false;
   // 没有坐骑的英雄脚下踩一朵祥云（红孩儿有自己的小车，不踩云）；noCloud=true 时由调用方另外画不随身体旋转的云
   var _cr = (body && !noCloud && !FEET_HIDDEN[hero.id]) ? Math.max(9, Math.min(13.5, AHW(body) * 0.85)) : 0;
   var _qp = (typeof QUALITY === 'undefined' || !QUALITY.param) ? null : QUALITY.param;
@@ -887,9 +886,8 @@ function paintHeroArt(c, hero, cx, cy, sc, face, t, flash, noCloud, noShadow){
   }
   // v385 及以前路径：动作帧 / 施法 / 冲刺 / 滚动 / 被控 / 死亡 / 仙鹤 / 流沙隐身等保持原样
   c.save(); c.translate(cx, cy + (actIm ? bob * 0.2 : bob * 0.5)); c.scale(sc*(face<0?-1:1), sc);
-  // 影子（v362：低画质档省掉所有英雄脚下椭圆影子）
-  var _qsh = (typeof QUALITY === 'undefined' || !QUALITY.param) ? 1 : QUALITY.param.shadows;
-  var _sh = !noShadow && !!_qsh;
+  // v395：移除英雄脚下椭圆影子（不在角色下方画黑影，祥云/本体不变）
+  var _sh = false;
   // 没有坐骑的英雄脚下踩一朵祥云（红孩儿有自己的小车，不踩云）；noCloud=true 时由调用方另外画不随身体旋转的云
   var _cr = (body && !noCloud && !FEET_HIDDEN[hero.id]) ? Math.max(9, Math.min(13.5, AHW(body) * 0.85)) : 0;
   if (_sh || _cr) { const _bs = heroBaseSprite(_cr, _sh); c.drawImage(_bs.cv, -_bs.ox, -_bs.oy, _bs.W, _bs.H); }

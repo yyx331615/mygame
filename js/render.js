@@ -1298,13 +1298,7 @@ const RUNE_FIX = {
         const sc = heroVisScale(h), face = h.deathFace || h.face || 1, dir = h.deathFallDir || 1;
         const fallK = clamp((h.dieT || 0) / DEATH_FALL_T, 0, 1);
         const pivX = dx, pivY = dy + 2.5 * sc + pose.hop;
-        // 地面影子：倒下时从脚下小圆拉长成横躺的长影
-        X.save();
-        X.globalAlpha = 0.30 * pose.alpha; X.fillStyle = '#000';
-        X.beginPath();
-        X.ellipse(pivX + dir * 9 * sc * fallK, dy + 4.6 * sc, (6.4 + 5.4 * fallK) * sc, (2.0 - 0.45 * fallK) * sc, 0, 0, 6.283);
-        X.fill();
-        X.restore();
+        // v395：移除英雄倒下时的地面影子
         X.save();
         X.globalAlpha = pose.alpha;
         X.translate(pivX, pivY);
@@ -1345,15 +1339,7 @@ const RUNE_FIX = {
       const rdir = h.rollDir || (h.face < 0 ? -1 : 1);
       const ang = (h.rollSpin || 0) * rdir;
       const pvx = h.x, pvy = h.y - 9.5 * sc;
-      /* 脚下祥云不跟身体旋转：滚动状态（含减速期）直接不画祥云；影子按常态先画在脚底 */
-      const rbody = bakeBody(h.def.id, h.skin || 'default');
-      const rbob = Math.sin((G.t || 0) * 6) * 0.9;
-      if (rbody) {
-        X.save();
-        X.globalAlpha = 0.30; X.fillStyle = '#000';
-        X.beginPath(); X.ellipse(h.x, h.y + (rbob * 0.5 + 6) * sc, 5.4 * sc, 1.8 * sc, 0, 0, 6.283); X.fill();
-        X.restore();
-      }
+      /* 脚下祥云不跟身体旋转：滚动状态（含减速期）直接不画祥云；v395 已移除英雄脚下影子 */
       X.save();
       X.translate(pvx, pvy); X.rotate(ang); X.translate(-pvx, -pvy);
       paintHero(X, heroArtRef(h), h.x, h.y, sc, rdir, G.t, flash, true, true);

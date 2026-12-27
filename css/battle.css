@@ -576,15 +576,15 @@
 #atkBtn:active{transform:scale(.94);filter:none;}
 #skills .sk{cursor:pointer;}
 
-/* 图标层：128×128 透明白金色线描；圆内留 8px，外发光不裁切 */
-.sk>img{position:relative;z-index:1;width:100%;height:100%;border-radius:50%;display:block;object-fit:contain;pointer-events:none;}
+/* 图标层：原版彩色图标（v395 恢复色彩）；缩到 80% 坐在 P0 描金圆框内，外环不被盖住 */
+.sk>img{position:relative;z-index:1;width:80%;height:80%;border-radius:50%;display:block;object-fit:contain;pointer-events:none;}
 .sk>canvas{position:relative;z-index:1;width:100%;height:100%;border-radius:50%;display:block;pointer-events:none;
   image-rendering:pixelated;image-rendering:crisp-edges;}
-.sk img.rPic{position:absolute;left:50%;top:50%;width:100%;height:100%;transform:translate(-50%,-50%);
+.sk img.rPic{position:absolute;left:50%;top:50%;width:80%;height:80%;transform:translate(-50%,-50%);
   border-radius:50%;object-fit:contain;display:none;pointer-events:none;z-index:1;}
 .runeBtn.has img.rPic{display:block;}
 .runeBtn.has img.runeEmpty{display:none;}
-.sk>img.runeEmpty{width:100%;height:100%;object-fit:contain;}
+.sk>img.runeEmpty{width:80%;height:80%;object-fit:contain;}
 
 /* 按钮名：统一移到圆下方 2px、12px，不压圆内 */
 .sk .lb{position:absolute;left:50%;right:auto;top:calc(100% + 2px);bottom:auto;transform:translateX(-50%);

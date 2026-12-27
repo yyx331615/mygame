@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 395,
-  "version": "1.9.395",
+  "build": 396,
+  "version": "1.9.396",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -179,18 +179,18 @@
     },
     {
       "p": "assets/ui/icon_anglidaxian_s1.png",
-      "sha1": "9928518bf1685fcc789d98b23f481d012dcac2c6",
-      "size": 13118
+      "sha1": "7b58dea38b466f3f304789be31265ce8eccc883c",
+      "size": 26781
     },
     {
       "p": "assets/ui/icon_anglidaxian_s2.png",
-      "sha1": "6f75f5c0364cf0296ee0755e36a3d804ed922a0e",
-      "size": 11417
+      "sha1": "37c2fee741c48684e5300ac8e7543c6b887b5b70",
+      "size": 24443
     },
     {
       "p": "assets/ui/icon_anglidaxian_s3.png",
-      "sha1": "7bbabd493eae442ee6a130336ba9456e0f3b8cf8",
-      "size": 11795
+      "sha1": "cd10fddc4975fbedd0731326c2a73c3d7a302f63",
+      "size": 25327
     },
     {
       "p": "assets/ui/icon_baixiangwang_atk.png",
@@ -199,18 +199,18 @@
     },
     {
       "p": "assets/ui/icon_baixiangwang_s1.png",
-      "sha1": "7dad72d438db06800f8984bbab6f5f53608b8c9a",
-      "size": 11948
+      "sha1": "2fec5546250a09ce757b6a8e5c84179d0264249f",
+      "size": 26585
     },
     {
       "p": "assets/ui/icon_baixiangwang_s2.png",
-      "sha1": "2eec8966a20993a6f724795c39b2876fc09f1e9c",
-      "size": 9518
+      "sha1": "6ee987c9cc107844cded3fab30b70198fc19ad55",
+      "size": 29509
     },
     {
       "p": "assets/ui/icon_baixiangwang_s3.png",
-      "sha1": "d94674bb0189a8c59c21ee2a9e7e2ca5fac148a0",
-      "size": 10657
+      "sha1": "48ce01c577d847764eb4451fa971d3538b512bd6",
+      "size": 30134
     },
     {
       "p": "assets/ui/icon_change_atk.png",
@@ -219,23 +219,23 @@
     },
     {
       "p": "assets/ui/icon_change_s1.png",
-      "sha1": "415af4d3986f0430f059334061507be361f2e2b6",
-      "size": 13144
+      "sha1": "aeb6da7626f037e9e8e26781bc84460fc0015eaf",
+      "size": 25748
     },
     {
       "p": "assets/ui/icon_change_s2.png",
-      "sha1": "1daccf5af5bc0e98fb85afbbfd9a662d518490cb",
-      "size": 6754
+      "sha1": "9cf0065002429da97a9369d843b272163899ab91",
+      "size": 22351
     },
     {
       "p": "assets/ui/icon_change_s3.png",
-      "sha1": "f98398456f54278ccd772094243d08e3603eba39",
-      "size": 9174
+      "sha1": "488c844078a987feb9d4ac4afac4cda921260e63",
+      "size": 22171
     },
     {
       "p": "assets/ui/icon_crane.png",
-      "sha1": "f3e884d3702d8fb5027993a7c8989d7e876ad7f3",
-      "size": 5326
+      "sha1": "c248f4f8825497575ff776052075afd909baf886",
+      "size": 62890
     },
     {
       "p": "assets/ui/icon_honghaier_atk.png",
@@ -244,18 +244,18 @@
     },
     {
       "p": "assets/ui/icon_honghaier_s1.png",
-      "sha1": "a3748d90c8a30bd541a247ce0603c7fe372b64ed",
-      "size": 12308
+      "sha1": "2ac0d3b6a0f621d4a6408d1da65eea0ab14d77d3",
+      "size": 26640
     },
     {
       "p": "assets/ui/icon_honghaier_s2.png",
-      "sha1": "4bfd47bb4d7a92577f34d8906c5f09bae4836d46",
-      "size": 11209
+      "sha1": "44cafbee990bf665d3295e495e787b3e37df5ab9",
+      "size": 25856
     },
     {
       "p": "assets/ui/icon_honghaier_s3.png",
-      "sha1": "17fb8697ab13b0536b93fdcdff6fb6cff2408906",
-      "size": 7719
+      "sha1": "54c70063a4ccb12b651e0909e6c35d754239ec38",
+      "size": 21012
     },
     {
       "p": "assets/ui/icon_jinjiao_atk.png",
@@ -264,18 +264,18 @@
     },
     {
       "p": "assets/ui/icon_jinjiao_s1.png",
-      "sha1": "651d74035124905dca4bad2dd17db0c840bacf84",
-      "size": 11365
+      "sha1": "aeda932d91a6846293c374edde96894ccb307d2d",
+      "size": 24798
     },
     {
       "p": "assets/ui/icon_jinjiao_s2.png",
-      "sha1": "b8ce272ce7e8f593434e8ca91ce6aca743a846ad",
-      "size": 14589
+      "sha1": "dc0528ea5ad337edc03788283fd9bdc73282b8e1",
+      "size": 29405
     },
     {
       "p": "assets/ui/icon_jinjiao_s3.png",
-      "sha1": "f7a4163e58199bc48232f9c94ec77bf8df9a02b7",
-      "size": 13295
+      "sha1": "f037f861c92a9ac4ae9662fe79a6a2011bf9d889",
+      "size": 26779
     },
     {
       "p": "assets/ui/icon_julingshen_atk.png",
@@ -284,18 +284,18 @@
     },
     {
       "p": "assets/ui/icon_julingshen_s1.png",
-      "sha1": "4ea9942f29e5bd9b5a4ae6bdab1451340d0de8dc",
-      "size": 9498
+      "sha1": "0287189e559a4a9a6a91af714b8cff67a245caf2",
+      "size": 28071
     },
     {
       "p": "assets/ui/icon_julingshen_s2.png",
-      "sha1": "9c26b6b632001c5769fc739da1bf8ec6d6c26adf",
-      "size": 14379
+      "sha1": "425573957d2514f225f2cccfa3f774c5128cafc5",
+      "size": 32909
     },
     {
       "p": "assets/ui/icon_julingshen_s3.png",
-      "sha1": "6d2d81eb48f6c4f695a85dbfc9335b6bb9ba2e4c",
-      "size": 12957
+      "sha1": "f828e5276e7ad4fe7bda4981f6969c53d02f4d95",
+      "size": 31481
     },
     {
       "p": "assets/ui/icon_liushadawang_atk.png",
@@ -304,18 +304,18 @@
     },
     {
       "p": "assets/ui/icon_liushadawang_s1.png",
-      "sha1": "dbec858ba3b715e4107d0eb3a577819e54076afb",
-      "size": 12024
+      "sha1": "90efa9cd87806e9a184a3e1430090484fce258c3",
+      "size": 27676
     },
     {
       "p": "assets/ui/icon_liushadawang_s2.png",
-      "sha1": "acec49aa8abb65b57ae7a66a9bb369665c32baac",
-      "size": 9879
+      "sha1": "deb0b43b0827a47a21930ff3d0902dab07ab17cd",
+      "size": 31542
     },
     {
       "p": "assets/ui/icon_liushadawang_s3.png",
-      "sha1": "897c4417aa9833233b4db9bd181f68278f807e78",
-      "size": 15200
+      "sha1": "49fc9b2fb4d20444dfc74e75eee9c4593fc2153f",
+      "size": 27318
     },
     {
       "p": "assets/ui/icon_ouyi_atk.png",
@@ -324,18 +324,18 @@
     },
     {
       "p": "assets/ui/icon_ouyi_s1.png",
-      "sha1": "b92a8466e121ce5e50e087f9b56de9a97f64c404",
-      "size": 10444
+      "sha1": "4e116cbe88f0ddc1601d850ddac3dddf98431bfd",
+      "size": 22000
     },
     {
       "p": "assets/ui/icon_ouyi_s2.png",
-      "sha1": "9813b77ad0ad78a80c86ab1c3cf0e3457f7ab337",
-      "size": 11753
+      "sha1": "7e9c2abfadd434cac09a0cb21c830b4998e3f642",
+      "size": 24082
     },
     {
       "p": "assets/ui/icon_ouyi_s3.png",
-      "sha1": "48c9e6174daf42d4813aa5e21b2b67e2cb4824de",
-      "size": 9412
+      "sha1": "85eec0fb51a42df7f853b66b19a2494a644aa330",
+      "size": 22816
     },
     {
       "p": "assets/ui/icon_qingshe_atk.png",
@@ -344,58 +344,58 @@
     },
     {
       "p": "assets/ui/icon_qingshe_s1.png",
-      "sha1": "c379fa68736941c041f4d0dd3a41b57649c2b5ae",
-      "size": 15723
+      "sha1": "5085e67fff695f854ad39f77dfc2e09353053e47",
+      "size": 31646
     },
     {
       "p": "assets/ui/icon_qingshe_s2.png",
-      "sha1": "cf7b57bffea1f7a45ef25ab96f40308ca222eb8c",
-      "size": 14246
+      "sha1": "9a230b7abef7a753caddd66fa8fcb061ae1d8d8b",
+      "size": 34643
     },
     {
       "p": "assets/ui/icon_qingshe_s3.png",
-      "sha1": "00fb303757fc849acb0b13756e809d3b27ba3257",
-      "size": 12767
+      "sha1": "79bad4e28253e1562491eb98c558a72ef57e76d5",
+      "size": 33288
     },
     {
       "p": "assets/ui/icon_rune_empty.png",
-      "sha1": "9e7b9e6421d64acdd69c701fbfed336a21128862",
-      "size": 17090
+      "sha1": "c93688a73c6c5fcc58e4347deeeec14dd69aa37a",
+      "size": 46768
     },
     {
       "p": "assets/ui/icon_xiaobailong_atk.png",
-      "sha1": "fb85ccce47bb20e60363b17d0d7ee24ce1e2d6b8",
-      "size": 7573
+      "sha1": "63896f96451992abbc2cad5633a2f7fb7c00e3d1",
+      "size": 24611
     },
     {
       "p": "assets/ui/icon_xiaobailong_atk_final.png",
-      "sha1": "ee92b21ad62ecc797edc2599de0ecbae73f3b167",
-      "size": 9117
+      "sha1": "6088e76bdbabf388392ed6e54e4db102ebc038ab",
+      "size": 28558
     },
     {
       "p": "assets/ui/icon_xiaobailong_s1.png",
-      "sha1": "f710c105f7e049438cb246e62d2178a035f91463",
-      "size": 13974
+      "sha1": "8cde770033e09924f2504b3cbc85fa1c19b7ae02",
+      "size": 25887
     },
     {
       "p": "assets/ui/icon_xiaobailong_s1_final.png",
-      "sha1": "5951eeea3a3cf68d777f970e9629a340e0f9e988",
-      "size": 13692
+      "sha1": "b323b413b3bfa3342825f34c64ee35be8e0141d3",
+      "size": 32111
     },
     {
       "p": "assets/ui/icon_xiaobailong_s2.png",
-      "sha1": "4752e6c217eb686b50d293622b54d6178b3570c7",
-      "size": 8864
+      "sha1": "edcd3781dd6f46a90f36992ea5d127a3eb498741",
+      "size": 28854
     },
     {
       "p": "assets/ui/icon_xiaobailong_s2_final.png",
-      "sha1": "01832ffb4b8d452274168b33be1ea82b07c7e75d",
-      "size": 11377
+      "sha1": "9759c455db63ff74423af3967f4549c8eecc5ab4",
+      "size": 32811
     },
     {
       "p": "assets/ui/icon_xiaobailong_s3.png",
-      "sha1": "ae9a57521938550fdbab38d72be69d01bce4ab6b",
-      "size": 12728
+      "sha1": "af57578fad0c16b99b040c7745bf790cbe41994f",
+      "size": 30146
     },
     {
       "p": "assets/ui/icon_yangjian_atk.png",
@@ -404,18 +404,18 @@
     },
     {
       "p": "assets/ui/icon_yangjian_s1.png",
-      "sha1": "3d1bff28f3b293d93fa2c6acba8955792e92a7ae",
-      "size": 10249
+      "sha1": "8e819cb7b3236b1172de1967fd1f88baf52e8c68",
+      "size": 26729
     },
     {
       "p": "assets/ui/icon_yangjian_s2.png",
-      "sha1": "aedc738b22debef70b39471f4cf82334aa9e2533",
-      "size": 11058
+      "sha1": "56999123cf2c847abb26d23c1d61d02882f7dfd1",
+      "size": 32306
     },
     {
       "p": "assets/ui/icon_yangjian_s3.png",
-      "sha1": "c4ccddb5a49b9d850cbd673f63d5b4d4bb0ea56e",
-      "size": 13769
+      "sha1": "189776d4e79db6ec1fbfc17aa1ff61c7db76e262",
+      "size": 29416
     },
     {
       "p": "assets/ui/joy_base.png",
@@ -439,28 +439,28 @@
     },
     {
       "p": "assets/ui/rune_huo.png",
-      "sha1": "9563d4d1bef3f496f01248dae6de0f22b2298104",
-      "size": 11528
+      "sha1": "b0f9802d5266c163f99d814bec8e2513e82e1356",
+      "size": 31191
     },
     {
       "p": "assets/ui/rune_jin.png",
-      "sha1": "f3a66ecc10e611bfbc13fd8cb76e3c071f346412",
-      "size": 13301
+      "sha1": "1c0813b9be3960a3fcdad7903e284c69b5a90fd1",
+      "size": 26747
     },
     {
       "p": "assets/ui/rune_mu.png",
-      "sha1": "afdb4f84c039d2fde5e4638448721489f907fac5",
-      "size": 13958
+      "sha1": "0fc7d8f7f46d0b6dab59317e7ba2c9fc131ff7fa",
+      "size": 35337
     },
     {
       "p": "assets/ui/rune_shui.png",
-      "sha1": "13ae0331922cb51dd4aa4d939cbd8b64ba2e48b8",
-      "size": 11907
+      "sha1": "4a457cf78ed719ec5c7192f9f732a92b976f321f",
+      "size": 34763
     },
     {
       "p": "assets/ui/rune_tu.png",
-      "sha1": "f467a8f4a36e6301b65ec79bc46023d6aeac8983",
-      "size": 9516
+      "sha1": "78ec78f6965d0d827464bb566b3accbe5f47bcc0",
+      "size": 26904
     },
     {
       "p": "assets/ui/sk_frame_cool.png",
@@ -504,8 +504,8 @@
     },
     {
       "p": "css/battle.css",
-      "sha1": "d30f42e3dbba9fdd186909d706e0e1ffee430afa",
-      "size": 53915
+      "sha1": "322e4e829b915fbcdcaaa082193ba80a6ba922e4",
+      "size": 53943
     },
     {
       "p": "css/heroes-fabao.css",
@@ -539,7 +539,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "ebc1fac98b56063a0ff9e7e10e3d5a2d67da58e9",
+      "sha1": "a030e69b7b95a1e0ea6f7220f7b2e98b1d50d905",
       "size": 82699
     },
     {
@@ -599,7 +599,7 @@
     },
     {
       "p": "js/boot.js",
-      "sha1": "d63144f1df8282b43fca2f4bdd18e14a330bebf5",
+      "sha1": "e6b7a9d36a0df49366790aef99a3924fc9561a71",
       "size": 22211
     },
     {
@@ -619,8 +619,8 @@
     },
     {
       "p": "js/hero-visuals.js",
-      "sha1": "c52cdb0bb74aac60e3b45cf577d9caccf849c358",
-      "size": 80566
+      "sha1": "aec5312b99c88777afe6668525b9e5465f095865",
+      "size": 80402
     },
     {
       "p": "js/hero-xiaobailong.js",
@@ -669,8 +669,8 @@
     },
     {
       "p": "js/render.js",
-      "sha1": "8738564a837f5c7226519ae2ceb1806f2be8c244",
-      "size": 123319
+      "sha1": "6bd5878a503bf3ff46ba6f94b47b10e45f4a4dc2",
+      "size": 122686
     },
     {
       "p": "js/result.js",
