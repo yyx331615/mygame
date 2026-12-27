@@ -986,14 +986,8 @@ function drawAmbient() {
         X.drawImage(pt, px, py, p.sz, p.sz);
       }
     }
-    /* 5) 前景草叶剪影（v402）：按本轮观感清单恢复，alpha=0.60；改为静态贴底（去掉旧镜头视差，避免“黑影跟角色移动”观感） */
-    var ft = A.fg_tuft;
-    if (envImgOk(ft)) {
-      var ftW = Math.round(vw * 0.52), ftH = Math.round(ftW * 0.5);
-      X.globalAlpha = 0.60;
-      X.drawImage(ft, 0, vh - ftH, ftW, ftH);
-      X.drawImage(ft, vw - ftW, vh - ftH, ftW, ftH);
-    }
+    /* v403：移除最下方 fg_tuft 前景草叶剪影（v397 已按用户红圈去掉；v402 按清单恢复后 APK high 档又出现，
+       用户再次指认为「最下方的阴影」——所有画质档位均不再绘制，避免遮挡底边视野与观感不一致）。 */
   }
 
   X.globalAlpha = 1;
@@ -1079,21 +1073,44 @@ function fxSpriteBeam(X, fx, L, hw, a) {
   X.restore();
   return true;
 }
-/* 爆炸 / 尘土：烟尘序列 1 帧 + 碎片（high 3 / mid 1；尘土 high 2 / mid 1），最多 4 次 drawImage */
+/* 爆炸 / 尘土：爆炸=金环 2 帧 + 彩色柔光（v403：不再叠棕灰烟团，修「打斗灰雾」）；尘土=烟尘序列 1 帧 + 碎片。
+   high 碎片 2 / mid 1，合计 ≤3 次 drawImage；依旧走 fxArt 档位，low 回退几何。 */
 function fxSpriteBoomDust(X, fx, a, QP, isDust, lvl) {
   if (lvl < 1) return false;
-  var smoke = fxSprOk('smoke');
-  if (!smoke) return false;
   var k = 1 - a, R0 = fx.r || (isDust ? 24 : 20);
-  var fr = Math.min(7, Math.max(0, Math.floor(k * 8)));
-  var sx = (fr % 4) * 128, sy = Math.floor(fr / 4) * 128;
-  var sz = isDust ? (R0 * (2.52 + 2.58 * k)) : (R0 * (3.12 + 3.25 * k));
-  X.save();
-  /* v402：烟尘改 source-over 并提高 alpha，亮底图上近景也能看清轮廓（仍仅 1 次 drawImage/层） */
-  X.globalAlpha = isDust ? clamp(a * 1.85 + 0.14, 0.22, 0.95) : clamp(a * 2.05 + 0.12, 0.24, 1.0);
-  X.drawImage(smoke, sx, sy, 128, 128, fx.x - sz / 2, fx.y - sz / 2, sz, sz);
-  X.restore();
-  var n = lvl >= 2 ? (isDust ? 2 : 3) : 1;
+  if (isDust) {
+    var smoke = fxSprOk('smoke');
+    if (!smoke) return false;
+    var fr = Math.min(7, Math.max(0, Math.floor(k * 8)));
+    var sx = (fr % 4) * 128, sy = Math.floor(fr / 4) * 128;
+    var sz = R0 * (2.10 + 2.0 * k);
+    X.save();
+    /* v403：尘土只用于英雄倒地，降低体量与不透明度，避免铺成整屏灰雾 */
+    X.globalAlpha = isDust ? clamp(a * 1.15 + 0.06, 0.12, 0.56) : clamp(a * 1.2 + 0.06, 0.12, 0.6);
+    X.drawImage(smoke, sx, sy, 128, 128, fx.x - sz / 2, fx.y - sz / 2, sz, sz);
+    X.restore();
+  } else {
+    /* 爆炸：手绘金环（2 帧扩张）+ 白金星芒（lighter），亮底上清晰且不产生灰褐雾 */
+    var ring = fxSprOk('ring'), star = fxSprOk('spark');
+    if (!ring) return false;
+    var fr2 = k < 0.42 ? 0 : 1;
+    var S = R0 * (2.15 + 2.05 * k);
+    if (star) {
+      X.save();
+      X.translate(fx.x, fx.y);
+      X.rotate((((fx.x || 0) * 0.021 + (fx.y || 0) * 0.017) % 6.283) + k * 0.55);
+      X.globalCompositeOperation = 'lighter';
+      X.globalAlpha = clamp(a * 0.92, 0.08, 0.72);
+      var SS = R0 * (2.05 + 1.95 * k);
+      X.drawImage(star, -SS / 2, -SS / 2, SS, SS);
+      X.restore();
+    }
+    X.save();
+    X.globalAlpha = clamp(a * 1.35, 0.16, 0.95);
+    X.drawImage(ring, fr2 * 256, 0, 256, 256, fx.x - S / 2, fx.y - S / 2, S, S);
+    X.restore();
+  }
+  var n = isDust ? (lvl >= 2 ? 2 : 1) : 1;   /* 爆炸：金环+柔光+1 碎片 ≤3 次；尘土：烟团+1~2 碎片 ≤3 次 */
   if (n > 0) {
     var base = ((fx.x || 0) * 0.013 + (fx.y || 0) * 0.009) % 0.7;
     for (var i = 0; i < n; i++) {
@@ -1102,7 +1119,7 @@ function fxSpriteBoomDust(X, fx, a, QP, isDust, lvl) {
       var an = isDust ? (base + (i === 0 ? 2.35 : 0.78) + k * (i === 0 ? -0.35 : 0.35)) : (base + 0.65 + i * 2.094);
       var dist = R0 * (isDust ? (0.35 + 0.85 * k) * (i === 0 ? 1.0 : 1.18) : (0.42 + 1.15 * k) * (1 + (i % 2) * 0.22));
       var px = fx.x + Math.cos(an) * dist, py = fx.y + Math.sin(an) * dist * (isDust ? 0.42 : 0.9);
-      var ds = R0 * (isDust ? (0.34 + 0.16 * k) : (0.34 + 0.20 * k)) * (1 - i * 0.08);
+      var ds = R0 * (isDust ? (0.34 + 0.16 * k) : (0.30 + 0.18 * k)) * (1 - i * 0.08);
       var rot = an * 0.7 + k * (2.2 + i * 0.8);
       X.save();
       X.translate(px, py); X.rotate(rot);

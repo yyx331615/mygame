@@ -18,7 +18,12 @@ const PY0 = 500, PY1 = 1848;        // 原版战场底图在世界中的纵向�
    v363（第2次校准）：2400×1080 成对截图实测绿砖横缝 原版 249px vs 复刻 260px（偏大 4.4%），625 → 650
    （ZOOM=VW/VIEW_W 自动跟随，aimVec 已按 VW/ZOOM 换算无需改）；整砖 floor(650/50)-1 = 12（原版 11~12）。 */
 const VIEW_W = 650;
-let ZOOM = 960 / VIEW_W;   /* 相机缩放：fitCanvas 中按当前画布宽 VW 重算 ZOOM = VW / VIEW_W */
+/* v403：以 16:9（960×540）为基准同时固定「纵向世界视野」VIEW_H = VIEW_W * 540 / 960 = 365.625。
+   此前固定世界宽度 VIEW_W，20:9 全面屏（2400×1080）纵向只露出 292.5 世界像素、人物/砖块比 16:9 放大 25%，
+   与浏览器测试站视野不一致；改为固定纵向高度后，所有长宽比人物/场景屏幕大小一致，超宽屏只在左右多露出世界。
+   ZOOM 只影响镜头与屏幕→世界换算（VW/ZOOM、VH/ZOOM 已全链路使用），不改碰撞/移速/技能数值。 */
+const VIEW_H = VIEW_W * 540 / 960;
+let ZOOM = 540 / VIEW_H;   /* 相机缩放：横屏 fitCanvas 中按当前画布高 VH 重算 ZOOM = VH / VIEW_H */
 let VW = 960, VH = 540;
 const CFG = {
   duration: 600, teamTarget: 1000, finalLen: 60,
@@ -149,10 +154,14 @@ function layoutApp() {
 function fitCanvas(aw, ah) {
   const w = aw || (APP.clientWidth || 960), h = ah || (APP.clientHeight || 540);
   const asp = w / h;
-  if (asp >= 1) { VH = 540; VW = Math.round(540 * clamp(asp, 1.15, 2.7)); }
-  else { VW = 540; VH = Math.round(540 / clamp(asp, 0.42, 0.99)); }
-  // 视野基准：整屏可见世界宽度固定 VIEW_W（v363=650），高度 = VIEW_W / 屏幕宽高比（不同手机按长宽比例自适应）
-  ZOOM = VW / VIEW_W;
+  if (asp >= 1) {
+    VH = 540; VW = Math.round(540 * clamp(asp, 1.15, 2.7));
+    /* v403：横屏固定纵向世界视野（15.9 版固定宽度会导致全面屏更“近”、与浏览器测试站不一致） */
+    ZOOM = VH / VIEW_H;
+  } else {
+    VW = 540; VH = Math.round(540 / clamp(asp, 0.42, 0.99));
+    ZOOM = VW / VIEW_W;
+  }
   /* 距离标准：固定 1 像素 = 1.6 距离；技能距离按 du() 换算（见 du / rescaleDistances） */
   rescaleDistances();
   RS = renderScaleBase();
