@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 380,
-  "version": "1.9.380",
+  "build": 406,
+  "version": "1.9.406",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -34,6 +34,763 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "files": [
+    {
+      "p": "assets/change_r2/flyrun01_atlas.png",
+      "sha1": "05c248af2265ccca503d51ed185899172aab7005",
+      "size": 737381
+    },
+    {
+      "p": "assets/change_r2/ready02_atlas.png",
+      "sha1": "ce41a19cd3e32d0ba45633706712497f801c3b20",
+      "size": 774136
+    },
+    {
+      "p": "assets/env/cloud_band.png",
+      "sha1": "0f3e1e381cb30cf3a9ac2abb543a92f2c9010d74",
+      "size": 48606
+    },
+    {
+      "p": "assets/env/fg_tuft.png",
+      "sha1": "9856980238084adc06991b0683874076bdf5ed67",
+      "size": 10703
+    },
+    {
+      "p": "assets/env/light_patch.png",
+      "sha1": "87259782c72dc15d99b34414b674fe16e3391b16",
+      "size": 5998
+    },
+    {
+      "p": "assets/env/petal.png",
+      "sha1": "8f06d5a6d727a7320b37685758bf5901326ec4b5",
+      "size": 591
+    },
+    {
+      "p": "assets/env/ripple.png",
+      "sha1": "e7a80e06816d8dc017d5b8b874b4490e2fe15b64",
+      "size": 8992
+    },
+    {
+      "p": "assets/env/vignette.png",
+      "sha1": "94a1282061363241b087d9151117ea6dff139a3d",
+      "size": 50467
+    },
+    {
+      "p": "assets/fx/arc.png",
+      "sha1": "0b6e5742039534b1e348fa7c0625030a7afa39d0",
+      "size": 44098
+    },
+    {
+      "p": "assets/fx/beam_core.png",
+      "sha1": "b2df83f7fa992fac4a4096164111478859a8400f",
+      "size": 3517
+    },
+    {
+      "p": "assets/fx/beam_halo.png",
+      "sha1": "f502e597ea377b3002b385cbd468a3b6f29539ab",
+      "size": 8016
+    },
+    {
+      "p": "assets/fx/bolt.png",
+      "sha1": "39278525094a1c6d5db0b0e666557a651dbc4e43",
+      "size": 30591
+    },
+    {
+      "p": "assets/fx/debris_0.png",
+      "sha1": "3c649f7acca496c962ec56ef27f40a37bd5e2e9d",
+      "size": 1866
+    },
+    {
+      "p": "assets/fx/debris_1.png",
+      "sha1": "5d560cc34847393494c52cd431ab3a107a6fdb68",
+      "size": 1935
+    },
+    {
+      "p": "assets/fx/debris_2.png",
+      "sha1": "ef74c662da5e7da38df5c1aa1d0a1753e9e7c2b5",
+      "size": 1505
+    },
+    {
+      "p": "assets/fx/fire_breath_6f.png",
+      "sha1": "4f553824cbced38b00879c584312d779ec2d6b44",
+      "size": 5945
+    },
+    {
+      "p": "assets/fx/fire_breath_inner_4f.png",
+      "sha1": "44668cba11af02ac4ea646e1691a05234bb84e77",
+      "size": 4689
+    },
+    {
+      "p": "assets/fx/fire_breath_outer_4f.png",
+      "sha1": "1b5d17b833b75063258bbf1e8b9ee3b6d9d27067",
+      "size": 7064
+    },
+    {
+      "p": "assets/fx/fire_breath_sparks_4f.png",
+      "sha1": "8631fd4e6bae23fb6ba33047e461b077c4bb7ff6",
+      "size": 4547
+    },
+    {
+      "p": "assets/fx/fire_land_ring.png",
+      "sha1": "262c8a9c2ad47dc2d197c59c79445b547699fef7",
+      "size": 6386
+    },
+    {
+      "p": "assets/fx/ring_2f.png",
+      "sha1": "49dfe7e7e95bb6c321a8deedcb3e06eed34bbc51",
+      "size": 85273
+    },
+    {
+      "p": "assets/fx/smoke_8f.png",
+      "sha1": "54e35416f163fa8795d90384cfa4a229423ec595",
+      "size": 80106
+    },
+    {
+      "p": "assets/fx/spark.png",
+      "sha1": "f202d27cba7b47772b7b00d63bb842cf3222044c",
+      "size": 12543
+    },
+    {
+      "p": "assets/home_bg.jpg",
+      "sha1": "4bf39878873b067d7944654000e30a5241f4626e",
+      "size": 242445
+    },
+    {
+      "p": "assets/icon192.png",
+      "sha1": "4abc0229ba9495f92ab7c5651cf61fe497249f8d",
+      "size": 82752
+    },
+    {
+      "p": "assets/proj/proj_arrow_4f.png",
+      "sha1": "89ee6d3aff116b27b86cab735bef3a3db7369747",
+      "size": 4834
+    },
+    {
+      "p": "assets/proj/proj_fireball_4f.png",
+      "sha1": "1dee29ad69ba4a96aaa3fda625be6f63571bbd38",
+      "size": 7433
+    },
+    {
+      "p": "assets/proj/proj_sword_4f.png",
+      "sha1": "7bd647b8e1ba998ea89f9798d34bf1966bac2645",
+      "size": 4904
+    },
+    {
+      "p": "assets/ui/FONT_LICENSE.txt",
+      "sha1": "1840660360af396697d6932c5be51a0d3c390d7b",
+      "size": 1403
+    },
+    {
+      "p": "assets/ui/expbar.png",
+      "sha1": "f56ca939409b20b53559eb50b258efb8baccdb4f",
+      "size": 5450
+    },
+    {
+      "p": "assets/ui/font_ui_cn_bold.woff2",
+      "sha1": "95572b808a3c7c0b1de3b7746e0c33c3141ec756",
+      "size": 335204
+    },
+    {
+      "p": "assets/ui/font_ui_num.woff2",
+      "sha1": "29455faf3127faa27326fee898fcaf073ff095b5",
+      "size": 11288
+    },
+    {
+      "p": "assets/ui/hpbar.png",
+      "sha1": "9357635aedc0384547926e3c29742e1439b51c5f",
+      "size": 5623
+    },
+    {
+      "p": "assets/ui/icon_anglidaxian_atk.png",
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
+    },
+    {
+      "p": "assets/ui/icon_anglidaxian_s1.png",
+      "sha1": "7b58dea38b466f3f304789be31265ce8eccc883c",
+      "size": 26781
+    },
+    {
+      "p": "assets/ui/icon_anglidaxian_s2.png",
+      "sha1": "37c2fee741c48684e5300ac8e7543c6b887b5b70",
+      "size": 24443
+    },
+    {
+      "p": "assets/ui/icon_anglidaxian_s3.png",
+      "sha1": "cd10fddc4975fbedd0731326c2a73c3d7a302f63",
+      "size": 25327
+    },
+    {
+      "p": "assets/ui/icon_atk_fist.png",
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
+    },
+    {
+      "p": "assets/ui/icon_baixiangwang_atk.png",
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
+    },
+    {
+      "p": "assets/ui/icon_baixiangwang_s1.png",
+      "sha1": "2fec5546250a09ce757b6a8e5c84179d0264249f",
+      "size": 26585
+    },
+    {
+      "p": "assets/ui/icon_baixiangwang_s2.png",
+      "sha1": "6ee987c9cc107844cded3fab30b70198fc19ad55",
+      "size": 29509
+    },
+    {
+      "p": "assets/ui/icon_baixiangwang_s3.png",
+      "sha1": "48ce01c577d847764eb4451fa971d3538b512bd6",
+      "size": 30134
+    },
+    {
+      "p": "assets/ui/icon_change_atk.png",
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
+    },
+    {
+      "p": "assets/ui/icon_change_s1.png",
+      "sha1": "aeb6da7626f037e9e8e26781bc84460fc0015eaf",
+      "size": 25748
+    },
+    {
+      "p": "assets/ui/icon_change_s2.png",
+      "sha1": "9cf0065002429da97a9369d843b272163899ab91",
+      "size": 22351
+    },
+    {
+      "p": "assets/ui/icon_change_s3.png",
+      "sha1": "488c844078a987feb9d4ac4afac4cda921260e63",
+      "size": 22171
+    },
+    {
+      "p": "assets/ui/icon_crane.png",
+      "sha1": "c248f4f8825497575ff776052075afd909baf886",
+      "size": 62890
+    },
+    {
+      "p": "assets/ui/icon_honghaier_atk.png",
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
+    },
+    {
+      "p": "assets/ui/icon_honghaier_s1.png",
+      "sha1": "2ac0d3b6a0f621d4a6408d1da65eea0ab14d77d3",
+      "size": 26640
+    },
+    {
+      "p": "assets/ui/icon_honghaier_s2.png",
+      "sha1": "44cafbee990bf665d3295e495e787b3e37df5ab9",
+      "size": 25856
+    },
+    {
+      "p": "assets/ui/icon_honghaier_s3.png",
+      "sha1": "54c70063a4ccb12b651e0909e6c35d754239ec38",
+      "size": 21012
+    },
+    {
+      "p": "assets/ui/icon_jinjiao_atk.png",
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
+    },
+    {
+      "p": "assets/ui/icon_jinjiao_s1.png",
+      "sha1": "aeda932d91a6846293c374edde96894ccb307d2d",
+      "size": 24798
+    },
+    {
+      "p": "assets/ui/icon_jinjiao_s2.png",
+      "sha1": "dc0528ea5ad337edc03788283fd9bdc73282b8e1",
+      "size": 29405
+    },
+    {
+      "p": "assets/ui/icon_jinjiao_s3.png",
+      "sha1": "f037f861c92a9ac4ae9662fe79a6a2011bf9d889",
+      "size": 26779
+    },
+    {
+      "p": "assets/ui/icon_julingshen_atk.png",
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
+    },
+    {
+      "p": "assets/ui/icon_julingshen_s1.png",
+      "sha1": "0287189e559a4a9a6a91af714b8cff67a245caf2",
+      "size": 28071
+    },
+    {
+      "p": "assets/ui/icon_julingshen_s2.png",
+      "sha1": "425573957d2514f225f2cccfa3f774c5128cafc5",
+      "size": 32909
+    },
+    {
+      "p": "assets/ui/icon_julingshen_s3.png",
+      "sha1": "f828e5276e7ad4fe7bda4981f6969c53d02f4d95",
+      "size": 31481
+    },
+    {
+      "p": "assets/ui/icon_liushadawang_atk.png",
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
+    },
+    {
+      "p": "assets/ui/icon_liushadawang_s1.png",
+      "sha1": "90efa9cd87806e9a184a3e1430090484fce258c3",
+      "size": 27676
+    },
+    {
+      "p": "assets/ui/icon_liushadawang_s2.png",
+      "sha1": "deb0b43b0827a47a21930ff3d0902dab07ab17cd",
+      "size": 31542
+    },
+    {
+      "p": "assets/ui/icon_liushadawang_s3.png",
+      "sha1": "49fc9b2fb4d20444dfc74e75eee9c4593fc2153f",
+      "size": 27318
+    },
+    {
+      "p": "assets/ui/icon_ouyi_atk.png",
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
+    },
+    {
+      "p": "assets/ui/icon_ouyi_s1.png",
+      "sha1": "4e116cbe88f0ddc1601d850ddac3dddf98431bfd",
+      "size": 22000
+    },
+    {
+      "p": "assets/ui/icon_ouyi_s2.png",
+      "sha1": "7e9c2abfadd434cac09a0cb21c830b4998e3f642",
+      "size": 24082
+    },
+    {
+      "p": "assets/ui/icon_ouyi_s3.png",
+      "sha1": "85eec0fb51a42df7f853b66b19a2494a644aa330",
+      "size": 22816
+    },
+    {
+      "p": "assets/ui/icon_qingshe_atk.png",
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
+    },
+    {
+      "p": "assets/ui/icon_qingshe_s1.png",
+      "sha1": "5085e67fff695f854ad39f77dfc2e09353053e47",
+      "size": 31646
+    },
+    {
+      "p": "assets/ui/icon_qingshe_s2.png",
+      "sha1": "9a230b7abef7a753caddd66fa8fcb061ae1d8d8b",
+      "size": 34643
+    },
+    {
+      "p": "assets/ui/icon_qingshe_s3.png",
+      "sha1": "79bad4e28253e1562491eb98c558a72ef57e76d5",
+      "size": 33288
+    },
+    {
+      "p": "assets/ui/icon_rune_empty.png",
+      "sha1": "c93688a73c6c5fcc58e4347deeeec14dd69aa37a",
+      "size": 46768
+    },
+    {
+      "p": "assets/ui/icon_xiaobailong_atk.png",
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
+    },
+    {
+      "p": "assets/ui/icon_xiaobailong_atk_final.png",
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
+    },
+    {
+      "p": "assets/ui/icon_xiaobailong_s1.png",
+      "sha1": "8cde770033e09924f2504b3cbc85fa1c19b7ae02",
+      "size": 25887
+    },
+    {
+      "p": "assets/ui/icon_xiaobailong_s1_final.png",
+      "sha1": "b323b413b3bfa3342825f34c64ee35be8e0141d3",
+      "size": 32111
+    },
+    {
+      "p": "assets/ui/icon_xiaobailong_s2.png",
+      "sha1": "edcd3781dd6f46a90f36992ea5d127a3eb498741",
+      "size": 28854
+    },
+    {
+      "p": "assets/ui/icon_xiaobailong_s2_final.png",
+      "sha1": "9759c455db63ff74423af3967f4549c8eecc5ab4",
+      "size": 32811
+    },
+    {
+      "p": "assets/ui/icon_xiaobailong_s3.png",
+      "sha1": "af57578fad0c16b99b040c7745bf790cbe41994f",
+      "size": 30146
+    },
+    {
+      "p": "assets/ui/icon_yangjian_atk.png",
+      "sha1": "642f4599e7f3410864700ada55dc2ac3ca133fac",
+      "size": 18914
+    },
+    {
+      "p": "assets/ui/icon_yangjian_s1.png",
+      "sha1": "8e819cb7b3236b1172de1967fd1f88baf52e8c68",
+      "size": 26729
+    },
+    {
+      "p": "assets/ui/icon_yangjian_s2.png",
+      "sha1": "56999123cf2c847abb26d23c1d61d02882f7dfd1",
+      "size": 32306
+    },
+    {
+      "p": "assets/ui/icon_yangjian_s3.png",
+      "sha1": "189776d4e79db6ec1fbfc17aa1ff61c7db76e262",
+      "size": 29416
+    },
+    {
+      "p": "assets/ui/joy_base.png",
+      "sha1": "92b39dd45116459438609fe66f69b6d74008bd62",
+      "size": 62196
+    },
+    {
+      "p": "assets/ui/joy_knob.png",
+      "sha1": "14123f4297ec6f1a092bf5fe60362183f27f52f4",
+      "size": 13627
+    },
+    {
+      "p": "assets/ui/minimap_frame.png",
+      "sha1": "60e3b3a6e64d1b05320531414018830e1ce89306",
+      "size": 10359
+    },
+    {
+      "p": "assets/ui/nameplate.png",
+      "sha1": "6a20a4cbd9e45cc992d4893e49130e9a05e30768",
+      "size": 4818
+    },
+    {
+      "p": "assets/ui/rune_huo.png",
+      "sha1": "b0f9802d5266c163f99d814bec8e2513e82e1356",
+      "size": 31191
+    },
+    {
+      "p": "assets/ui/rune_jin.png",
+      "sha1": "1c0813b9be3960a3fcdad7903e284c69b5a90fd1",
+      "size": 26747
+    },
+    {
+      "p": "assets/ui/rune_mu.png",
+      "sha1": "0fc7d8f7f46d0b6dab59317e7ba2c9fc131ff7fa",
+      "size": 35337
+    },
+    {
+      "p": "assets/ui/rune_shui.png",
+      "sha1": "4a457cf78ed719ec5c7192f9f732a92b976f321f",
+      "size": 34763
+    },
+    {
+      "p": "assets/ui/rune_tu.png",
+      "sha1": "78ec78f6965d0d827464bb566b3accbe5f47bcc0",
+      "size": 26904
+    },
+    {
+      "p": "assets/ui/sk_frame_cool.png",
+      "sha1": "0042c02160868b15233d9318420b1f3411bc3b92",
+      "size": 63639
+    },
+    {
+      "p": "assets/ui/sk_frame_normal.png",
+      "sha1": "2ca507ada5f00082553f3f240b5e8766f2ed2587",
+      "size": 72874
+    },
+    {
+      "p": "assets/ui/sk_frame_ready.png",
+      "sha1": "27da2f239a9d3d7f48e40bdbd49c555fb0532844",
+      "size": 74526
+    },
+    {
+      "p": "assets/ui/status_roll.png",
+      "sha1": "3fb365bf038440126ceca1818d759dc3e78a6b60",
+      "size": 13178
+    },
+    {
+      "p": "assets/ui/topbar.png",
+      "sha1": "dc6278032171ccd66398f09a30b47ee338f9a47e",
+      "size": 36599
+    },
+    {
+      "p": "assets/yangjian_r2/flyrun01_atlas.png",
+      "sha1": "080b348923c9a4678187c127d8262552e685f62e",
+      "size": 502735
+    },
+    {
+      "p": "assets/yangjian_r2/ready02_atlas.png",
+      "sha1": "5e68a469d358f5e0beaff01c87b924f0fa832247",
+      "size": 466828
+    },
+    {
+      "p": "css/base.css",
+      "sha1": "a88603ede03009cfbaacaa451221ce602a73c59a",
+      "size": 12105
+    },
+    {
+      "p": "css/battle.css",
+      "sha1": "e33c0b44685ea75e5a8fcfe6b5ecd4acdef6507f",
+      "size": 53977
+    },
+    {
+      "p": "css/heroes-fabao.css",
+      "sha1": "aeadb5c06b5f8a78f83ea069541713d0a2054a00",
+      "size": 18533
+    },
+    {
+      "p": "css/room.css",
+      "sha1": "99d8100fe4cd117860cc5f969e03d523c0996628",
+      "size": 10304
+    },
+    {
+      "p": "css/settings.css",
+      "sha1": "4fe725081ccef5fbde0a8c536e69e909db1b3dcb",
+      "size": 11493
+    },
+    {
+      "p": "img/fabao/baiya.png",
+      "sha1": "1417c2d74205d9738a3eb0fbdf6a072760771252",
+      "size": 89435
+    },
+    {
+      "p": "img/fabao/liangren.png",
+      "sha1": "1aee80257a52dec167c3960894e8690c8eaf8272",
+      "size": 81174
+    },
+    {
+      "p": "img/fabao/yinlong.png",
+      "sha1": "037c84831f8919d9f7c74b2c7b4a3d72cc3efc61",
+      "size": 66509
+    },
+    {
+      "p": "index.html",
+      "sha1": "9590ab9661e3e8544cb7e6f6c933d5687d00b3df",
+      "size": 82699
+    },
+    {
+      "p": "js/audio.js",
+      "sha1": "be3268ff00b45880e5e0e3263d85853bb573c760",
+      "size": 34396
+    },
+    {
+      "p": "js/battle-ai.js",
+      "sha1": "466c8d3075e1a10c45288c4ea08389baed84205d",
+      "size": 28483
+    },
+    {
+      "p": "js/battle-attack.js",
+      "sha1": "51c55865d96148dcba4c54803c12adb6365f53b7",
+      "size": 13530
+    },
+    {
+      "p": "js/battle-loop.js",
+      "sha1": "570815e63e78513ef4e324a8fb11769e758e0d9c",
+      "size": 37247
+    },
+    {
+      "p": "js/battle-move.js",
+      "sha1": "6b1169508e6be5b56b76dea9e99a9d250db5771d",
+      "size": 27506
+    },
+    {
+      "p": "js/battle-query-status.js",
+      "sha1": "82c486617c1448c99610791ea8300a219fc5b30c",
+      "size": 46922
+    },
+    {
+      "p": "js/battle-rules.js",
+      "sha1": "0ccb13034b7e99182f119353bfd8f14fdd48b9a8",
+      "size": 40178
+    },
+    {
+      "p": "js/battle-setup.js",
+      "sha1": "5a6e9291814780a649c8da41d2a4885f4d03e61f",
+      "size": 43086
+    },
+    {
+      "p": "js/battle-skills-cast.js",
+      "sha1": "009685a1739e6d7055ad3d95b0c83c9d1f7176ac",
+      "size": 41986
+    },
+    {
+      "p": "js/battle-skills.js",
+      "sha1": "03d45bea07b1a6a64f06c5161345c695286d721d",
+      "size": 36587
+    },
+    {
+      "p": "js/battle-state.js",
+      "sha1": "57fc34dd80bc4171bffe57665b07861c7ee92761",
+      "size": 42120
+    },
+    {
+      "p": "js/boot.js",
+      "sha1": "4b17b46bf224d4211516a009379db8026fc28434",
+      "size": 22211
+    },
+    {
+      "p": "js/data.js",
+      "sha1": "35121c231d9037b953cec41e32a55b34cb5e47a9",
+      "size": 29968
+    },
+    {
+      "p": "js/hero-baixiang.js",
+      "sha1": "b941f192b81026645a1b491cc2d8c165da8396b8",
+      "size": 29213
+    },
+    {
+      "p": "js/hero-liusha.js",
+      "sha1": "183429d95dc894d610439b08c76f797ce94a1b9c",
+      "size": 9250
+    },
+    {
+      "p": "js/hero-visuals.js",
+      "sha1": "14a73836d2c6a67a03cd2082a2cd3572fcf5b669",
+      "size": 83299
+    },
+    {
+      "p": "js/hero-xiaobailong.js",
+      "sha1": "a717f0ebff680d8e2088bc11d2d1bf2770895c81",
+      "size": 17094
+    },
+    {
+      "p": "js/hud-icons.js",
+      "sha1": "08f6785a9e0d3bf7419ca0e9a6367fa1d6e7f7d3",
+      "size": 22312
+    },
+    {
+      "p": "js/hud-overhead.js",
+      "sha1": "7d208a4035decb9b1796004125dc5f573183a260",
+      "size": 9427
+    },
+    {
+      "p": "js/hud-scoreboard.js",
+      "sha1": "9e9e5bb516fe42434fc569e4e95eb2ca4b8924a7",
+      "size": 8533
+    },
+    {
+      "p": "js/hud-skilltree.js",
+      "sha1": "483bf48f92d7856f91d693ff93e099fee6a84fca",
+      "size": 31902
+    },
+    {
+      "p": "js/log.js",
+      "sha1": "a0a8cc64754824c23a2a024d557e72f0ae17fd97",
+      "size": 47205
+    },
+    {
+      "p": "js/net-seats.js",
+      "sha1": "f18cae67d6132ab36e1ba80d5b2e2c4e48b203dc",
+      "size": 12911
+    },
+    {
+      "p": "js/net-transport.js",
+      "sha1": "448ee3c5ccdf9f6e46b9db07d700b0434a5612bc",
+      "size": 25266
+    },
+    {
+      "p": "js/net.js",
+      "sha1": "641e74ad096fc4e98badee44ee81fa6787c14555",
+      "size": 21810
+    },
+    {
+      "p": "js/render.js",
+      "sha1": "e55ec2a7d2487bc7537ba1bebded0f4230e9d4d1",
+      "size": 140174
+    },
+    {
+      "p": "js/result.js",
+      "sha1": "cee45e3684015330483f1b0e507d2815a1ff7198",
+      "size": 8299
+    },
+    {
+      "p": "js/room.js",
+      "sha1": "329624c40b8d765f2fd5b5b3a5d41c779ab78a3d",
+      "size": 28836
+    },
+    {
+      "p": "js/router.js",
+      "sha1": "0bf2c6a8e20c35168f0a19f5f87e9465c7bad436",
+      "size": 12082
+    },
+    {
+      "p": "js/save.js",
+      "sha1": "18ade036e00aea504ece6ff57d5fe46d91e2199e",
+      "size": 7296
+    },
+    {
+      "p": "js/settings.js",
+      "sha1": "a72e5f5b7bff62494d38fbc89d0440f2beb53b63",
+      "size": 17776
+    },
+    {
+      "p": "js/sprites.js",
+      "sha1": "e97cfe14a11754b4272636955e61beba160cf8cb",
+      "size": 34029
+    },
+    {
+      "p": "js/sync-input.js",
+      "sha1": "30f511498ab6de0f26755db24e0de8516a36b602",
+      "size": 15086
+    },
+    {
+      "p": "js/sync-reconnect.js",
+      "sha1": "c00ed699177391dff0e42bc20513496418f99652",
+      "size": 16828
+    },
+    {
+      "p": "js/sync-snapshot.js",
+      "sha1": "eae89bcc22ab410b173c6bd3f3dd2c57de1247b8",
+      "size": 59897
+    },
+    {
+      "p": "js/ui-assets.js",
+      "sha1": "18e98f694c90276e2aa0f489fd629b2da8e74263",
+      "size": 4591
+    },
+    {
+      "p": "js/ui-fabao.js",
+      "sha1": "db7187c784c4ba0b1b19babfaff41afaa07100b8",
+      "size": 12819
+    },
+    {
+      "p": "js/ui-heroes.js",
+      "sha1": "48f4ce2f4e08b3a75d9e05d86b3053195af853a3",
+      "size": 18638
+    },
+    {
+      "p": "js/ui-home.js",
+      "sha1": "5cf040c5357ed31cad4b918d98eeebe7f03c84cf",
+      "size": 3072
+    },
+    {
+      "p": "js/voice-msg.js",
+      "sha1": "4e000e3dca02100c4ba68db9c963e4b1fa0ebbb9",
+      "size": 14592
+    },
+    {
+      "p": "js/voice-trtc.js",
+      "sha1": "e8837c885c41e905bd8d5b6d754f417f29cc4497",
+      "size": 19481
+    },
+    {
+      "p": "mqtt.min.js",
+      "sha1": "cb8b17a6e4574df30fc590726059b0c0e7ae5938",
+      "size": 329535
+    },
+    {
+      "p": "trtc.js",
+      "sha1": "82dc06f28c62fb005a356435b24efdc42c24deca",
+      "size": 584524
     }
   ]
 }
