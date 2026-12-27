@@ -99,17 +99,21 @@ function paintFabaoReady(X, h, sc, t){
   }
 }
 /* ============================================================
- * v398：五行符外在表现（参考原版“持符元素飘带 + 拾符元素华光”，纯视觉）
- * 读 h.rune（主机/客机由现有逻辑与快照同步），不改判定、冷却、数值、网络字段。
- * 仅 Canvas 几何 + 现有 fxGlowSprite 缓存；无 filter/blur/shadowBlur/逐帧 canvas。
- * 档位挂 QUALITY.fxArt：high=2（3 条飘带+亮芯+4 粒）/ mid=1（2 条+3 粒）/ low=0（1 条+2 粒，最简）。
+ * v400：五行符外在表现（纯视觉，按原版录屏改到“使用后有效期间”显示）
+ * - 拾到符(h.rune)不再有任何特效；useRune() 末尾调用 runeUseFx(h,t) 记录一次性爆发与有效时长。
+ * - 金(immT 无敌)：有效期内身周金色弧月/金菱环绕；木(woodT 回血)：绿色光柱 + 莲瓣底环 + 上升木叶；
+ *   火(atkT 增伤)：身侧手持红色发光小球（贴近角色，不再拉长红飘带）。
+ * - 水/土瞬时：仅在释放瞬间播放元素色光柱+莲瓣爆发；水符位移逻辑/数值/落点完全未动。
+ * - 客机同效：netVcastApply 重放 useRune 时 runeUseFx 同步记下纯视觉计时（不写入任何协议字段），
+ *   且重放结束只还原 buffs，不覆盖 _runeImmUntil/_runeWoodUntil/_runeAtkUntil。
+ * 仅 Canvas 几何 + 现有 fxGlowSprite 缓存；无 filter/blur/shadowBlur/逐帧 canvas；档位挂 QUALITY.fxArt。
  * ============================================================ */
 const RUNE_FX_STYLE = {
-  金: { a: '#ffd479', b: '#fff4c2', c: '#ffb23a', kind: 'spark' },
-  木: { a: '#7ce07c', b: '#dcffd2', c: '#37b85c', kind: 'wave' },
-  水: { a: '#6fd3ff', b: '#e4fbff', c: '#2f8fff', kind: 'wave' },
-  火: { a: '#ff3b2a', b: '#ffe0c2', c: '#ff7a28', kind: 'flame' },
-  土: { a: '#c9a06a', b: '#ffe8b8', c: '#8f6a3a', kind: 'dust' }
+  金: { a: '#ffd479', b: '#fff4c2', c: '#ffb23a' },
+  木: { a: '#7ce07c', b: '#dcffd2', c: '#37b85c' },
+  水: { a: '#6fd3ff', b: '#e4fbff', c: '#2f8fff' },
+  火: { a: '#ff3b2a', b: '#ffe0c6', c: '#ff7a28' },
+  土: { a: '#c9a06a', b: '#ffe8b8', c: '#8f6a3a' }
 };
 function runeFxDetail() {
   var Q = (typeof QUALITY !== 'undefined' && QUALITY.param) ? QUALITY.param : null;
@@ -117,123 +121,18 @@ function runeFxDetail() {
   if (typeof Q.fxArt === 'number') return Math.max(0, Math.min(2, Q.fxArt));
   return Q.glow ? 2 : 1;
 }
-/* 一条元素飘带：从角色背后向身后延伸，波浪/折线/火星各自造型 */
-function _runeRibbon(X, x0, y0, dx, len, amp, ph, col, lw, kind) {
-  X.beginPath();
-  X.moveTo(x0, y0);
-  if (kind === 'spark') {
-    X.lineTo(x0 + dx * len * 0.26, y0 + amp * (0.55 + 0.25 * Math.sin(ph)));
-    X.lineTo(x0 + dx * len * 0.48, y0 - amp * (0.50 + 0.25 * Math.cos(ph * 1.3)));
-    X.lineTo(x0 + dx * len * 0.70, y0 + amp * (0.48 + 0.25 * Math.sin(ph * 1.7)));
-    X.lineTo(x0 + dx * len, y0 - amp * 0.18);
-  } else if (kind === 'dust') {
-    X.lineTo(x0 + dx * len * 0.30, y0 + amp * 0.35);
-    X.lineTo(x0 + dx * len * 0.58, y0 - amp * 0.30);
-    X.lineTo(x0 + dx * len * 0.80, y0 + amp * 0.22);
-    X.lineTo(x0 + dx * len, y0 - amp * 0.08);
-  } else {
-    X.bezierCurveTo(x0 + dx * len * 0.30, y0 + amp * 1.15,
-                    x0 + dx * len * 0.52, y0 - amp * 0.95,
-                    x0 + dx * len * 0.70, y0 + amp * 0.38);
-    X.quadraticCurveTo(x0 + dx * len * 0.86, y0 + amp * 0.72,
-                       x0 + dx * len, y0 - amp * 0.22);
-  }
-  X.strokeStyle = col; X.lineWidth = lw; X.stroke();
+/* useRune() 末尾调用（主机/客机重放都走这里）：只记视觉计时，不改任何数值/网络 */
+function runeUseFx(h, type) {
+  if (!h || !type) return;
+  var now = (typeof G !== 'undefined' && G && typeof G.t === 'number') ? G.t : 0;
+  h._runeFxAt = now;
+  h._runeFxType = type;
+  var b = h.buffs || {};
+  if (type === '金' && b.immT > 0) h._runeImmUntil = now + b.immT;
+  else if (type === '木' && b.woodT > 0) h._runeWoodUntil = now + b.woodT;
+  else if (type === '火' && b.atkT > 0) h._runeAtkUntil = now + b.atkT;
 }
-function paintRuneAuraBack(X, h, sc, t) {
-  if (!h) return;
-  if (!h.rune) { h._runeSeen = null; return; }
-  var sty = RUNE_FX_STYLE[h.rune];
-  if (!sty) return;
-  var k = sc / 1.62;
-  if (h._runeSeen !== h.rune) { h._runeSeen = h.rune; h._runeFxAt = t; }
-  var detail = runeFxDetail();
-  var age = (h._runeFxAt === undefined) ? 99 : (t - h._runeFxAt);
-  if (age >= 0 && age < 0.72) paintRunePickBurst(X, h, sc, t, h.rune, age);
-  if (G.inView && !G.inView(h.x, h.y)) return;
-  var dx = h.face >= 0 ? -1 : 1;
-  var cx = h.x + dx * 3 * k, cy = h.y - 10 * k;
-  var pulse = 0.5 + 0.5 * Math.sin(t * 3.6 + (h.seat || 0) * 1.9);
-  var travel = h.moved ? 1 : 0.86;     // 移动时拖尾略微拉长；停下也保留小飘带，能看出持符
-  var N = detail >= 2 ? 3 : (detail === 1 ? 2 : 1);
-  X.save();
-  X.lineCap = 'round'; X.lineJoin = 'round';
-  if (detail >= 1) {
-    var gs = (52 + 6 * pulse) * k;
-    X.globalAlpha = 0.15 + 0.05 * pulse;
-    X.drawImage(fxGlowSprite(sty.a), h.x - gs / 2, h.y - 10 * k - gs / 2, gs, gs);
-  }
-  X.globalAlpha = 0.7 + 0.2 * pulse;
-  X.fillStyle = sty.a;
-  X.beginPath(); X.arc(cx, cy - 2 * k, (2.3 + 0.5 * pulse) * k, 0, 6.283); X.fill();
-  var lens = sty.kind === 'flame' ? [88, 70, 54] : (sty.kind === 'spark' ? [48, 37, 29] : [50, 39, 30]);
-  for (var i = 0; i < N; i++) {
-    var ph = t * (sty.kind === 'flame' ? 5.4 : 4.2) + i * 1.9 + (h.seat || 0);
-    var len = lens[i] * k * travel * (0.94 + 0.06 * Math.sin(t * 3 + i));
-    var amp = (sty.kind === 'flame' ? 7.4 : 5.0) * k * (0.85 + 0.15 * i);
-    var gap = sty.kind === 'flame' ? 6.4 : 4.6;
-    var yy = cy + (i - 1) * gap * k + Math.sin(ph) * 2.0 * k;
-    if (detail >= 1) {
-      X.globalAlpha = sty.kind === 'flame' ? 0.42 : 0.34;
-      _runeRibbon(X, cx, yy, dx, len, amp, ph, sty.a, (sty.kind === 'flame' ? 5.6 : 4.6) * k, sty.kind);
-    }
-    X.globalAlpha = sty.kind === 'flame' ? 0.96 : 0.92;
-    _runeRibbon(X, cx, yy, dx, len, amp, ph, sty.a, (sty.kind === 'flame' ? 2.7 : 2.2) * k, sty.kind);
-    if (detail >= 2) {
-      X.globalAlpha = 0.85;
-      _runeRibbon(X, cx, yy, dx, len * 0.92, amp * 0.8, ph, sty.b, 1.0 * k, sty.kind);
-    }
-  }
-  if (detail >= 1) {
-    /* 脚底元素细环：繁忙场景中也能一眼看出持符 */
-    X.globalAlpha = 0.34 + 0.14 * pulse;
-    X.strokeStyle = sty.a; X.lineWidth = 1.6 * k;
-    X.beginPath(); X.ellipse(h.x, h.y + 4 * k, 19 * k, 6.2 * k, 0, 0, 6.2832); X.stroke();
-  }
-  X.restore();
-}
-function paintRuneAuraFront(X, h, sc, t) {
-  if (!h || !h.rune) return;
-  var sty = RUNE_FX_STYLE[h.rune]; if (!sty) return;
-  if (G.inView && !G.inView(h.x, h.y)) return;
-  var k = sc / 1.62, detail = runeFxDetail();
-  var ph = t * 5 + (h.seat || 0);
-  X.save();
-  if (h.rune === '火') {
-    /* 火符：手/肩前跳动的小火团（原版红飘带 + 橙火芯） */
-    var fx = h.x + h.face * 8 * k, fy = h.y - 13 * k + Math.sin(t * 8.5) * 1.6 * k;
-    var fl = 1 + 0.16 * Math.sin(t * 11.5);
-    X.globalAlpha = 0.88;
-    X.fillStyle = '#ff5a2a';
-    X.beginPath(); X.moveTo(fx, fy - 8 * k * fl);
-    X.quadraticCurveTo(fx + 5.6 * k, fy - 1 * k, fx, fy + 5 * k);
-    X.quadraticCurveTo(fx - 5.6 * k, fy - 1 * k, fx, fy - 8 * k * fl); X.fill();
-    X.fillStyle = '#ffd27a';
-    X.beginPath(); X.moveTo(fx, fy - 4 * k * fl);
-    X.quadraticCurveTo(fx + 2.4 * k, fy, fx, fy + 3 * k);
-    X.quadraticCurveTo(fx - 2.4 * k, fy, fx, fy - 4 * k * fl); X.fill();
-  }
-  /* 环绕的小元素颗粒（低档 2 颗 / 中档 3 颗 / 高档 4 颗） */
-  var PN = detail >= 2 ? 4 : (detail === 1 ? 3 : 2);
-  for (var i = 0; i < PN; i++) {
-    var a = ph * (0.7 + 0.12 * i) + i * 1.7;
-    var px = h.x + Math.cos(a) * (15 + 3 * Math.sin(ph + i)) * k;
-    var py = h.y - 10 * k + Math.sin(a * 1.25 + i) * (13 + 2 * i) * k;
-    X.globalAlpha = 0.55 + 0.3 * Math.sin(ph * 1.6 + i * 2.2);
-    X.fillStyle = i % 2 ? sty.b : sty.a;
-    if (h.rune === '金') {
-      var sz = 2.6 * k;
-      X.beginPath(); X.moveTo(px, py - sz); X.lineTo(px + sz * 0.7, py); X.lineTo(px, py + sz); X.lineTo(px - sz * 0.7, py); X.closePath(); X.fill();
-    } else if (h.rune === '木') {
-      X.beginPath(); X.ellipse(px, py, 3.0 * k, 1.5 * k, a, 0, 6.283); X.fill();
-    } else if (h.rune === '土') {
-      X.fillRect(px - 1.5 * k, py - 1.5 * k, 3 * k, 3 * k);
-    } else {
-      X.beginPath(); X.arc(px, py, (h.rune === '水' ? 2.0 : 1.8) * k, 0, 6.283); X.fill();
-    }
-  }
-  X.restore();
-}
+/* 使用瞬间的元素华光：光晕 + 竖向光柱 + 莲瓣底环 + 扩散华环（0.72s 淡出） */
 function paintRunePickBurst(X, h, sc, t, type, age) {
   var sty = RUNE_FX_STYLE[type]; if (!sty) return;
   var u = clamp(age / 0.72, 0, 1), fade = 1 - u, k = sc / 1.62;
@@ -241,45 +140,220 @@ function paintRunePickBurst(X, h, sc, t, type, age) {
   var detail = runeFxDetail();
   var cx = h.x, ly = h.y + 5 * k;
   X.save();
-  var gs = (70 + 42 * u) * k;
-  X.globalAlpha = 0.62 * fade;
+  var gs = (62 + 38 * u) * k;
+  X.globalAlpha = 0.56 * fade;
   X.drawImage(fxGlowSprite(sty.a), cx - gs / 2, ly - 12 * k - gs / 2, gs, gs);
   /* 莲瓣底环：先铺半透明花瓣，再描亮边 */
-  var rr = (22 + 22 * u) * k;
+  var rr = (20 + 20 * u) * k;
   var PN = detail >= 2 ? 8 : (detail === 1 ? 6 : 4);
-  X.globalAlpha = 0.36 * fade;
+  X.globalAlpha = 0.34 * fade;
   X.fillStyle = sty.a;
   for (var j = 0; j < PN; j++) {
     var an2 = j * 6.2832 / PN + 0.3 + u * 0.35;
     X.beginPath();
     X.ellipse(cx + Math.cos(an2) * rr * 0.64, ly + Math.sin(an2) * rr * 0.25,
-              (12.5 + 6 * u) * k, (4.2 + 1.8 * u) * k, an2, 0, 6.2832); X.fill();
+              (11.5 + 5.5 * u) * k, (3.9 + 1.7 * u) * k, an2, 0, 6.2832); X.fill();
   }
   /* 竖向元素光柱（叠加发光；复刻原版符台泛光） */
   X.globalCompositeOperation = 'lighter';
-  var bw = (17 * (1 - 0.5 * u)) * k;
-  X.globalAlpha = 0.24 * fade;
+  var bw = (15 * (1 - 0.5 * u)) * k;
+  X.globalAlpha = 0.22 * fade;
   X.fillStyle = sty.a;
-  X.fillRect(cx - bw * 0.85, ly - 78 * k, bw * 1.7, 78 * k);
-  X.globalAlpha = 0.48 * fade;
+  X.fillRect(cx - bw * 0.85, ly - 72 * k, bw * 1.7, 72 * k);
+  X.globalAlpha = 0.44 * fade;
   X.fillStyle = sty.a;
-  X.fillRect(cx - bw / 2, ly - 96 * k, bw, 96 * k);
-  X.globalAlpha = 0.72 * fade;
+  X.fillRect(cx - bw / 2, ly - 88 * k, bw, 88 * k);
+  X.globalAlpha = 0.68 * fade;
   X.fillStyle = sty.b;
-  X.fillRect(cx - bw * 0.18, ly - 102 * k, bw * 0.36, 102 * k);
+  X.fillRect(cx - bw * 0.18, ly - 94 * k, bw * 0.36, 94 * k);
   /* 莲瓣亮边与扩散华环 */
-  X.globalAlpha = 0.82 * fade;
-  X.strokeStyle = sty.a; X.lineWidth = 2.2 * k;
+  X.globalAlpha = 0.80 * fade;
+  X.strokeStyle = sty.a; X.lineWidth = 2.1 * k;
   for (var i = 0; i < PN; i++) {
     var an = i * 6.2832 / PN + 0.3 + u * 0.35;
     X.beginPath();
     X.ellipse(cx + Math.cos(an) * rr * 0.64, ly + Math.sin(an) * rr * 0.25,
-              (12.5 + 6 * u) * k, (4.2 + 1.8 * u) * k, an, 0, 6.2832); X.stroke();
+              (11.5 + 5.5 * u) * k, (3.9 + 1.7 * u) * k, an, 0, 6.2832); X.stroke();
   }
-  X.globalAlpha = 0.85 * fade;
-  X.strokeStyle = sty.b; X.lineWidth = 2.2 * k;
-  X.beginPath(); X.ellipse(cx, ly, (18 + 34 * u) * k, (6.5 + 12 * u) * k, 0, 0, 6.2832); X.stroke();
+  X.globalAlpha = 0.82 * fade;
+  X.strokeStyle = sty.b; X.lineWidth = 2.1 * k;
+  X.beginPath(); X.ellipse(cx, ly, (16 + 30 * u) * k, (5.8 + 10.5 * u) * k, 0, 0, 6.2832); X.stroke();
   X.restore();
+}
+/* 木符有效期间：绿色竖光柱 + 莲瓣底环 + 本体绿光（按原版绿色符柱/莲瓣） */
+function paintRuneWoodActive(X, h, k, t, detail) {
+  var pulse = 0.5 + 0.5 * Math.sin(t * 4.2 + (h.seat || 0));
+  var cx = h.x, ly = h.y + 4 * k;
+  X.save();
+  X.globalAlpha = 0.20 + 0.05 * pulse;
+  var gs = (54 + 5 * pulse) * k;
+  X.drawImage(fxGlowSprite('#7ce07c'), cx - gs / 2, h.y - 10 * k - gs / 2, gs, gs);
+  X.globalCompositeOperation = 'lighter';
+  var pw = (1 + 0.08 * Math.sin(t * 7)) * k;
+  X.fillStyle = '#7ce07c';
+  X.globalAlpha = 0.22 + 0.05 * pulse;
+  X.fillRect(cx - 7 * k * pw, ly - 24 * k, 14 * k * pw, 24 * k);
+  X.globalAlpha = 0.16 + 0.04 * pulse;
+  X.fillRect(cx - 5.2 * k * pw, ly - 74 * k, 10.4 * k * pw, 50 * k);
+  X.fillStyle = '#dcffd2';
+  X.globalAlpha = 0.46 + 0.08 * pulse;
+  X.fillRect(cx - 1.5 * k * pw, ly - 80 * k, 3 * k * pw, 80 * k);
+  X.globalAlpha = 0.32;
+  X.fillRect(cx - 1.0 * k * pw, ly - 88 * k, 2 * k * pw, 26 * k);
+  /* 莲瓣底环（缓慢旋转，高档 8 瓣 / 中 6 / 低 4） */
+  var PN = detail >= 2 ? 8 : (detail === 1 ? 6 : 4);
+  var rot = t * 0.9 + (h.seat || 0);
+  X.fillStyle = '#7ce07c';
+  X.globalAlpha = 0.40 + 0.10 * pulse;
+  for (var j = 0; j < PN; j++) {
+    var an2 = j * 6.2832 / PN + rot;
+    X.beginPath();
+    X.ellipse(cx + Math.cos(an2) * 19 * k, ly + Math.sin(an2) * 6.2 * k, 11.5 * k, 4.0 * k, an2, 0, 6.2832); X.fill();
+  }
+  X.globalAlpha = 0.82;
+  X.strokeStyle = '#dcffd2'; X.lineWidth = 1.7 * k;
+  for (var i = 0; i < PN; i++) {
+    var an = i * 6.2832 / PN + rot;
+    X.beginPath();
+    X.ellipse(cx + Math.cos(an) * 19 * k, ly + Math.sin(an) * 6.2 * k, 11.5 * k, 4.0 * k, an, 0, 6.2832); X.stroke();
+  }
+  X.globalAlpha = 0.55 + 0.12 * pulse;
+  X.strokeStyle = '#b9f5a8'; X.lineWidth = 1.5 * k;
+  X.beginPath(); X.ellipse(cx, ly, 20.5 * k, 6.6 * k, 0, 0, 6.2832); X.stroke();
+  X.restore();
+}
+/* 木符有效期间前景：绕身缓缓上升的绿色木叶（低档 2 / 中 3 / 高 4） */
+function paintRuneWoodFront(X, h, k, t, detail) {
+  var PN = detail >= 2 ? 4 : (detail === 1 ? 3 : 2);
+  var ph0 = (h.seat || 0);
+  X.save();
+  for (var i = 0; i < PN; i++) {
+    var prog = (t * 0.52 + i * 0.27 + ph0 * 0.13) % 1;
+    var a = t * 1.8 + i * 1.7 + ph0;
+    var px = h.x + Math.sin(a) * (15 + 6 * prog) * k;
+    var py = h.y - 2 * k - prog * 36 * k;
+    X.globalAlpha = (1 - prog) * 0.80;
+    X.fillStyle = (i & 1) ? '#b9f5a8' : '#7ce07c';
+    X.beginPath(); X.ellipse(px, py, 3.3 * k, 1.6 * k, a * 0.8, 0, 6.2832); X.fill();
+  }
+  X.restore();
+}
+/* 金符有效期间：身周金色弧月环绕 + 近身金菱 + 脚底金环（对照原版 0~4.5s / 11~13s 金弧） */
+function paintRuneGoldActive(X, h, k, t, detail) {
+  var cx = h.x, cy = h.y - 10 * k;
+  var seat = (h.seat || 0);
+  var pulse = 0.5 + 0.5 * Math.sin(t * 4.5 + seat);
+  X.save();
+  X.lineCap = 'round'; X.lineJoin = 'round';
+  var N = detail >= 2 ? 3 : (detail === 1 ? 2 : 1);
+  for (var i = 0; i < N; i++) {
+    var baseA = t * 4.4 + i * 2.094 + seat;
+    var rad = (19 + (i % 2) * 4.5) * k;
+    var span = (detail >= 1 ? 0.95 : 0.78) + 0.12 * Math.sin(t * 5 + i * 1.3);
+    if (detail >= 1) {
+      X.globalAlpha = 0.28;
+      X.strokeStyle = '#ffd479'; X.lineWidth = 4.0 * k;
+      X.beginPath(); X.arc(cx, cy, rad, baseA, baseA + span); X.stroke();
+    }
+    X.globalAlpha = 0.95;
+    X.strokeStyle = '#ffd479'; X.lineWidth = 2.2 * k;
+    X.beginPath(); X.arc(cx, cy, rad, baseA, baseA + span); X.stroke();
+    if (detail >= 2) {
+      X.globalAlpha = 0.88;
+      X.strokeStyle = '#fff4c2'; X.lineWidth = 0.9 * k;
+      X.beginPath(); X.arc(cx, cy, rad, baseA + 0.07, baseA + span - 0.07); X.stroke();
+    }
+  }
+  var PN = detail >= 2 ? 4 : (detail === 1 ? 3 : 2);
+  for (var j = 0; j < PN; j++) {
+    var a = t * 5.6 + j * 1.571 + seat;
+    var px = cx + Math.cos(a) * 22 * k;
+    var py = cy + Math.sin(a * 1.27) * 14 * k;
+    var sz = (2.1 + 0.35 * Math.sin(t * 7 + j)) * k;
+    X.globalAlpha = 0.62 + 0.30 * Math.sin(t * 6 + j * 2.1);
+    X.fillStyle = (j & 1) ? '#fff4c2' : '#ffd479';
+    X.beginPath(); X.moveTo(px, py - sz); X.lineTo(px + sz * 0.72, py); X.lineTo(px, py + sz); X.lineTo(px - sz * 0.72, py); X.closePath(); X.fill();
+  }
+  X.globalAlpha = 0.42 + 0.14 * pulse;
+  X.strokeStyle = '#ffd479'; X.lineWidth = 1.5 * k;
+  X.beginPath(); X.ellipse(h.x, h.y + 4 * k, 19 * k, 6.2 * k, 0, 0, 6.2832); X.stroke();
+  X.restore();
+}
+/* 火符有效期间：角色手持红色发光小球，贴近身体（不再拉长红飘带） */
+function paintRuneFireOrb(X, h, k, t, detail) {
+  var seat = (h.seat || 0);
+  var bob = Math.sin(t * 4.6 + seat) * 1.1 * k;
+  var ox = h.x + h.face * 8.6 * k, oy = h.y - 11 * k + bob;
+  var pulse = 0.5 + 0.5 * Math.sin(t * 5.2 + seat);
+  X.save();
+  /* 角色周身淡红火光 */
+  X.globalAlpha = 0.16 + 0.05 * pulse;
+  var gs = (46 + 4 * pulse) * k;
+  X.drawImage(fxGlowSprite('#ff3b2a'), h.x - gs / 2, h.y - 10 * k - gs / 2, gs, gs);
+  /* 小红球光晕 */
+  var osz = (22 + 3 * pulse) * k;
+  X.globalAlpha = 0.56 + 0.10 * pulse;
+  X.drawImage(fxGlowSprite('#ff3b2a'), ox - osz / 2, oy - osz / 2, osz, osz);
+  /* 红球本体：红底 + 橙芯 + 白亮高光 */
+  var r = (3.15 + 0.22 * Math.sin(t * 7 + seat)) * k;
+  X.globalAlpha = 0.97; X.fillStyle = '#ff3b2a';
+  X.beginPath(); X.arc(ox, oy, r, 0, 6.2832); X.fill();
+  X.globalAlpha = 0.96; X.fillStyle = '#ff8a45';
+  X.beginPath(); X.arc(ox - r * 0.16, oy - r * 0.16, r * 0.62, 0, 6.2832); X.fill();
+  X.globalAlpha = 0.96; X.fillStyle = '#ffe6c8';
+  X.beginPath(); X.arc(ox - r * 0.34, oy - r * 0.36, r * 0.27, 0, 6.2832); X.fill();
+  /* 球顶小火舌（贴近球体的小火苗） */
+  if (detail >= 1) {
+    var sway = Math.sin(t * 9 + seat) * 1.0 * k;
+    X.globalAlpha = 0.86; X.fillStyle = '#ff6a35';
+    X.beginPath();
+    X.moveTo(ox + sway, oy - r * 2.15);
+    X.quadraticCurveTo(ox + r * 1.1, oy - r * 0.7, ox, oy - r * 0.9);
+    X.quadraticCurveTo(ox - r * 1.1, oy - r * 0.7, ox + sway, oy - r * 2.15); X.fill();
+    X.globalAlpha = 0.80; X.fillStyle = '#ffd27a';
+    X.beginPath();
+    X.moveTo(ox + sway * 0.6, oy - r * 1.55);
+    X.quadraticCurveTo(ox + r * 0.48, oy - r * 0.65, ox, oy - r * 0.8);
+    X.quadraticCurveTo(ox - r * 0.48, oy - r * 0.65, ox + sway * 0.6, oy - r * 1.55); X.fill();
+  }
+  /* 紧贴红球的火星（低档 1 / 中 2 / 高 3，不形成长拖尾） */
+  var PN = detail >= 2 ? 3 : (detail === 1 ? 2 : 1);
+  for (var i = 0; i < PN; i++) {
+    var a = t * 5.4 + i * 2.094 + seat;
+    var px = ox + Math.cos(a) * 7.2 * k;
+    var py = oy + Math.sin(a) * 5.2 * k;
+    X.globalAlpha = 0.55 + 0.38 * Math.sin(t * 7 + i * 1.9);
+    X.fillStyle = '#ffb27a';
+    X.beginPath(); X.arc(px, py, 1.15 * k, 0, 6.2832); X.fill();
+  }
+  X.restore();
+}
+function paintRuneAuraBack(X, h, sc, t) {
+  if (!h) return;
+  if (h._runeFxAt !== undefined) {
+    var age = t - h._runeFxAt;
+    if (age >= 0 && age < 0.72 && h._runeFxType) paintRunePickBurst(X, h, sc, t, h._runeFxType, age);
+  }
+  if (G.inView && !G.inView(h.x, h.y)) return;
+  var k = sc / 1.62, detail = runeFxDetail();
+  if (h._runeWoodUntil > t) paintRuneWoodActive(X, h, k, t, detail);
+  if (h._runeImmUntil > t) {
+    /* 金符脚底细环垫底（弧月在 front 绘制以免被本体遮住） */
+    var pulse = 0.5 + 0.5 * Math.sin(t * 4.5 + (h.seat || 0));
+    X.save();
+    X.globalAlpha = 0.32 + 0.12 * pulse;
+    X.strokeStyle = '#ffd479'; X.lineWidth = 1.6 * k;
+    X.beginPath(); X.ellipse(h.x, h.y + 4 * k, 19 * k, 6.2 * k, 0, 0, 6.2832); X.stroke();
+    X.restore();
+  }
+}
+function paintRuneAuraFront(X, h, sc, t) {
+  if (!h) return;
+  if (G.inView && !G.inView(h.x, h.y)) return;
+  var k = sc / 1.62, detail = runeFxDetail();
+  if (h._runeWoodUntil > t) paintRuneWoodFront(X, h, k, t, detail);
+  if (h._runeImmUntil > t) paintRuneGoldActive(X, h, k, t, detail);
+  if (h._runeAtkUntil > t) paintRuneFireOrb(X, h, k, t, detail);
 }
 /* 施法前摇表现：地面法阵 + 白色进度弧 + 上升气流 */
 function paintCast(X, h, t) {
@@ -1450,6 +1524,7 @@ const RUNE_FIX = {
   const __HL_RECTS = [];
   G.heroes.forEach(h => {
     if (!h.alive) {
+      h._runeImmUntil = 0; h._runeWoodUntil = 0; h._runeAtkUntil = 0; h._runeFxAt = -99;
       const sp = respawnPoint(h.team, h.deathX, h.deathY);
       if (inView(sp.x, sp.y)) {
         const pl = 0.5 + 0.5 * Math.sin(G.t * 5 + (h.seat || 0));
@@ -1497,7 +1572,7 @@ const RUNE_FIX = {
       X.drawImage(daoGlowSprite(), h.x - rad, h.y - 6 - rad, rad * 2, rad * 2);
       X.globalAlpha = 1;
     }
-    if (h.buffs.immT > 0) {
+    if (h.buffs.immT > 0 && !(h._runeImmUntil > G.t)) {   // v400：金符有效期间改由金色弧月表现，不叠旧金圈
       X.strokeStyle = '#ffd479'; X.lineWidth = 3; X.globalAlpha = 0.8;
       X.beginPath(); X.arc(h.x, h.y - 8, 34, 0, 6.283); X.stroke(); X.globalAlpha = 1;
     }

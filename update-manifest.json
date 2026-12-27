@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 399,
-  "version": "1.9.399",
+  "build": 400,
+  "version": "1.9.400",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -539,7 +539,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "cdb0181a23f263dc107b52cc5426fb493bd9ad5c",
+      "sha1": "160c856ee2d09635d42dc64f0ab916f772711329",
       "size": 82699
     },
     {
@@ -574,8 +574,8 @@
     },
     {
       "p": "js/battle-rules.js",
-      "sha1": "295cc8e9235d796907f10028032a67a5adfb7414",
-      "size": 39808
+      "sha1": "eba6be4dba52272f07c99ab30e16ef53e447132b",
+      "size": 40022
     },
     {
       "p": "js/battle-setup.js",
@@ -599,7 +599,7 @@
     },
     {
       "p": "js/boot.js",
-      "sha1": "0cc5e75cc8c46c29d8f2be55648a8578a08e7b90",
+      "sha1": "520517b18381b017656015f3770d9b0a95836775",
       "size": 22211
     },
     {
@@ -669,8 +669,8 @@
     },
     {
       "p": "js/render.js",
-      "sha1": "76a07722a0e03f94af391328266b6a821b71a2a2",
-      "size": 131086
+      "sha1": "b1d8b0426ceffff5086365eba40dd3988385316d",
+      "size": 134716
     },
     {
       "p": "js/result.js",

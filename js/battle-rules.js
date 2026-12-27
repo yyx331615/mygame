@@ -672,6 +672,8 @@ function useRune(h, ax, ay) {
   }
   else if (t === '火') { h.buffs.atkUp = Math.max(h.buffs.atkUp, 0.5); h.buffs.atkT = 6; setBuffSrc(h, 'atk', { rune: '火', name: '火符' }); }
   else if (t === '土') { fireProj(h, ux, uy, h.atk * 3.4, { speed: du(640), color: '#c9a06a', stun: RUNE_TU_STUN, r: 24, buffSrc: { rune: '土', name: '土符' } }); }
+  /* v400：五行符外在表现只在“使用后有效期间”显示——记一次性爆发与有效时长（纯视觉，不改判定/同步字段） */
+  if (typeof runeUseFx === 'function') runeUseFx(h, t);
   G.fx.push({ x: h.x, y: h.y - 46, txt: t + '符', t: 0.9, col: RUNE_INFO[t].c });
   if (h.isPlayer) SFX.skill();
 }
