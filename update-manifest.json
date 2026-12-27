@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 398,
-  "version": "1.9.398",
+  "build": 399,
+  "version": "1.9.399",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -539,7 +539,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "e17dd9bfa54c7a792fed36977e888ab38af33f89",
+      "sha1": "cdb0181a23f263dc107b52cc5426fb493bd9ad5c",
       "size": 82699
     },
     {
@@ -599,7 +599,7 @@
     },
     {
       "p": "js/boot.js",
-      "sha1": "f6af061670b9c0796d8148c1cefd099b3057c701",
+      "sha1": "0cc5e75cc8c46c29d8f2be55648a8578a08e7b90",
       "size": 22211
     },
     {
@@ -669,7 +669,7 @@
     },
     {
       "p": "js/render.js",
-      "sha1": "46b64932477d99a2aed912569df87b8ecf652256",
+      "sha1": "76a07722a0e03f94af391328266b6a821b71a2a2",
       "size": 131086
     },
     {

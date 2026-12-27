@@ -108,7 +108,7 @@ const RUNE_FX_STYLE = {
   金: { a: '#ffd479', b: '#fff4c2', c: '#ffb23a', kind: 'spark' },
   木: { a: '#7ce07c', b: '#dcffd2', c: '#37b85c', kind: 'wave' },
   水: { a: '#6fd3ff', b: '#e4fbff', c: '#2f8fff', kind: 'wave' },
-  火: { a: '#ff4b2b', b: '#ffd27a', c: '#ff7a28', kind: 'flame' },
+  火: { a: '#ff3b2a', b: '#ffe0c2', c: '#ff7a28', kind: 'flame' },
   土: { a: '#c9a06a', b: '#ffe8b8', c: '#8f6a3a', kind: 'dust' }
 };
 function runeFxDetail() {
@@ -166,19 +166,19 @@ function paintRuneAuraBack(X, h, sc, t) {
   X.globalAlpha = 0.7 + 0.2 * pulse;
   X.fillStyle = sty.a;
   X.beginPath(); X.arc(cx, cy - 2 * k, (2.3 + 0.5 * pulse) * k, 0, 6.283); X.fill();
-  var lens = sty.kind === 'flame' ? [70, 56, 43] : (sty.kind === 'spark' ? [48, 37, 29] : [50, 39, 30]);
+  var lens = sty.kind === 'flame' ? [88, 70, 54] : (sty.kind === 'spark' ? [48, 37, 29] : [50, 39, 30]);
   for (var i = 0; i < N; i++) {
     var ph = t * (sty.kind === 'flame' ? 5.4 : 4.2) + i * 1.9 + (h.seat || 0);
     var len = lens[i] * k * travel * (0.94 + 0.06 * Math.sin(t * 3 + i));
-    var amp = (sty.kind === 'flame' ? 6.6 : 5.0) * k * (0.85 + 0.15 * i);
-    var gap = sty.kind === 'flame' ? 6.0 : 4.6;
+    var amp = (sty.kind === 'flame' ? 7.4 : 5.0) * k * (0.85 + 0.15 * i);
+    var gap = sty.kind === 'flame' ? 6.4 : 4.6;
     var yy = cy + (i - 1) * gap * k + Math.sin(ph) * 2.0 * k;
     if (detail >= 1) {
       X.globalAlpha = sty.kind === 'flame' ? 0.42 : 0.34;
       _runeRibbon(X, cx, yy, dx, len, amp, ph, sty.a, (sty.kind === 'flame' ? 5.6 : 4.6) * k, sty.kind);
     }
     X.globalAlpha = sty.kind === 'flame' ? 0.96 : 0.92;
-    _runeRibbon(X, cx, yy, dx, len, amp, ph, sty.a, (sty.kind === 'flame' ? 2.5 : 2.2) * k, sty.kind);
+    _runeRibbon(X, cx, yy, dx, len, amp, ph, sty.a, (sty.kind === 'flame' ? 2.7 : 2.2) * k, sty.kind);
     if (detail >= 2) {
       X.globalAlpha = 0.85;
       _runeRibbon(X, cx, yy, dx, len * 0.92, amp * 0.8, ph, sty.b, 1.0 * k, sty.kind);
