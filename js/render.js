@@ -710,17 +710,8 @@ function drawAmbient() {
         X.drawImage(pt, px, py, p.sz, p.sz);
       }
     }
-    /* 5) 前景草叶/藤蔓剪影：屏幕底边 2 张平铺，视差 1.15×（比场景慢），alpha≤0.85（烘焙 0.85 × 0.80），
-          位于 canvas 内、#hud 之下，不拦截任何 HUD 点击 */
-    var fg = A.fg_tuft;
-    if (envImgOk(fg)) {
-      var fw = vw * 0.54, fh = fw * 64 / 256;
-      var foff = ((camx * zm * 1.15) % fw + fw) % fw, fx = -foff;
-      var fy = vh - fh + 3;
-      X.globalAlpha = 0.80;
-      X.drawImage(fg, 0, 64, 256, 64, fx, fy, fw, fh);
-      X.drawImage(fg, 0, 64, 256, 64, fx + fw, fy, fw, fh);
-    }
+    /* 5) 前景草叶/藤蔓剪影：v397 按用户反馈停用（屏幕底边随镜头 1.15× 视差的“阴影”观感即为此层）；
+          素材与预载保留，仅不再绘制，避免底边黑影跟随角色/镜头移动 */
   }
 
   X.globalAlpha = 1;
