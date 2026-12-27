@@ -1,0 +1,14 @@
+P0 战斗 HUD 本地字体授权说明（均可商用，随包分发）
+1) font_ui_cn_bold.woff2
+   来源：Noto Sans CJK SC Bold（NotoSansCJK-Bold.ttc，SC 子字面）
+   许可：SIL Open Font License 1.1 (OFL-1.1)
+   说明：允许免费使用、修改、再分发与商业用途；保留版权声明；字体不得单独出售。
+   版权：Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+         Noto is a trademark of Google LLC.
+   许可全文：https://openfontlicense.org/open-font-license-official-text/
+2) font_ui_num.woff2
+   来源：DejaVu Sans Mono Bold (DejaVuSansMono-Bold.ttf)
+   许可：Bitstream Vera Fonts / DejaVu Fonts License（可商用、可再分发、可修改）
+   版权：Copyright (c) 2003 Bitstream, Inc.; DejaVu changes are in public domain.
+   许可全文：https://dejavu-fonts.github.io/License.html
+说明：本目录字体为原字体按游戏常用字/ASCII 子集化后的 woff2，仅用于本游戏 HUD；缺字自动回退系统字体，不产生白块。
