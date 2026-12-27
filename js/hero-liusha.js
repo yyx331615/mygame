@@ -10,7 +10,7 @@
 /* 流沙大王·原版特效贴图 + 骨鱼之灵/流沙河机制 */
 var LIUSHA_PASSIVE_ICON = "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/I1K9b8RwooPO15xrU5rcdqvbnXc";
 var BAIXIANG_PASSIVE_ICON = "https://aka.doubaocdn.com/s/NPVq29Nk4O";
-var BAIXIANG_ATK_ICON = "https://aka.doubaocdn.com/s/TfQKtCQzbx";
+var BAIXIANG_ATK_ICON = "assets/ui/icon_baixiangwang_atk.png";   // P0：本地白金色线描普攻图标
 var LIUSHA_TEX = {
   bone:  "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/hfETWAg4IoAKOMx8NpUcFMKvnng",
   sand1: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/C6AybBPRoo6xCx6cuQcMj73nnBh",

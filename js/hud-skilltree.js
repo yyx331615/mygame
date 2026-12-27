@@ -8,9 +8,33 @@
  * 加载约定：各模块为普通 script 标签，共享全局作用域，必须按 index.html 引用顺序执行；
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
  * ============================================================ */
-/* ---------- 左侧英雄技能树面板 ---------- */
-let skTreeCollapsed = false;
+/* ---------- 左侧英雄技能树面板（P0：默认折叠，顶栏 #skEntry 展开；折叠态不建行、不刷 DOM） ---------- */
+let skTreeCollapsed = true, skTreeInited = false, skTreeMe = null;
+function syncSkEntry() {
+  var b = null;
+  try { b = (typeof G !== 'undefined' && G && G.skEntry) || document.getElementById('skEntry'); } catch (e) {}
+  if (!b) return;
+  var open = !skTreeCollapsed;
+  var want = open ? 'true' : 'false';
+  if (b.getAttribute('aria-expanded') !== want) b.setAttribute('aria-expanded', want);
+  var ttl = open ? '收起技能树' : '展开技能树';
+  if (b.title !== ttl) b.title = ttl;
+  if (b.classList.contains('on') !== open) b.classList.toggle('on', open);
+  var sp = b.querySelector && b.querySelector('span');
+  if (sp && sp.textContent !== '技能树') sp.textContent = '技能树';
+}
 function buildSkillTree(me) {
+  skTreeMe = me || (typeof G !== 'undefined' && G && G.heroes && G.heroes[0]) || null;
+  skTreeCollapsed = true; skTreeInited = false;
+  closeSkInfo();
+  var tree = $('#sktree'); if (!tree) return;
+  if (skTreeMe) { skTreeMe.treeRows = null; skTreeMe.treeHead = null; skTreeMe.treeEl = tree; }
+  if (tree.firstChild) tree.innerHTML = '';
+  tree.classList.add('collapsed');
+  tree.style.display = 'none';
+  syncSkEntry();
+}
+function buildSkillTreeDOM(me) {
   const tree = $('#sktree'); if (!tree || !me) return;
   tree.innerHTML = '';
   me.treeRows = [];
@@ -18,23 +42,15 @@ function buildSkillTree(me) {
   head.className = 'tHead';
   head.innerHTML = '<span>技能树</span><em id="skPts"></em><button type="button" id="skToggle" class="tToggle" aria-label="收起技能树" title="收起技能树">−</button>';
   tree.appendChild(head);
-  tree.classList.toggle('collapsed', skTreeCollapsed);
   const skBtn = head.querySelector('.tToggle');
   if (skBtn) {
-    skBtn.textContent = skTreeCollapsed ? '+' : '−';
-    const lab = skTreeCollapsed ? '展开技能树' : '收起技能树';
-    if (skBtn.setAttribute) skBtn.setAttribute('aria-label', lab);
-    skBtn.title = lab;
+    skBtn.textContent = '−';
+    if (skBtn.setAttribute) skBtn.setAttribute('aria-label', '收起技能树');
+    skBtn.title = '收起技能树';
     if (skBtn.addEventListener) skBtn.addEventListener('pointerdown', ev => { ev.stopPropagation(); });
     if (skBtn.addEventListener) skBtn.addEventListener('click', ev => {
       ev.preventDefault(); ev.stopPropagation();
-      skTreeCollapsed = !skTreeCollapsed;
-      tree.classList.toggle('collapsed', skTreeCollapsed);
-      skBtn.textContent = skTreeCollapsed ? '+' : '−';
-      const lb = skTreeCollapsed ? '展开技能树' : '收起技能树';
-      if (skBtn.setAttribute) skBtn.setAttribute('aria-label', lb);
-      skBtn.title = lb;
-      if (skTreeCollapsed) closeSkInfo();
+      collapseSkillTree();
     });
   }
   me.treeHead = head.querySelector('em');
@@ -44,7 +60,11 @@ function buildSkillTree(me) {
     const el = document.createElement('div');
     el.className = 'tRow';
     const ic = document.createElement('div'); ic.className = 'ic';
-    if (r.icon) { const im = document.createElement('img'); im.src = r.icon; im.draggable = false; ic.appendChild(im); }
+    if (r.icon) {
+      const im = document.createElement('img'); im.src = r.icon; im.alt = ''; im.draggable = false;
+      im.addEventListener('error', () => { im.style.display = 'none'; const t0 = document.createElement('i'); t0.textContent = '技'; ic.appendChild(t0); }, { once: true });
+      ic.appendChild(im);
+    }
     else { const t = document.createElement('i'); t.textContent = '天'; ic.appendChild(t); }
     const nm = document.createElement('div'); nm.className = 'nm';
     nm.innerHTML = '<b>' + r.name + '</b>' +
@@ -69,6 +89,31 @@ function buildSkillTree(me) {
   });
   me.treeEl = tree;
   refreshTree();
+}
+function openSkillTree() {
+  if (!skTreeMe) return;
+  const tree = $('#sktree'); if (!tree) return;
+  skTreeCollapsed = false; skTreeInited = true;
+  tree.style.display = '';
+  tree.classList.remove('collapsed');
+  buildSkillTreeDOM(skTreeMe);
+  if (typeof layoutHUD === 'function') layoutHUD();
+  syncSkEntry();
+}
+function collapseSkillTree() {
+  skTreeCollapsed = true; skTreeInited = false;
+  closeSkInfo();
+  if (skTreeMe) { skTreeMe.treeRows = null; skTreeMe.treeHead = null; }
+  const tree = $('#sktree');
+  if (tree) {
+    if (tree.firstChild) tree.innerHTML = '';
+    tree.classList.add('collapsed');
+    tree.style.display = 'none';
+  }
+  syncSkEntry();
+}
+function toggleSkillTree() {
+  if (skTreeCollapsed) openSkillTree(); else collapseSkillTree();
 }
 /* ---------- 技能树详情浮层：点一行弹出该技能每级加成 ---------- */
 function escHtml(t) {
@@ -265,6 +310,7 @@ function hudWidth(el, v) { if (el && el._wv !== v) { el._wv = v; el.style.width 
 function hudCls(el, v) { if (el && el._cv !== v) { el._cv = v; el.className = v; } }
 function hudOpacity(el, v) { if (el && el._ov !== v) { el._ov = v; el.style.opacity = v; } }
 function refreshTree() {
+  if (skTreeCollapsed || !skTreeInited) return;   // P0：折叠态不写任何技能树 DOM
   const me = G && G.heroes && G.heroes[0];
   if (!me || !me.treeRows) return;
   if (me.treeHead) {
@@ -293,42 +339,80 @@ function layoutHUD() {
     el.style.left = (APPW - (1188 - b.x) * k - r) + 'px';
     el.style.top = (APPH - (540 - b.y) * k - r) + 'px';
     if (!el.querySelector) return;
-    el.querySelectorAll('.lb').forEach(s => { s.style.fontSize = Math.max(8, Math.round(13 * k)) + 'px'; });
+    el.querySelectorAll('.lb').forEach(s => { s.style.fontSize = '12px'; });
     const rn = el.querySelector('.rn');
-    if (rn) rn.style.fontSize = Math.max(12, Math.round(24 * k)) + 'px';
+    if (rn) rn.style.fontSize = '12px';
     const cd = el.querySelector('.cd');
-    if (cd) cd.style.fontSize = Math.max(10, Math.round(18 * k)) + 'px';
+    if (cd) cd.style.fontSize = '15px';
   });
   const me0 = G && G.heroes && G.heroes[0];
   if (me0 && me0.treeEl) me0.treeEl.style.transform = 'scale(' + (Math.min(k, 0.95)).toFixed(3) + ')';
+  /* P0 验收补项⑤：小地图描金玻璃框跟着 miniBox 尺寸/位置走（CSS border-image 叠加，不占 canvas 绘制） */
+  try {
+    if (typeof miniBox === 'function' && typeof VW === 'number' && VW > 0 && typeof VH === 'number' && VH > 0) {
+      let mf = document.getElementById('miniFrame');
+      if (!mf) {
+        const hud = document.getElementById('hud');
+        if (hud) { mf = document.createElement('div'); mf.id = 'miniFrame'; mf.setAttribute('aria-hidden', 'true'); hud.insertBefore(mf, hud.firstChild); }
+      }
+      if (mf) {
+        const MG = miniBox(), sx = APPW / VW, sy = APPH / VH;
+        mf.style.left = (MG.mx * sx - 2) + 'px';
+        mf.style.top = (MG.my * sy - 2) + 'px';
+        mf.style.width = (MG.MW * sx + 4) + 'px';
+        mf.style.height = (MG.MS * sy + 4) + 'px';
+      }
+    }
+  } catch (eMf) {}
 }
-/* v354：技能冷却/蓄力指针。--cda 为从正上方起顺时针旋转角度，转满 360° 即冷却完成 */
+/* P0：按钮三态类切换（常态 / 冷却变暗 cooling / 可用金边呼吸 ready），只切 class，不改计时与布局 */
+function skState(el, st) {
+  if (!el || !el.classList) return;
+  const cool = st === 'cooling';
+  const ready = st === 'ready';
+  if (el.classList.contains('cooling') !== cool) el.classList.toggle('cooling', cool);
+  if (el.classList.contains('ready') !== ready) el.classList.toggle('ready', ready);
+}
+/* v354：技能冷却/蓄力指针。--cda 为从正上方起顺时针旋转角度，转满 360° 即冷却完成
+   P0：保留原 conic-gradient 指针逻辑，同时恢复圆内 15px 居中冷却数字（.cdNum）；清空时不动其他子节点 */
 function cdSpinClear(c) {
   if (!c) return;
-  /* v380：已经是「无指针」状态就直接返回，避免每 0.1 秒清一遍 class / 自定义属性 */
-  if (!c.classList.contains('charge') && !c.classList.contains('cool') && c._cdaV === '') return;
-  if (c.classList.contains('charge')) c.classList.remove('charge');
-  if (c.classList.contains('cool')) c.classList.remove('cool');
-  if (c.style.removeProperty) c.style.removeProperty('--cda');
-  c._cdaV = '';                       // v357：清掉逐帧指针的角度缓存，下次显示时一定会重写
+  let changed = false;
+  if (c.classList.contains('charge')) { c.classList.remove('charge'); changed = true; }
+  if (c.classList.contains('cool')) { c.classList.remove('cool'); changed = true; }
+  if (c._cdaV) {
+    if (c.style.removeProperty) c.style.removeProperty('--cda');
+    c._cdaV = '';
+    changed = true;
+  }
+  if (c._num && c._num.textContent) { c._num.textContent = ''; changed = true; }
+  const b = c.parentElement;
+  if (b && b.classList && b.classList.contains('cooling')) { b.classList.remove('cooling'); changed = true; }
+  return changed;
 }
-function cdSpinShow(c, p, charge) {
+function cdSpinShow(c, p, charge, label) {
   if (!c) return;
   const deg = Math.max(0, Math.min(1, Number(p) || 0)) * 360;
   const vs = deg.toFixed(1) + 'deg';
   const cls = charge ? 'charge' : 'cool';
-  /* v380：同一种指针已在显示时只更新角度，不再先清 class 再加回来（每 0.1 秒一次的无谓样式失效） */
+  const txt = label == null ? '' : String(label);
+  const b = c.parentElement;
+  /* v380：同一种指针已在显示时只更新角度/数字，不再先清 class 再加回来（每 0.1 秒一次的无谓样式失效） */
   if (c.classList.contains(cls) && c.style.display === 'flex') {
     if (c._cdaV !== vs) { c._cdaV = vs; if (c.style.setProperty) c.style.setProperty('--cda', vs); }
+    if (c._num && c._num.textContent !== txt) c._num.textContent = txt;
+    if (b) skState(b, 'cooling');
     spinKick();
     return;
   }
   cdSpinClear(c);
   c.style.display = 'flex';
   c.classList.add(cls);
-  if (c.textContent) c.textContent = '';
+  if (c._num) { if (c._num.textContent !== txt) c._num.textContent = txt; }
+  else if (c.textContent) c.textContent = '';
   if (c.style.setProperty) c.style.setProperty('--cda', vs);
   c._cdaV = vs;
+  if (b) skState(b, 'cooling');
   spinKick();                         // v357：一显示指针就点火逐帧推进（幂等：已在跑则什么都不做）
 }
 /* v357：冷却 / 蓄力指针逐帧推进。
@@ -415,8 +499,8 @@ function updateHUD() {
     hudText(G.tb0b, String(Math.floor(a)));
     hudText(G.tb1b, String(Math.floor(b)));
     const cnt0 = G.points.filter(p => p.owner === 0).length, cnt1 = G.points.filter(p => p.owner === 1).length;
-    hudText(G.tb0p, '据点 ' + cnt0);
-    hudText(G.tb1p, '据点 ' + cnt1);
+    hudText(G.tb0p, '我方据点 ' + cnt0);
+    hudText(G.tb1p, '敌方据点 ' + cnt1);
     G.heroes.forEach(h => { if (h.hudDot) hudOpacity(h.hudDot, h.alive ? '1' : '0.25'); });
     const left = Math.max(0, CFG.duration - G.t);
     const st = G.final.team >= 0 ? ('决胜 ' + Math.ceil(G.final.t) + 's') : (G.t < CFG.treeOpen ? '桃树 ' + Math.ceil(CFG.treeOpen - G.t) + 's 后开花' : '夺桃中');
@@ -455,46 +539,48 @@ function updateHUD() {
         const n = (me.skChg && me.skChg[i]) | 0;
         const mx = sd.charges | 0;
         if (chgEl) { chgEl.textContent = n; chgEl.style.display = n > 0 ? 'block' : 'none'; }
-        if (charging) { cdSpinShow(c, castP, true); el.classList.remove('ready'); return; }
+        if (charging) { cdSpinShow(c, castP, true, ''); return; }
         if (n < mx) {
           const total = skillCd(me, i);
           const t = (me.skChgT && me.skChgT[i]) || 0;
-          cdSpinShow(c, total > 0 ? t / total : 1, false);
-          el.classList.remove('ready');
+          cdSpinShow(c, total > 0 ? Math.max(0, Math.min(1, t / total)) : 1, false, t > 0 ? Math.ceil(t) : '');
         } else {
-          cdSpinClear(c); c.style.display = 'none'; el.classList.add('ready');
+          cdSpinClear(c); c.style.display = 'none'; skState(el, 'ready');
         }
         return;
       }
       if (chgEl) chgEl.style.display = 'none';
       /* 蓄力类技能前摇期间显示随蓄力进度转圈的指针 */
-      if (charging) { cdSpinShow(c, castP, true); el.classList.remove('ready'); return; }
-      cdSpinClear(c);
+      if (charging) { cdSpinShow(c, castP, true, ''); return; }
       /* 白象王·旋枪落地态：2 技能键常亮显示“收”，点击即收回（不显示冷却指针） */
       if (i === 2 && me.def.id === 'baixiangwang' && me.bxSpear) {
-        if (me.bxSpear.state === 2) { c.style.display = 'flex'; c.textContent = '收'; el.classList.add('ready'); return; }
-        c.style.display = 'none'; el.classList.remove('ready'); return;
+        if (me.bxSpear.state === 2) {
+          cdSpinClear(c);
+          c.style.display = 'flex';
+          if (c._num) c._num.textContent = '收'; else c.textContent = '收';
+          skState(el, 'ready');
+          return;
+        }
+        cdSpinClear(c); c.style.display = 'none'; skState(el, 'normal'); return;
       }
-      const cd = me.cds[i];
+      const cd = me.cds[i] || 0;
       if (cd > 0) {
         const total = skillCd(me, i);
-        cdSpinShow(c, total > 0 ? 1 - cd / total : 1, false);
-        el.classList.remove('ready');
-      } else { c.style.display = 'none'; el.classList.add('ready'); }
+        cdSpinShow(c, total > 0 ? 1 - cd / total : 1, false, Math.ceil(cd));
+      } else { cdSpinClear(c); c.style.display = 'none'; skState(el, 'ready'); }
     } else if (i === 3) {
       const has = !!me.rune;
       const rn = el._rn || el.querySelector('.rn');
       if (rn) rn.textContent = has ? me.rune : '符';
-      el.style.opacity = has ? 1 : 0.62;
-      el.classList.toggle('ready', has);
+      el.style.opacity = has ? 1 : 0.9;
+      skState(el, has ? 'ready' : 'normal');
       cdSpinClear(c); c.style.display = 'none';
     } else {
-      const cd = me.craneCd;
+      const cd = me.craneCd || 0;
       if (cd > 0) {
         const total = (me.craneMax || 30) * ((typeof fabaoActive === 'function' && fabaoActive(me, 'ruyi')) ? 0.60 : 1);
-        cdSpinShow(c, total > 0 ? 1 - cd / total : 1, false);
-        el.classList.remove('ready');
-      } else { cdSpinClear(c); c.style.display = 'none'; el.classList.add('ready'); }
+        cdSpinShow(c, total > 0 ? 1 - cd / total : 1, false, Math.ceil(cd));
+      } else { cdSpinClear(c); c.style.display = 'none'; skState(el, 'ready'); }
     }
   });
   /* 小白龙专属：普攻键=龙斩（6 秒冷却显示指针+终式图标切换）；龙突/龙舞在终式就绪或神威期间切换为终式图标 */
@@ -507,9 +593,8 @@ function updateHUD() {
       const cd0 = me.xblAtkCd || 0;
       if (cd0 > 0) {
         const total = 6 * (me.cdMul || 1);
-        cdSpinShow(ac, total > 0 ? 1 - cd0 / total : 1, false);
-        me.atkEl.classList.remove('ready');
-      } else { cdSpinClear(ac); ac.style.display = 'none'; me.atkEl.classList.add('ready'); }
+        cdSpinShow(ac, total > 0 ? 1 - cd0 / total : 1, false, Math.ceil(cd0));
+      } else { cdSpinClear(ac); ac.style.display = 'none'; skState(me.atkEl, 'ready'); }
     }
     const dstrong = xblFinaleReady(me, 1), sstrong = xblFinaleReady(me, 2);
     [['s0', dstrong], ['s1', sstrong]].forEach((q, k) => {
@@ -517,6 +602,11 @@ function updateHUD() {
       const u = q[1] ? XBL_ART[q[0] + '_1'] : XBL_ART[q[0]];
       if (u && el._imgSrc !== u) { el._img.src = u; el._imgSrc = u; }
     });
+  } else if (me.atkEl) {
+    /* 普通英雄普攻键常驻可用态（金边呼吸），冷却/蓄力由上面各技能槽处理 */
+    const ac = me.atkEl._cd || me.atkEl.querySelector('.cd');
+    if (ac && ac.style.display !== 'none') { cdSpinClear(ac); ac.style.display = 'none'; }
+    skState(me.atkEl, 'ready');
   }
   refreshTree();
 }

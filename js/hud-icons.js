@@ -160,25 +160,39 @@ const GLYPH = {
 };
 /* 原版技能图标（APK UI\Icon\SkillIcon 导出，Skill02/03/04 = 技能1/2/3） */
 var SKILL_ICONS = {
-  ouyi: ["https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UZUmbEeFBolRiix2cqucJpEWnSf", "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/EghGbssVJoNn6Xxi9EacxSmenhY", "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RHBqbZdB5oSvsPxjJkgcHp8jnF5"],
-  honghaier: ["https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Ql52bmSrsoGzQSxWOC1cIrQHnKh", "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BgvZb7YrIoXkTxxamJTcKgiRnPc", "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/W4CGb6tgWopTd7xDla6cvdG3nrl"],
-  qingshe: ["https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ID4jbIk1WocGzgxTqBCckrycnSc", "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/O6zUbWedwoJMktxVed1cdS4anhh", "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PHM3bjFACozXAxxG3licsuDVnUb"],
-  change: ["https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IgEYb1lMaoNWZSxSYyCcbEhfnGL", "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PnWibDEfeoLVdDx5Kg2cZQLsnhh", "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/D6AJbOY0yoSzt4xZTLVcTqYrneg"],
-  anglidaxian: ["https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IiIpbwD6to8gE2xodfec9a85nCg", "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HSrUbBVR7oSvtBx3kzCcqRlHnFo", "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AguFbeHZYoozk9xYuTkc94iwnEh"],
-  jinjiao: ["https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WJQfbTxbEoJNWMxfu4WcSC5inye", "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BaQ2bfdUCoK5mGxboaTc1QJznXc", "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/A2LTb9leHobl4PxLYY4cf2WSnNh"],
-  yangjian: ["https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LAX5b8N29oo2UdxSZZlcaL1kn3g", "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Dt3jblVANoxcSxxGkoQcMyp4nLc", "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FX9rbw7VRoazf7x0yeycm0L6nJd"],
-  julingshen: ["https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Ht9rbQJfVo7y0SxRyXtcapkknPh", "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QhEtbovkUopVyvx2Rw6cM88Fn8c", "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HatYbxMehomN0zxGnuzcq3MJnde"],
-  liushadawang: ["https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/EgyfbsM2woe0xvx7HNfcQUvSncg", "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ULUibDkM6oqMDzxvb0NcpEX5nig", "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SwKbb8Tgyo9uA6xfobyczekfnNg"],
-  baixiangwang: ["https://aka.doubaocdn.com/s/zw4A8aVy00", "https://aka.doubaocdn.com/s/ToDURLFBxh", "https://aka.doubaocdn.com/s/LgeIiVThHs"],
-  xiaobailong: ["https://aka.doubaocdn.com/s/hMdgT3hRdy", "https://aka.doubaocdn.com/s/A03UMD96bM", "https://aka.doubaocdn.com/s/HHO3vfqc3t"]
+  ouyi: ["assets/ui/icon_ouyi_s1.png", "assets/ui/icon_ouyi_s2.png", "assets/ui/icon_ouyi_s3.png"],
+  honghaier: ["assets/ui/icon_honghaier_s1.png", "assets/ui/icon_honghaier_s2.png", "assets/ui/icon_honghaier_s3.png"],
+  qingshe: ["assets/ui/icon_qingshe_s1.png", "assets/ui/icon_qingshe_s2.png", "assets/ui/icon_qingshe_s3.png"],
+  change: ["assets/ui/icon_change_s1.png", "assets/ui/icon_change_s2.png", "assets/ui/icon_change_s3.png"],
+  anglidaxian: ["assets/ui/icon_anglidaxian_s1.png", "assets/ui/icon_anglidaxian_s2.png", "assets/ui/icon_anglidaxian_s3.png"],
+  jinjiao: ["assets/ui/icon_jinjiao_s1.png", "assets/ui/icon_jinjiao_s2.png", "assets/ui/icon_jinjiao_s3.png"],
+  yangjian: ["assets/ui/icon_yangjian_s1.png", "assets/ui/icon_yangjian_s2.png", "assets/ui/icon_yangjian_s3.png"],
+  julingshen: ["assets/ui/icon_julingshen_s1.png", "assets/ui/icon_julingshen_s2.png", "assets/ui/icon_julingshen_s3.png"],
+  liushadawang: ["assets/ui/icon_liushadawang_s1.png", "assets/ui/icon_liushadawang_s2.png", "assets/ui/icon_liushadawang_s3.png"],
+  baixiangwang: ["assets/ui/icon_baixiangwang_s1.png", "assets/ui/icon_baixiangwang_s2.png", "assets/ui/icon_baixiangwang_s3.png"],
+  xiaobailong: ["assets/ui/icon_xiaobailong_s1.png", "assets/ui/icon_xiaobailong_s2.png", "assets/ui/icon_xiaobailong_s3.png"]
 };
 /* 小白龙专属图标：普攻键=龙斩（Skill01），终式态切到 Skill01_1 / Skill02_1 / Skill03_1 */
 var XBL_ART = {
-  atk: "https://aka.doubaocdn.com/s/3jaefQWtUI",
-  atk1: "https://aka.doubaocdn.com/s/rbVKRDED8f",
-  s0: "https://aka.doubaocdn.com/s/hMdgT3hRdy", s0_1: "https://aka.doubaocdn.com/s/bNjcdi4h8j",
-  s1: "https://aka.doubaocdn.com/s/A03UMD96bM", s1_1: "https://aka.doubaocdn.com/s/YsFeu4mpaF",
-  s2: "https://aka.doubaocdn.com/s/HHO3vfqc3t"
+  atk: "assets/ui/icon_xiaobailong_atk.png",
+  atk1: "assets/ui/icon_xiaobailong_atk_final.png",
+  s0: "assets/ui/icon_xiaobailong_s1.png", s0_1: "assets/ui/icon_xiaobailong_s1_final.png",
+  s1: "assets/ui/icon_xiaobailong_s2.png", s1_1: "assets/ui/icon_xiaobailong_s2_final.png",
+  s2: "assets/ui/icon_xiaobailong_s3.png"
+};
+/* P0：每英雄普攻图标（3 技能 + 1 普攻 = 4 张 128×128 本地白金色线描图标） */
+var ATK_ICONS = {
+  ouyi: "assets/ui/icon_ouyi_atk.png",
+  honghaier: "assets/ui/icon_honghaier_atk.png",
+  qingshe: "assets/ui/icon_qingshe_atk.png",
+  change: "assets/ui/icon_change_atk.png",
+  anglidaxian: "assets/ui/icon_anglidaxian_atk.png",
+  jinjiao: "assets/ui/icon_jinjiao_atk.png",
+  yangjian: "assets/ui/icon_yangjian_atk.png",
+  julingshen: "assets/ui/icon_julingshen_atk.png",
+  liushadawang: "assets/ui/icon_liushadawang_atk.png",
+  baixiangwang: "assets/ui/icon_baixiangwang_atk.png",
+  xiaobailong: "assets/ui/icon_xiaobailong_atk.png"
 };
 function pxIcon(kind, hue) {
   const S = 96, cv = document.createElement('canvas');
@@ -237,14 +251,14 @@ function buildHUD() {
   const pi = peachDataURL(3);
   if (pi) document.documentElement.style.setProperty('--pi', 'url(' + pi + ')');
   const mkBox = (tm) => {
-    const d = document.createElement('div'); d.className = 'tbBox';
+    const d = document.createElement('div'); d.className = 'tbBox tb' + tm;
     if (G.testMode) {
       d.innerHTML = tm
         ? '<i class="pIco"></i><b class="t1">3000</b><i>/3000</i><i class="ptn" style="font-style:normal;font-size:10px;opacity:.85;margin-left:5px">木桩·金角</i>'
         : '<b class="t0">玩家</b><i class="ptn" style="font-style:normal;font-size:10px;opacity:.85;margin-left:5px">测试模式</i>';
     } else {
       d.innerHTML = '<i class="pIco"></i><b class="t' + tm + '">0</b><i>/1000</i>' +
-        '<i class="ptn" style="font-style:normal;font-size:10px;opacity:.85;margin-left:5px">据点 0</i><div class="dots"></div>';
+        '<i class="ptn" style="font-style:normal;font-size:11px;opacity:.92;margin-left:5px">我方据点 0</i><div class="dots"></div>';
     }
     tb.appendChild(d); return d;
   };
@@ -259,6 +273,17 @@ function buildHUD() {
   const c = document.createElement('div'); c.className = 'clock';
   c.innerHTML = '10:00<s>夺桃</s>';
   tb.appendChild(c); G.clock = c;
+  /* P0：技能树默认折叠，顶栏入口按钮负责展开/收起（不整体重排 HUD，只恢复左侧让出的战场区域） */
+  const skEnt = document.createElement('button');
+  skEnt.type = 'button'; skEnt.id = 'skEntry'; skEnt.className = 'skEntry';
+  skEnt.setAttribute('aria-expanded', 'false'); skEnt.setAttribute('aria-controls', 'sktree');
+  skEnt.title = '展开技能树'; skEnt.innerHTML = '<i></i><span>技能树</span>';
+  skEnt.addEventListener('pointerdown', ev => { ev.stopPropagation(); });
+  skEnt.addEventListener('click', ev => {
+    ev.preventDefault(); ev.stopPropagation();
+    if (typeof toggleSkillTree === 'function') toggleSkillTree();
+  });
+  tb.appendChild(skEnt); G.skEntry = skEnt;
 
   const sk = document.getElementById('skills'); sk.innerHTML = '';
   const me = G.heroes[0];
@@ -269,10 +294,27 @@ function buildHUD() {
   const mk = (cls, cx, cy, r, icon, extra) => {
     const d = document.createElement('div');
     d.className = 'sk' + (cls ? ' ' + cls : '');
-    if (icon.img) { const im = document.createElement('img'); im.src = icon.img; im.alt = ''; im.draggable = false;
-      if (icon.fit) { im.style.objectFit = icon.fit; im.style.borderRadius = '0'; im.style.width = '86%'; im.style.height = '86%'; }
-      d.appendChild(im); d._img = im; d._imgSrc = icon.img; }
-    else d.appendChild(pxIcon(icon.kind, icon.hue));
+    /* P0：本地素材加载失败自动回退旧 pxIcon 像素字形 + CSS 渐变圆键，不出现空键 */
+    const fallback = () => {
+      if (d._fb) return;
+      d._fb = 1;
+      if (d._img) d._img.style.display = 'none';
+      d.classList.add('artFail');
+      const fb = pxIcon(icon.kind || 'aoe', icon.hue || 'gold');
+      fb.className = 'pxFb';
+      d.insertBefore(fb, d.firstChild);
+    };
+    if (icon.img) {
+      const im = document.createElement('img'); im.src = icon.img; im.alt = ''; im.draggable = false;
+      im.addEventListener('error', fallback, { once: true });
+      d.appendChild(im); d._img = im; d._imgSrc = icon.img;
+    } else if (icon.kind === 'rune') {
+      /* P0：五行符空槽用本地白金色线描图标替代 pxIcon 占位 canvas */
+      const re = document.createElement('img');
+      re.className = 'runeEmpty'; re.src = 'assets/ui/icon_rune_empty.png'; re.alt = ''; re.draggable = false;
+      re.addEventListener('error', () => { re.style.display = 'none'; d.classList.add('artFail'); }, { once: true });
+      d.appendChild(re); d._img = re; d._imgSrc = re.src;
+    } else d.appendChild(pxIcon(icon.kind, icon.hue));
     if (extra) {
       const w = document.createElement('div');
       w.style.display = 'contents'; w.innerHTML = extra;
@@ -280,6 +322,8 @@ function buildHUD() {
     }
     const cd = document.createElement('div');
     cd.className = 'cd'; cd.style.display = 'none';
+    const cdNum = document.createElement('span'); cdNum.className = 'cdNum';
+    cd.appendChild(cdNum); cd._num = cdNum;
     d.appendChild(cd);
     d._cd = cd;
     d._chg = d.querySelector('.chg');
@@ -288,8 +332,8 @@ function buildHUD() {
     specs.push({ el: d, x: cx, y: cy, r: r });
     return d;
   };
-  const atkIcon = xblIs(me) ? XBL_ART.atk : ((me.def.id === 'baixiangwang' && typeof BAIXIANG_ATK_ICON !== 'undefined') ? BAIXIANG_ATK_ICON : ATK_ICON);
-  const atk = mk('', 1044, 453, 58, { img: atkIcon, fit: 'contain' }, '<span class="lb b">' + (xblIs(me) ? '龙斩' : '普攻') + '</span>');   // 半径 48→58（大 20%）
+  const atkIcon = xblIs(me) ? XBL_ART.atk : ((me.def.id === 'baixiangwang' && typeof BAIXIANG_ATK_ICON !== 'undefined') ? BAIXIANG_ATK_ICON : (ATK_ICONS[me.def.id] || ATK_ICON));
+  const atk = mk('', 1044, 453, 58, { img: atkIcon }, '<span class="lb b">' + (xblIs(me) ? '龙斩' : '普攻') + '</span>');   // 半径 48→58（大 20%）
   atk.id = 'atkBtn';
   me.atkEl = atk;
   const press = ev => {
@@ -320,8 +364,10 @@ function buildHUD() {
   spots.forEach((p, i) => {
     const s = me.def.skills[i] || {};
     const ic = (SKILL_ICONS[me.def.id] || [])[i];
+    const skName = s.name || ('技能' + (i + 1));
     const badge = (s.charges ? '<span class="chg">' + (s.charges | 0) + '</span>' : '') +
-      (s.type === 'weapon' ? '<span class="lb b" id="wepTag">戟</span>' : '');
+      (s.type === 'weapon' ? '<span class="wepTag" id="wepTag">戟</span>' : '') +
+      '<span class="lb b">' + skName + '</span>';
     const d = mk('', p[0], p[1], 40, ic ? { img: ic } : { kind: s.type || 'aoe' }, badge);
     d.addEventListener('pointerdown', ev => {
       ev.preventDefault(); ev.stopPropagation();
@@ -339,9 +385,10 @@ function buildHUD() {
     me.skillEls.push(d);
   });
   // 五行符（对应原版左下的道具小格）
-  const rune = mk('runeBtn', 756, 464, 36, { kind: 'rune', hue: 'gold' }, '');
+  const rune = mk('runeBtn', 756, 464, 36, { kind: 'rune', hue: 'gold' }, '<span class="lb b">五行符</span>');
   const runePic = document.createElement('img');
   runePic.className = 'rPic'; runePic.alt = ''; runePic.draggable = false;
+  runePic.addEventListener('error', () => { rune.classList.remove('has'); rune.classList.add('artFail'); }, { once: true });
   if (rune.insertBefore && rune.firstChild !== undefined) rune.insertBefore(runePic, rune.firstChild);
   else rune.appendChild(runePic);
   rune.dataset.rn = '';
@@ -350,7 +397,8 @@ function buildHUD() {
     const t = (m0 && m0.rune) || '';
     if (rune.dataset.rn === t) return;
     rune.dataset.rn = t;
-    if (t && RUNE_PIC[t]) { runePic.src = RUNE_PIC[t]; rune.classList.add('has'); }
+    const rp = (typeof RUNE_HUD_PIC !== 'undefined' && RUNE_HUD_PIC[t]) || RUNE_PIC[t];
+    if (t && rp) { runePic.src = rp; rune.classList.add('has'); }
     else { if (runePic.removeAttribute) runePic.removeAttribute('src'); else runePic.src = ''; rune.classList.remove('has'); }
   };
   rune.addEventListener('pointerdown', ev => {

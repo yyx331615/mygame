@@ -59,14 +59,17 @@ function barSprites(maxHp, w, en) {
   cv.width = Math.ceil(W * SS); cv.height = Math.ceil(H * SS);
   const g = cv.getContext('2d'); g.scale(SS, SS);
   const cBg = en ? '#33120f' : '#173015';
-  g.fillStyle = '#0d0f0d'; g.fillRect(ox - 2, oy - 2, w + 4, 9);
-  g.fillStyle = '#6f7a6a'; g.fillRect(ox - 2, oy - 2, w + 4, 1);
+  /* P0：头顶血条外框并入深紫+描金玻璃风（同样只预烘一次，每帧仍只 drawImage） */
+  g.fillStyle = '#1a0e2b'; g.fillRect(ox - 2, oy - 2, w + 4, 9);
+  g.fillStyle = '#f5d38a'; g.fillRect(ox - 2, oy - 2, w + 4, 1);
   g.fillStyle = cBg; g.fillRect(ox, oy, w, 5);
-  g.fillStyle = '#0d0f0d';
+  g.fillStyle = '#0d0918';
   for (var j = 1; j * BAR_CELL < MHP; j++) g.fillRect(ox + j * unit - 1, oy, 1, 5);   // 只在满格之间画竖线，末端残格不切
-  g.fillStyle = '#141414'; g.beginPath(); g.arc(ox - 9, oy + 2.5, 7.2, 0, 6.283); g.fill();
-  g.strokeStyle = '#ffe066'; g.lineWidth = 1.4; g.beginPath();
-  g.arc(ox - 9, oy + 2.5, 7.2, -2.1, -0.9); g.stroke();
+  g.fillStyle = '#1b0d2d'; g.beginPath(); g.arc(ox - 9, oy + 2.5, 7.2, 0, 6.283); g.fill();
+  g.strokeStyle = '#f5d38a'; g.lineWidth = 1.3; g.beginPath();
+  g.arc(ox - 9, oy + 2.5, 7.2, 0, 6.283); g.stroke();
+  g.strokeStyle = '#8fe6ff'; g.lineWidth = 0.8; g.beginPath();
+  g.arc(ox - 9, oy + 2.5, 5.6, 0, 6.283); g.stroke();
   b = BAR_SPR[key] = { cv: cv, cells: cells, unit: unit, tail: tail, maxHp: MHP, ox: ox, oy: oy, W: W, H: H, lv: {} };
   /* 升级 / 加天赋会改生命上限，精灵按上限缓存；条目太多整体清一次，防止老机型内存越吃越多 */
   if (++BAR_SPR_N > 160) { BAR_SPR = {}; BAR_SPR_N = 1; BAR_SPR[key] = b; }
@@ -78,7 +81,7 @@ function barLevelSprite(b, lv) {
   const SS = 3, S = 20;
   lc = document.createElement('canvas'); lc.width = S * SS; lc.height = S * SS;
   const g = lc.getContext('2d'); g.scale(SS, SS);
-  g.fillStyle = '#ffffff'; g.font = 'bold 9px monospace'; g.textAlign = 'center';
+  g.fillStyle = '#fff6df'; g.font = 'bold 9px "DT UI Num",monospace'; g.textAlign = 'center';
   g.fillText(lv, S / 2, S / 2 + 3.5);
   b.lv[lv] = lc;
   return lc;
@@ -135,8 +138,8 @@ function heroBar(x, y, w, h, en) {
     if (s1 > MHP) {
       extW = (s1 - MHP) * scaleHp;
       /* 追加段的黑框 + 顶部高光，风格与预烘焙血条外框一致 */
-      X.fillStyle = '#0d0f0d'; X.fillRect(left + w - 1, y - 2, extW + 3, 9);
-      X.fillStyle = '#6f7a6a'; X.fillRect(left + w - 1, y - 2, extW + 3, 1);
+      X.fillStyle = '#1a0e2b'; X.fillRect(left + w - 1, y - 2, extW + 3, 9);
+      X.fillStyle = '#f5d38a'; X.fillRect(left + w - 1, y - 2, extW + 3, 1);
       const extN = Math.ceil((s1 - MHP) / BAR_CELL);
       for (let k = 0; k < extN; k++) {
         segs.push({ s: MHP + k * BAR_CELL, e: MHP + (k + 1) * BAR_CELL, x: left + w + k * unit, dw: unit - 1 });
@@ -154,7 +157,7 @@ function heroBar(x, y, w, h, en) {
     });
     /* 追加白格之间的 1px 竖分隔线（与原有血格一致） */
     if (extW > 0) {
-      X.fillStyle = '#0d0f0d';
+      X.fillStyle = '#0d0918';
       for (let k = 1; MHP + k * BAR_CELL < s1 - 0.5; k++) {
         X.fillRect(left + w + k * unit - 1, y, 1, 5);
       }

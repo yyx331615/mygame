@@ -9,7 +9,7 @@
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
  * ============================================================ */
 /* v371：渲染分段计时（性能诊断用）——只做 6 次 performance.now()，不改任何绘制 */
-var RSEC = { n: 0, A1: 0, A2: 0, A3: 0, B1: 0, B2: 0, C: 0, D1: 0, D2: 0, E: 0, F: 0, H1: 0, H2: 0, H3: 0, H4: 0, H5: 0, H6: 0, H7: 0, X1: 0, X2: 0, X3: 0, X4: 0, X5: 0, X6: 0 };
+var RSEC = { n: 0, A1: 0, A2: 0, A3: 0, B1: 0, B2: 0, C: 0, D1: 0, D2: 0, E: 0, F: 0, H1: 0, H2: 0, H3: 0, H4: 0, H5: 0, H6: 0, H7: 0, X1: 0, X2: 0, X3: 0, X4: 0, X5: 0, X6: 0, env: 0, fx: 0 };
 /* v380：特效段渐变缓存（三昧真火 / 宽光束）。CanvasGradient 坐标在绘制时按当前变换解释，
    所以同一个渐变对象可以按「量化后的长度 / 颜色」缓存后重复使用，不必每帧 createLinearGradient + 拼 rgba 字符串。 */
 var FXG_CACHE = {}, FXG_N = 0;
@@ -355,34 +355,60 @@ function txtSprite(text, font, fill, stroke, lw) {
    数字单独走已有短缓存 txtSprite（0~99 稳定复用），名牌按 (名字,数字位数,符文,是否玩家,描边) 缓存，
    每位数字等宽，桃子数字位数变化才会重建，一局内每英雄最多 2~3 张，不会出现频繁重建/清空抖动。 */
 let __HEAD_LABEL = {}, __HEAD_LABEL_N = 0, __CHW = 0;
+/* P0：头顶名字牌底条（assets/ui/nameplate.png，256×40 透明玻璃金边，9 切片拉伸；仅缓存精灵生成时 drawImage 3 次） */
+function drawNamePlate9(g, im, x, y, w, h) {
+  if (!im || !im.naturalWidth || w <= 0 || h <= 0) return;
+  const sw = im.naturalWidth, sh = im.naturalHeight;
+  const capS = Math.min(44, Math.floor(sw / 3));
+  const s = h / sh, capW = capS * s;
+  if (w >= capW * 2 + 1) {
+    g.drawImage(im, 0, 0, capS, sh, x, y, capW, h);
+    g.drawImage(im, capS, 0, sw - capS * 2, sh, x + capW, y, w - capW * 2, h);
+    g.drawImage(im, sw - capS, 0, capS, sh, x + w - capW, y, capW, h);
+  } else {
+    g.drawImage(im, 0, 0, sw, sh, x, y, w, h);
+  }
+}
 function headLabelSprite(nm, digits, rune, isPlayer, stroke) {
   const key = nm + '|' + digits + '|' + (rune || '') + '|' + (isPlayer ? 1 : 0) + '|' + (stroke ? 1 : 0);
   let sp = __HEAD_LABEL[key];
   if (sp) return sp;
   try {
-    const font = 'bold 10px monospace';
-    if (!__CHW) { const m0 = document.createElement('canvas').getContext('2d'); m0.font = font; __CHW = m0.measureText('0').width || 6; }
-    const nameSp = txtSprite(nm, font, isPlayer ? '#fff3d6' : '#ffffff', stroke ? 'rgba(0,0,0,.8)' : '', stroke ? 3 : 0);
+    /* 验收反馈④：名字牌改为单行——桃图标+桃数+名字+符文徽章全部排在同一行，不再向下悬挂压住血条。 */
+    const nameFont = 'bold 13px "DT UI CN","DT UI Num",monospace';
+    const numFont = 'bold 13px "DT UI Num","DT UI CN",monospace';
+    if (!__CHW) { const m0 = document.createElement('canvas').getContext('2d'); m0.font = numFont; __CHW = m0.measureText('0').width || 8; }
+    const nameSp = txtSprite(nm, nameFont, isPlayer ? '#fff3d6' : '#ffffff', stroke ? 'rgba(0,0,0,.8)' : '', stroke ? 2.5 : 0);
     if (!nameSp) return null;
     const nmW = nameSp.tw;
     const numW = __CHW * digits;
-    const numX = -nmW / 2 - 3 - numW;       // 桃子数字左对齐位置（相对名字中心）
-    const peachX = numX - 11, peachY = -10; // 桃图标矩形左上角
-    const minX = Math.min(peachX, -nmW / 2 - nameSp.pad);
-    const maxX = Math.max(nmW / 2 + nameSp.pad, nmW / 2 + 17);
-    const minY = Math.min(-nameSp.by, peachY);
-    const maxY = 35;
+    const peachS = 12, runeS = 15;
+    const gapA = 2, gapB = 4, gapR = 4;
+    const contentW = peachS + gapA + numW + gapB + nmW + (rune ? gapR + runeS : 0);
+    const left = -contentW / 2;
+    const peachX = left, peachY = -12;
+    const numX = peachX + peachS + gapA;
+    const nameX = numX + numW + gapB;
+    const runeX = nameX + nmW + gapR;
+    const plateX0 = left - 6, plateX1 = left + contentW + 6;
+    const plateY0 = -19, plateY1 = 5;
+    const minX = plateX0, maxX = plateX1;
+    const minY = plateY0, maxY = plateY1;
     const ox = -minX, oy = -minY;
     const W = Math.ceil(maxX - minX), H = Math.ceil(maxY - minY);
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const g = cv.getContext('2d');
-    g.drawImage(nameSp.cv, ox - nmW / 2 - nameSp.pad, oy - nameSp.by, nameSp.w, nameSp.h);
-    g.drawImage(peachSprite(10 / PEACH_N, false), ox + peachX, oy + peachY, 10, 10);
+    try {
+      const plate = (typeof UI_ART !== 'undefined') ? UI_ART['assets/ui/nameplate.png'] : null;
+      if (plate && plate.naturalWidth) drawNamePlate9(g, plate, ox + plateX0, oy + plateY0, plateX1 - plateX0, plateY1 - plateY0);
+    } catch (e0) {}
+    g.drawImage(nameSp.cv, ox + nameX - nameSp.pad, oy - nameSp.by, nameSp.w, nameSp.h);
+    g.drawImage(peachSprite(peachS / PEACH_N, false), ox + peachX, oy + peachY, peachS, peachS);
     if (rune) {
-      const rsp = runeBadgeSprite(rune, 13);
-      g.drawImage(rsp.cv, ox + nmW / 2 + 7.5 - rsp.S / 2, oy + 25.5 - rsp.S / 2, rsp.S, rsp.S);
+      const rsp = runeBadgeSprite(rune, runeS);
+      g.drawImage(rsp.cv, ox + runeX + runeS / 2 - rsp.S / 2, oy + (plateY0 + plateY1) / 2 - rsp.S / 2, rsp.S, rsp.S);
     }
-    sp = { cv: cv, ox: ox, oy: oy, W: W, H: H, numX: numX };
+    sp = { cv: cv, ox: ox, oy: oy, W: W, H: H, numX: numX, crownX: plateX1 + 5 };
     if (++__HEAD_LABEL_N > 300) { __HEAD_LABEL = {}; __HEAD_LABEL_N = 1; }
     __HEAD_LABEL[key] = sp;
   } catch (e) { return null; }
@@ -410,7 +436,7 @@ function dmgSprite(text, col) {
   if (sp) return sp;
   try {
     if (!__MEAS_CTX) __MEAS_CTX = document.createElement('canvas').getContext('2d');
-    const m = __MEAS_CTX, font = 'bold 12px monospace';
+    const m = __MEAS_CTX, font = 'bold 12px "DT UI Num","DT UI CN",monospace';
     if (m.__f !== font) { m.font = font; m.__f = font; }
     const tw = Math.ceil(m.measureText(text).width);
     const fs = 12, pad = 2, SS = 2, by = pad + Math.ceil(fs * 1.08);
@@ -437,7 +463,7 @@ function drawDmgText(text, x, y, col) {
     X.drawImage(sp.cv, x - sp.tw / 2 - sp.pad, y - sp.by, sp.w, sp.h);
     return;
   }
-  X.save(); X.font = 'bold 12px monospace'; X.textAlign = 'center'; X.textBaseline = 'alphabetic';
+  X.save(); X.font = 'bold 12px "DT UI Num","DT UI CN",monospace'; X.textAlign = 'center'; X.textBaseline = 'alphabetic';
   X.fillStyle = 'rgba(12,8,14,.80)'; X.fillText(text, x + 1, y + 1);
   X.fillStyle = col || '#ffb3a7'; X.fillText(text, x, y);
   X.restore();
@@ -591,6 +617,283 @@ function miniCreepDots(){
   }
   return out;
 }
+/* ============================================================
+ * 第2步：环境动态氛围层（drawAmbient，只在 render() 的 E 段后调用一处；不动玩法/底图/旧绘制函数）
+ * 挂 QUALITY.param.env：high=2 全开 / mid=1 只留云带+暗角 / low=0 全关（不调用 drawImage）
+ * 所有素材为 assets/env 本地预烘 PNG（首帧前 preloadEnvArt 预载）；无外链、无运行时生成、无 filter/blur/pattern
+ * ============================================================ */
+/* 花瓣固定种子（10 个 ≤12；每局按同一套种子/周期 6~9s 斜落+sin 横摆，越界回顶重生不跳变） */
+const ENV_PETALS = (function () {
+  var a = [], sd = 271828;
+  function rr() { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; }
+  for (var i = 0; i < 10; i++) {
+    a.push({
+      x0: 0.02 + rr() * 0.62, dx: 0.11 + rr() * 0.17,
+      per: 6.0 + rr() * 3.0, ph: rr(),
+      swa: 14 + rr() * 22, swf: 1.3 + rr() * 1.2, sp: rr() * 6.283,
+      sz: 19 + rr() * 12, al: 0.46 + rr() * 0.34
+    });
+  }
+  return a;
+})();
+/* 天池固定世界坐标范围与 3 条水面细弧（仅在此范围叠 ripple；预烘 sprite 小幅位移+alpha 呼吸） */
+/* 天池：底图上方中央圆形水面（world 约 x1070..1330, y510..690）；涟漪固定在这片水面上 */
+const ENV_POND = { x0: 1060, x1: 1340, y0: 505, y1: 690 };
+const ENV_RIPPLES = [
+  { wx: 1140, wy: 612, w: 96,  per: 4.4, ph: 0.0, a0: 0.21, a1: 0.23 },
+  { wx: 1238, wy: 638, w: 118, per: 5.2, ph: 1.9, a0: 0.21, a1: 0.23 },
+  { wx: 1178, wy: 662, w: 82,  per: 4.0, ph: 3.4, a0: 0.21, a1: 0.23 }
+];
+function envImgOk(im) { return !!(im && (im.naturalWidth > 0 || im.width > 0)); }
+function drawAmbient() {
+  var Q = (typeof QUALITY !== 'undefined' && QUALITY.param) ? QUALITY.param : null;
+  var env = Q ? (typeof Q.env === 'number' ? Q.env : (Q.deco ? (Q.glow ? 2 : 1) : 0)) : 2;
+  if (typeof envSetVignette === 'function') envSetVignette(env >= 1);
+  if (env <= 0) return;                       /* low：整层关闭，0 次 drawImage，整帧回基线 */
+  if (typeof G === 'undefined' || !G || typeof VW === 'undefined') return;
+  var t = G.t || 0, vw = VW, vh = VH, zm = ZOOM || 1, camx = G.camx || 0, camy = G.camy || 0;
+  var A = (typeof ENV_ART !== 'undefined') ? ENV_ART : null;
+  if (!A) return;
+  var sm0 = X.imageSmoothingEnabled;
+  X.imageSmoothingEnabled = true;
+
+  /* 1) 云带 2 条：相机 0.35× 横移 + 自身 8~14px/s 漂移；每条首尾拼接 2 次 drawImage（禁全屏 pattern） */
+  var cb = A.cloud_band;
+  if (envImgOk(cb)) {
+    var tileW = vw * 1.06, tileH = tileW / 8;
+    var camS = camx * zm * 0.35;
+    var driftA = t * 12.0, driftB = t * 9.4;
+    var offA = ((camS + driftA) % tileW + tileW) % tileW, xA = -offA;
+    var offB = ((camS + driftB) % tileW + tileW) % tileW, xB = -offB;
+    var yA = -8, yB = Math.round(vh * 0.36);
+    X.globalAlpha = 0.90;
+    X.drawImage(cb, 0, 0, 1024, 128, xA, yA, tileW, tileH);
+    X.drawImage(cb, 0, 0, 1024, 128, xA + tileW, yA, tileW, tileH);
+    X.globalAlpha = 0.84;
+    X.drawImage(cb, 0, 0, 1024, 128, xB, yB, tileW, tileH);
+    X.drawImage(cb, 0, 0, 1024, 128, xB + tileW, yB, tileW, tileH);
+  }
+
+  if (env >= 2) {
+    /* 2) 光斑：屏幕空间 1 次整屏 drawImage，12s 周期整数像素左右摆 ±6px（alpha 0.06~0.12 已烘进图） */
+    var lp = A.light_patch;
+    if (envImgOk(lp)) {
+      var sway = Math.round(Math.sin(t * Math.PI * 2 / 12) * 6);
+      X.globalAlpha = 0.88;
+      X.drawImage(lp, sway, 0, vw, vh);
+    }
+    /* 3) 水面细弧高光：仅天池固定世界坐标范围叠 3 条，alpha 呼吸 0.20~0.44（图内≤0.76→屏上约 0.15~0.35） */
+    var rp = A.ripple;
+    if (envImgOk(rp)) {
+      var wL = camx, wR = camx + vw / zm, wT = camy, wB = camy + vh / zm;
+      if (wR > ENV_POND.x0 && wL < ENV_POND.x1 && wB > ENV_POND.y0 && wT < ENV_POND.y1) {
+        for (var i = 0; i < ENV_RIPPLES.length; i++) {
+          var r = ENV_RIPPLES[i];
+          var sx = (r.wx - camx) * zm, sy = (r.wy - camy) * zm;
+          var dw = r.w * zm, dh = dw / 4;
+          var wob = Math.sin(t * 2 * Math.PI / r.per + r.ph);
+          X.globalAlpha = r.a0 + r.a1 * (0.5 + 0.5 * wob);
+          var ddx = Math.sin(t * 0.55 + r.ph) * 2.5, ddy = Math.cos(t * 0.42 + r.ph) * 1.2;
+          X.drawImage(rp, sx - dw / 2 + ddx, sy - dh / 2 + ddy, dw, dh);
+        }
+      }
+    }
+    /* 4) 花瓣：屏幕空间固定 10 个（上限 12），每帧 ≤12 次 drawImage；6~9s 斜落 + sin 横摆，越界回顶重生 */
+    var pt = A.petal;
+    if (envImgOk(pt)) {
+      for (var j = 0; j < ENV_PETALS.length; j++) {
+        var p = ENV_PETALS[j];
+        var u = (t / p.per + p.ph) % 1; if (u < 0) u += 1;
+        var px = (p.x0 + p.dx * u) * vw + Math.sin(u * 6.2831853 * p.swf + p.sp) * p.swa;
+        var py = -18 + (vh + 36) * u;
+        X.globalAlpha = p.al;
+        X.drawImage(pt, px, py, p.sz, p.sz);
+      }
+    }
+    /* 5) 前景草叶/藤蔓剪影：屏幕底边 2 张平铺，视差 1.15×（比场景慢），alpha≤0.85（烘焙 0.85 × 0.80），
+          位于 canvas 内、#hud 之下，不拦截任何 HUD 点击 */
+    var fg = A.fg_tuft;
+    if (envImgOk(fg)) {
+      var fw = vw * 0.54, fh = fw * 64 / 256;
+      var foff = ((camx * zm * 1.15) % fw + fw) % fw, fx = -foff;
+      var fy = vh - fh + 3;
+      X.globalAlpha = 0.80;
+      X.drawImage(fg, 0, 64, 256, 64, fx, fy, fw, fh);
+      X.drawImage(fg, 0, 64, 256, 64, fx + fw, fy, fw, fh);
+    }
+  }
+
+  X.globalAlpha = 1;
+  X.imageSmoothingEnabled = sm0;
+}
+
+
+/* ============================================================
+ * 第3步：主力技能特效手绘化（assets/fx 本地预烘精灵）
+ * 只在 fx 原分支把几何绘制换成 drawImage；状态机/计时/ttl/命中/范围/半径/冷却一律不动。
+ * fxArt 档位：high=2 / mid=1（去光束外晕与一半碎片）/ low=0（回退旧几何表现，0 drawImage）。
+ * 禁止 filter/blur/shadowBlur；不逐帧 new Image/Canvas；lighter 只在 draw 内用 save/restore 复位。
+ * ============================================================ */
+function fxSprOk(k) { return (typeof fxArtImg === 'function') ? fxArtImg(k) : null; }
+function fxSprLevel() { return (typeof fxArtLevel === 'function') ? fxArtLevel() : 0; }
+/* 三昧真火：火球序列 1 帧（拉长成火舌主体）+ 落地火环（起点地面压扁），共 2 次 drawImage */
+function fxSpriteBreath(X, fx) {
+  if (fxSprLevel() < 1) return false;
+  var im = fxSprOk('fire'), ring = fxSprOk('fireRing');
+  if (!im || !ring) return false;
+  var q = clamp(fx.t / 0.22, 0, 1), kk = 1 - q;
+  var hw = (fx.wid || 75) / 2;
+  var FL = (fx.len || 300) * (0.60 + 0.40 * Math.min(1, kk * 5)) * (0.50 + 0.50 * Math.min(1, q * 2.8));
+  var AL = 0.38 + 0.62 * q;
+  var fr = (Math.floor(kk * 12 + (fx.seed || 0)) % 6 + 6) % 6;
+  X.save();
+  X.translate(fx.x0, fx.y0 + 10);
+  X.scale(1, 0.52);
+  X.globalAlpha = Math.min(1, AL * 0.58);
+  var RS = hw * 3.4;
+  X.drawImage(ring, -RS / 2, -RS / 2, RS, RS);
+  X.restore();
+  X.save();
+  X.translate(fx.x0, fx.y0);
+  X.rotate(Math.atan2(fx.uy, fx.ux));
+  X.globalAlpha = Math.min(1, AL);
+  var DH = hw * 4.9;
+  X.drawImage(im, fr * 96, 0, 96, 96, -FL * 0.07, -DH * 0.48, FL * 1.14, DH);
+  X.restore();
+  return true;
+}
+/* 宽光束：外晕（仅 high）+ 内核，共 1~2 次 drawImage；资产纵向，转到局部 +Y 沿光束方向 */
+function fxSpriteBeam(X, fx, L, hw, a) {
+  var lvl = fxSprLevel();
+  if (lvl < 1) return false;
+  var core = fxSprOk('beamCore');
+  if (!core) return false;
+  var halo = null;
+  if (lvl >= 2) { halo = fxSprOk('beamHalo'); if (!halo) return false; }
+  var dur = fx.dur || 0.42;
+  var age = 1 - clamp(fx.t / dur, 0, 1);
+  var grow = clamp(age / 0.35, 0, 1);
+  var ease = 1 - (1 - grow) * (1 - grow) * (1 - grow);
+  var curL = Math.max(12, L * (0.18 + 0.82 * ease));
+  var fade = age < 0.68 ? 1 : clamp((1 - age) / 0.32, 0, 1);
+  var al = clamp(a * (0.55 + 0.45 * fade), 0, 1);
+  X.save();
+  X.rotate(-Math.PI / 2);
+  if (halo) {
+    var hwH = hw * 4.2;
+    X.save();
+    X.globalCompositeOperation = 'lighter';
+    X.globalAlpha = clamp(al * 0.62, 0, 1);
+    X.drawImage(halo, 0, 0, 128, 256, -hwH / 2, 0, hwH, curL);
+    X.restore();
+  }
+  var cw = hw * 2.15;
+  X.globalAlpha = al;
+  X.drawImage(core, 0, 0, 64, 256, -cw / 2, 0, cw, curL);
+  X.restore();
+  return true;
+}
+/* 爆炸 / 尘土：烟尘序列 1 帧 + 碎片（high 3 / mid 1；尘土 high 2 / mid 1），最多 4 次 drawImage */
+function fxSpriteBoomDust(X, fx, a, QP, isDust, lvl) {
+  if (lvl < 1) return false;
+  var smoke = fxSprOk('smoke');
+  if (!smoke) return false;
+  var k = 1 - a, R0 = fx.r || (isDust ? 24 : 20);
+  var fr = Math.min(7, Math.max(0, Math.floor(k * 8)));
+  var sx = (fr % 4) * 128, sy = Math.floor(fr / 4) * 128;
+  var sz = isDust ? (R0 * (2.0 + 2.1 * k)) : (R0 * (2.55 + 2.7 * k));
+  X.save();
+  X.globalCompositeOperation = 'lighter';
+  X.globalAlpha = clamp(a * (isDust ? 0.82 : 0.95), 0, 1);
+  X.drawImage(smoke, sx, sy, 128, 128, fx.x - sz / 2, fx.y - sz / 2, sz, sz);
+  X.restore();
+  var n = lvl >= 2 ? (isDust ? 2 : 3) : 1;
+  if (n > 0) {
+    var base = ((fx.x || 0) * 0.013 + (fx.y || 0) * 0.009) % 0.7;
+    for (var i = 0; i < n; i++) {
+      var key = isDust ? (i === 0 ? 'debris1' : 'debris2') : (i === 0 ? 'debris0' : (i === 1 ? 'debris1' : 'debris2'));
+      var dim = fxSprOk(key); if (!dim) continue;
+      var an = isDust ? (base + (i === 0 ? 2.35 : 0.78) + k * (i === 0 ? -0.35 : 0.35)) : (base + 0.65 + i * 2.094);
+      var dist = R0 * (isDust ? (0.35 + 0.85 * k) * (i === 0 ? 1.0 : 1.18) : (0.42 + 1.15 * k) * (1 + (i % 2) * 0.22));
+      var px = fx.x + Math.cos(an) * dist, py = fx.y + Math.sin(an) * dist * (isDust ? 0.42 : 0.9);
+      var ds = R0 * (isDust ? (0.34 + 0.16 * k) : (0.34 + 0.20 * k)) * (1 - i * 0.08);
+      var rot = an * 0.7 + k * (2.2 + i * 0.8);
+      X.save();
+      X.translate(px, py); X.rotate(rot);
+      X.globalCompositeOperation = 'lighter';
+      X.globalAlpha = clamp(a * (isDust ? 0.85 : 0.98), 0, 1);
+      X.drawImage(dim, -ds / 2, -ds / 2, ds, ds);
+      X.restore();
+    }
+  }
+  return true;
+}
+/* 弧光：1 次 drawImage（带方向/朝向旋转），按原 dv/face 规则对齐，不改半径与命中 */
+function fxSpriteArc(X, fx, a) {
+  if (fxSprLevel() < 1) return false;
+  var im = fxSprOk('arc'); if (!im) return false;
+  var k = 1 - a, f = fx.face || 1;
+  var R = (fx.r || 32) * (0.8 + k * 0.5);
+  var ca;
+  if (fx.dv) {
+    var sgn = fx.sg === 2 ? 2 : 1;
+    if (fx.ang !== null && fx.ang !== undefined) ca = fx.ang;
+    else if (fx.dir === 1) ca = Math.PI / 2;
+    else if (fx.dir === 2) ca = -Math.PI / 2;
+    else ca = f > 0 ? 0 : Math.PI;
+    if (!(fx.ang !== null && fx.ang !== undefined)) ca += (sgn === 2 ? 0.20 : -0.14) * (fx.dir === 0 ? f : 1);
+  } else {
+    ca = f > 0 ? 0 : Math.PI;
+    ca += (f > 0 ? 1 : -1) * (k - 0.5) * 0.45;
+  }
+  var S = R * 2.82;
+  X.save();
+  X.translate(fx.x, fx.y); X.rotate(ca);
+  X.globalCompositeOperation = 'lighter';
+  X.globalAlpha = clamp(a * 1.0, 0, 1);
+  X.drawImage(im, -S * 0.5, -S * 0.5, S, S);
+  X.restore();
+  return true;
+}
+function fxSpriteRing(X, fx, a) {
+  if (fxSprLevel() < 1) return false;
+  var im = fxSprOk('ring'); if (!im) return false;
+  var k = 1 - a, R = fx.r || 20;
+  var fr = k < 0.42 ? 0 : 1;
+  var S = R * (2.35 + 0.6 * k);
+  X.save();
+  X.globalCompositeOperation = 'lighter';
+  X.globalAlpha = clamp(a * 1.0, 0, 1);
+  X.drawImage(im, fr * 256, 0, 256, 256, fx.x - S / 2, fx.y - S / 2, S, S);
+  X.restore();
+  return true;
+}
+function fxSpriteBolt(X, fx, a) {
+  if (fxSprLevel() < 1) return false;
+  var im = fxSprOk('bolt'); if (!im) return false;
+  X.save();
+  X.globalCompositeOperation = 'lighter';
+  X.globalAlpha = clamp(a * 1.0, 0, 1);
+  X.drawImage(im, 0, 0, 128, 256, fx.x - 11, fx.y - 41, 22, 44);
+  X.restore();
+  return true;
+}
+function fxSpriteSpark(X, fx, a) {
+  if (fxSprLevel() < 1) return false;
+  var im = fxSprOk('spark'); if (!im) return false;
+  var k = 1 - a;
+  var sc = fx.r ? Math.max(0.8, Math.min(1.4, fx.r / 14)) : 1;
+  var S = (42 + 50 * k) * sc;
+  var rot = ((fx.x || 0) * 0.37 + (fx.y || 0) * 0.19) % 6.283;
+  X.save();
+  X.translate(fx.x, fx.y); X.rotate(rot + k * 0.4);
+  X.globalCompositeOperation = 'lighter';
+  X.globalAlpha = clamp(a * 0.96, 0, 1);
+  X.drawImage(im, -S * 0.5, -S * 0.5, S, S);
+  X.restore();
+  return true;
+}
+
 function render() {
   var __rt = _rnow();
   const camx = G.camx, camy = G.camy;  const _rs = (typeof RS === 'number' && RS > 0) ? RS : 1;  X.setTransform(_rs, 0, 0, _rs, 0, 0);
@@ -969,7 +1272,8 @@ const RUNE_FIX = {
   G.heroes.forEach(h => { if (h.alive && h.dog) paintDog(h); });
   __ht = _rsec('H1', __ht);
 
-  // 英雄
+  // 英雄（名字牌重叠淡出检测表：仅本帧已画、在视口内的名字牌）
+  const __HL_RECTS = [];
   G.heroes.forEach(h => {
     if (!h.alive) {
       const sp = respawnPoint(h.team, h.deathX, h.deathY);
@@ -1103,39 +1407,57 @@ const RUNE_FIX = {
     paintFreezeBlock(X, h, sc);
     if ((h.buffs.stunT || 0) > 0 && (h.buffs.freezeT || 0) <= 0) paintStun(X, h, sc);      // 普通眩晕画星星；冻结由冰块虚影表现
     __ht = _rsec('H4', __ht);
-    heroBar(h.x, h.y - 46, 54, h, h.team !== G.heroes[0].team);
+    heroBar(h.x, h.y - 50, 54, h, h.team !== G.heroes[0].team);
     __ht = _rsec('H5', __ht);
     /* v377：名字 + 桃图标 + 符文徽章固定名牌精灵（1 次 drawImage），桃子数字走 txtSprite 短缓存 */
     const nm = heroHeadName(h);
     const numTxt = String(Math.floor(h.peaches));
     const _ns = (!QP || QP.nameStroke);
     const _hl = headLabelSprite(nm, numTxt.length, h.rune, h.isPlayer, _ns);
+    let _hlA = 1;
     if (_hl) {
-      X.drawImage(_hl.cv, h.x - _hl.ox, h.y - 54 - _hl.oy, _hl.W, _hl.H);
-      drawTxt(numTxt, h.x + _hl.numX, h.y - 54, 'bold 10px monospace', '#fff3d6', _ns ? 'rgba(0,0,0,.8)' : '', _ns ? 2.5 : 0, 'left');
+      const _lx = h.x - _hl.ox, _ly = h.y - 66 - _hl.oy;
+      if (inView(h.x, h.y)) {
+        const _la = _hl.W * _hl.H; let _ov = 0;
+        for (let _ri = 0; _ri < __HL_RECTS.length; _ri++) {
+          const _ro = __HL_RECTS[_ri];
+          const _ix = Math.min(_lx + _hl.W, _ro.x1) - Math.max(_lx, _ro.x0);
+          const _iy = Math.min(_ly + _hl.H, _ro.y1) - Math.max(_ly, _ro.y0);
+          if (_ix > 2 && _iy > 2) { const _orr = (_ix * _iy) / Math.min(_la, _ro.area); if (_orr > _ov) _ov = _orr; }
+        }
+        /* Round17 尾巴：名字牌互相压住时，后画的那张按重叠面积淡出（玩家自己的始终不淡） */
+        if (_ov > 0.08 && !h.isPlayer) _hlA = Math.max(0.20, 1 - _ov * 0.95);
+        __HL_RECTS.push({ x0: _lx, y0: _ly, x1: _lx + _hl.W, y1: _ly + _hl.H, area: _la });
+      }
+      X.globalAlpha = _hlA;
+      X.drawImage(_hl.cv, _lx, _ly, _hl.W, _hl.H);
+      drawTxt(numTxt, h.x + _hl.numX, h.y - 66, 'bold 13px "DT UI Num","DT UI CN",monospace', '#fff3d6', _ns ? 'rgba(0,0,0,.8)' : '', _ns ? 2.5 : 0, 'left');
+      X.globalAlpha = 1;
     } else {
       let nmW = NAME_W_CACHE[nm];
-      if (nmW === undefined) { X.font = 'bold 10px monospace'; nmW = NAME_W_CACHE[nm] = X.measureText(nm).width; }
-      drawTxt(nm, h.x, h.y - 54, 'bold 10px monospace', h.isPlayer ? '#fff3d6' : '#ffffff',
+      if (nmW === undefined) { X.font = 'bold 13px "DT UI CN","DT UI Num",monospace'; nmW = NAME_W_CACHE[nm] = X.measureText(nm).width; }
+      drawTxt(nm, h.x, h.y - 66, 'bold 13px "DT UI CN","DT UI Num",monospace', h.isPlayer ? '#fff3d6' : '#ffffff',
         _ns ? 'rgba(0,0,0,.8)' : '', _ns ? 3 : 0);
       const nameL = h.x - nmW / 2;
       let numW = NAME_W_CACHE['n:' + numTxt];
-      if (numW === undefined) { X.font = 'bold 10px monospace'; numW = NAME_W_CACHE['n:' + numTxt] = X.measureText(numTxt).width; }
+      if (numW === undefined) { X.font = 'bold 13px "DT UI Num","DT UI CN",monospace'; numW = NAME_W_CACHE['n:' + numTxt] = X.measureText(numTxt).width; }
       const numX = nameL - 3 - numW;
-      drawTxt(numTxt, numX, h.y - 54, 'bold 10px monospace', '#fff3d6', _ns ? 'rgba(0,0,0,.8)' : '', _ns ? 2.5 : 0, 'left');
-      paintPeach(X, numX - 1 - 5, h.y - 54, 10 / PEACH_N, null);
-      if (h.rune) paintRuneBadge(X, h.rune, h.x + nmW / 2 + 1 + 6.5, h.y - 54 + 6.5 + 19, 13);
+      drawTxt(numTxt, numX, h.y - 66, 'bold 13px "DT UI Num","DT UI CN",monospace', '#fff3d6', _ns ? 'rgba(0,0,0,.8)' : '', _ns ? 2.5 : 0, 'left');
+      paintPeach(X, numX - 3 - 6, h.y - 66, 12 / PEACH_N, null);
+      if (h.rune) paintRuneBadge(X, h.rune, h.x + nmW / 2 + 1 + 7.5, h.y - 66 - 5, 15);
     }
     // 金桃争夺：每人一条自己的进度（走动不清零），先满的拿走
     if (h.goldHold > 0.001 && h.goldTarget) {
       const gp = clamp(h.goldHold / CFG.goldHold, 0, 1);
-      X.fillStyle = 'rgba(0,0,0,.62)'; X.fillRect(h.x - 21, h.y - 71, 42, 6);
-      X.fillStyle = '#ffd75e'; X.fillRect(h.x - 20, h.y - 70, 40 * gp, 4);
-      drawTxt((CFG.goldHold * (1 - gp)).toFixed(1), h.x, h.y - 74, 'bold 9px monospace', '#fff7d6', '', 0, 'center');
+      X.fillStyle = 'rgba(0,0,0,.62)'; X.fillRect(h.x - 21, h.y - 96, 42, 6);
+      X.fillStyle = '#ffd75e'; X.fillRect(h.x - 20, h.y - 95, 40 * gp, 4);
+      drawTxt((CFG.goldHold * (1 - gp)).toFixed(1), h.x, h.y - 99, 'bold 9px "DT UI Num",monospace', '#fff7d6', '', 0, 'center');
     }
     // 桃王
     if (G.king === h) {
-      drawTxt('♛', h.x + 30, h.y - 54, '11px monospace', '#ffd479', '', 0, 'center');
+      X.globalAlpha = _hlA;
+      drawTxt('♛', h.x + ((_hl && _hl.crownX) ? _hl.crownX : 38), h.y - 68, '12px "DT UI CN",monospace', '#ffd479', '', 0, 'center');
+      X.globalAlpha = 1;
     }
     // 持符图标已统一画在名字右下方（见上），这里不再额外在英雄身上重复标注
     // 读条
@@ -1694,7 +2016,10 @@ const RUNE_FIX = {
     const a = clamp(fx.t / 0.5, 0, 1);
     X.globalAlpha = a;
     if (fx.dust) {
-      // 英雄倒地砸出的尘土：左右散开的小烟团，越飘越淡
+      let __spr = false;
+      if (fxSprLevel() >= 1) { const __st = _rnow(); __spr = fxSpriteBoomDust(X, fx, a, QP, true, fxSprLevel()); if (__spr) RSEC.fx += _rnow() - __st; }
+      if (!__spr) {
+      // 英雄倒地砸出的尘土：左右散开的小烟团，越飘越淡（fxArt=0 / 素材缺失回退）
       const k = 1 - a, R0 = fx.r || 24;
       X.fillStyle = fx.col || '#e8dfcf';
       const DN = QP ? QP.dustN : 6;
@@ -1705,8 +2030,12 @@ const RUNE_FIX = {
         X.globalAlpha = a * (0.44 - 0.05 * Math.abs(i - (DN - 1) / 2));
         X.beginPath(); X.arc(fx.x + Math.cos(an) * dist, fx.y + Math.sin(an) * dist * 0.38, rr, 0, 6.283); X.fill();
       }
+      }
     } else if (fx.boom) {
-      // 出手冲击：中心光团 + 外扩白环 + 十字放射
+      let __spr = false;
+      if (fxSprLevel() >= 1) { const __st = _rnow(); __spr = fxSpriteBoomDust(X, fx, a, QP, false, fxSprLevel()); if (__spr) RSEC.fx += _rnow() - __st; }
+      if (!__spr) {
+      // 出手冲击：中心光团 + 外扩白环 + 十字放射（fxArt=0 / 素材缺失回退）
       const k = 1 - a, R0 = fx.r || 20;
       const RR = R0 * (0.5 + k * 0.75);
       X.globalAlpha = 0.62 * a;
@@ -1723,8 +2052,12 @@ const RUNE_FIX = {
         X.beginPath(); X.moveTo(fx.x + Math.cos(an) * r0, fx.y + Math.sin(an) * r0);
         X.lineTo(fx.x + Math.cos(an) * r1, fx.y + Math.sin(an) * r1); X.stroke();
       }
+      }
     } else if (fx.spark) {
-      // 命中火花：放射短线 + 白核
+      let __spr = false;
+      if (fxSprLevel() >= 1) { const __st = _rnow(); __spr = fxSpriteSpark(X, fx, a); if (__spr) RSEC.fx += _rnow() - __st; }
+      if (!__spr) {
+      // 命中火花：放射短线 + 白核（fxArt=0 / 素材缺失回退）
       const k = 1 - a;
       X.strokeStyle = fx.col; X.lineWidth = 2 * a + 0.5; X.lineCap = 'round';
       const SKN = QP ? QP.sparkN : 6;
@@ -1735,8 +2068,12 @@ const RUNE_FIX = {
       }
       X.globalAlpha = a * 0.85; X.fillStyle = '#ffffff';
       X.beginPath(); X.arc(fx.x, fx.y, 3.2 * a, 0, 6.283); X.fill();
+      }
     } else if (fx.arc) {
-      // 近战挥砍：粗弧 + 内层亮边
+      let __spr = false;
+      if (fxSprLevel() >= 1) { const __st = _rnow(); __spr = fxSpriteArc(X, fx, a); if (__spr) RSEC.fx += _rnow() - __st; }
+      if (!__spr) {
+      // 近战挥砍：粗弧 + 内层亮边（fxArt=0 / 素材缺失回退）
       const k = 1 - a, f = fx.face || 1;
       X.lineCap = 'round';
       if (fx.dv) {
@@ -1768,9 +2105,14 @@ const RUNE_FIX = {
           f > 0 ? 0.9 + k * 0.9 : 5.2 - k * 0.9);
         X.stroke();
       }
+      }
     } else if (fx.bolt) {
+      let __spr = false;
+      if (fxSprLevel() >= 1) { const __st = _rnow(); __spr = fxSpriteBolt(X, fx, a); if (__spr) RSEC.fx += _rnow() - __st; }
+      if (!__spr) {
       X.strokeStyle = fx.col; X.lineWidth = 2;
       X.beginPath(); X.moveTo(fx.x, fx.y - 26); X.lineTo(fx.x + 3, fx.y - 12); X.lineTo(fx.x - 2, fx.y); X.stroke();
+      }
     } else if (fx.liushaBone) {
       /* 骨鱼之灵：原版巨兽骨图由小放大 + 金环 */
       const k = 1 - a, R0 = fx.r || 30, im = LIUSHA_IMG.beast;
@@ -1801,10 +2143,17 @@ const RUNE_FIX = {
         X.closePath(); X.fill();
       }
     } else if (fx.ring) {
+      let __spr = false;
+      if (fxSprLevel() >= 1) { const __st = _rnow(); __spr = fxSpriteRing(X, fx, a); if (__spr) RSEC.fx += _rnow() - __st; }
+      if (!__spr) {
       X.strokeStyle = fx.col; X.lineWidth = 3;
       X.beginPath(); X.arc(fx.x, fx.y, fx.r * (1 - a * 0.35), 0, 6.283); X.stroke();
+      }
     } else if (fx.breath) {
-      // 三昧真火：贴着嘴边喷出的一股火舌（长 len / 宽 wid），喷完 0.22 秒就散尽
+      let __spr = false;
+      if (fxSprLevel() >= 1) { const __st = _rnow(); __spr = fxSpriteBreath(X, fx); if (__spr) RSEC.fx += _rnow() - __st; }
+      if (!__spr) {
+      // 三昧真火：贴着嘴边喷出的一股火舌（长 len / 宽 wid），喷完 0.22 秒就散尽（fxArt=0 / 素材缺失回退）
       const q = clamp(fx.t / 0.22, 0, 1), kk = 1 - q;
       const hw = (fx.wid || 75) / 2;
       // 一口气：前 2 帧喷到全长，末段边淡边收
@@ -1901,6 +2250,7 @@ const RUNE_FIX = {
         X.beginPath(); X.arc(px2, py2, 1.4 + 1.6 * (1 - u) * q, 0, 6.283); X.fill();
       }
       X.restore();
+      }
     } else if (fx.line && fx.wide) {
       // 宽光束（月光 / 剑芒）：严格按技能真实长度与宽度画一条等宽光带，宽度不随距离衰减
       const bx0 = (fx.x0 !== undefined) ? fx.x0 : (fx.x * 2 - fx.x2);
@@ -1919,6 +2269,9 @@ const RUNE_FIX = {
       };
       X.save();
       X.translate(bx0, by0); X.rotate(Math.atan2(bdy, bdx));
+      let __sBm = false;
+      if (fxSprLevel() >= 1) { const __st = _rnow(); __sBm = fxSpriteBeam(X, fx, L, hw, a); if (__sBm) RSEC.fx += _rnow() - __st; }
+      if (!__sBm) {
       if (fx.cb === 'change1') {
         // v226：嫦娥1月光——原版月牙冲击波素材（纯表现）
         cbWaveDraw(X, fx, L, hw);
@@ -1952,6 +2305,7 @@ const RUNE_FIX = {
       X.globalAlpha = a * 0.85; X.fillStyle = '#ffffff';
       X.beginPath(); X.arc(L, 0, 5 + (1 - a) * 7, 0, 6.283); X.fill();
       }
+      }
       X.restore();
     } else if (fx.line) {
     } else if (fx.line) {
@@ -1971,7 +2325,7 @@ const RUNE_FIX = {
           drawDmgText(fx.txt, fx.x, ty, fx.col);
         }
       } else {
-        drawTxt(fx.txt, fx.x, ty, 'bold 12px monospace', fx.col, '', 0, 'center');
+        drawTxt(fx.txt, fx.x, ty, 'bold 12px "DT UI CN","DT UI Num",monospace', fx.col, '', 0, 'center');
       }
     }
     X.globalAlpha = 1;
@@ -1987,6 +2341,11 @@ const RUNE_FIX = {
   X.restore();
 
   __rt = _rsec('E', __rt);
+  /* 第2步：环境动态氛围层（新增唯一一处调用，单独计入 RSEC.env；不改变 E 及之前任何旧分段） */
+  var __envT = _rnow();
+  try { drawAmbient(); } catch (eEnv) {}
+  RSEC.env += _rnow() - __envT;
+  __rt = _rnow();   /* 第3步收尾：env 已单独计时，F 段从此刻起测，修掉 Round17 F 重复计入 env 的 +0.056ms */
   /* 自己英雄阵亡：战场整体压暗 + 四周暗角，随倒地淡入、复活淡出；小地图和 HUD 在之后绘制保持明亮 */
   if (G.deathDim > 0.002) {
     const dd = clamp(G.deathDim, 0, 1);
@@ -2033,7 +2392,7 @@ const RUNE_FIX = {
   X.fillStyle = '#ffd479'; X.fillRect(mX(1200) - 2, mY(1200) - 2, 4, 4);
   X.strokeStyle = '#6b4a1f'; X.lineWidth = 1; X.strokeRect(mx, my, MW, MS);
   // 帧率数字：贴着小地图右侧（旋转后正在屏幕右上角）；≥55 绿 / ≥35 黄 / 更低红，一眼看出卡不卡
-  if (G.fps) {
+  if (G.fps && typeof MSLOG !== 'undefined' && MSLOG.perfOn && MSLOG.perfOn()) {
     const ftxt = Math.round(G.fps) + ' FPS';
     const fcol = G.fps >= 55 ? '#8ef29a' : (G.fps >= 35 ? '#ffd479' : '#ff7a6a');
     drawTxt(ftxt, mx + MW + 8, my + 15, 'bold 13px monospace', fcol, 'rgba(0,0,0,.78)', 3, 'left');
@@ -2073,13 +2432,13 @@ const RUNE_FIX = {
   // 决胜时刻横幅
   if (G.final.team >= 0) {
     X.fillStyle = 'rgba(0,0,0,.5)'; X.fillRect(VW / 2 - 96, 30, 192, 22);
-    drawTxt('决胜时刻 ' + Math.ceil(G.final.t) + 's', VW / 2, 45, 'bold 12px monospace', TCOL[G.final.team], '', 0, 'center');
+    drawTxt('决胜时刻 ' + Math.ceil(G.final.t) + 's', VW / 2, 45, 'bold 12px "DT UI CN","DT UI Num",monospace', TCOL[G.final.team], '', 0, 'center');
   }
   // 复活提示
   const me = G.heroes[0];
   if (!me.alive && !G.over) {
     X.fillStyle = 'rgba(0,0,0,.45)'; X.fillRect(0, VH / 2 - 26, VW, 40);
-    drawTxt('复活中 ' + Math.ceil(me.respawnT) + 's', VW / 2, VH / 2, 'bold 16px monospace', '#ffe0a3', '', 0, 'center');
+    drawTxt('复活中 ' + Math.ceil(me.respawnT) + 's', VW / 2, VH / 2, 'bold 16px "DT UI CN","DT UI Num",monospace', '#ffe0a3', '', 0, 'center');
   }
   if (G.paused && !G.over) {
     X.fillStyle = 'rgba(4,2,8,.55)'; X.fillRect(0, 0, VW, VH);

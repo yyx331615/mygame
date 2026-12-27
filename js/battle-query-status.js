@@ -130,12 +130,16 @@ function inCombat(h) { return !!(h && (h.combatT || 0) > 0); }
    只收集真正改变英雄状态的计时、层数和护盾；combatT（战斗保持/脱战倒计时）、
    runT、rollT、施法前摇、位移飞行等动作计时不属于增益或减益，不在此显示。
    图标优先使用造成该状态的技能/法宝原图；没有原图的五行符等状态保留文字徽标。 */
+function runeHudPic(k) {
+  if (typeof RUNE_HUD_PIC !== 'undefined' && RUNE_HUD_PIC[k]) return RUNE_HUD_PIC[k];
+  return (typeof RUNE_PIC !== 'undefined' && RUNE_PIC[k]) || '';
+}
 function buffSourceIcon(src) {
   if (!src) return '';
   if (typeof src === 'string') {
     if (/^https?:\/\//.test(src)) return src;
     if (src.indexOf('fabao:') === 0) return (FABAO_MAP[src.slice(6)] || {}).img || '';
-    if (src.indexOf('rune:') === 0) return (typeof RUNE_PIC !== 'undefined' && RUNE_PIC[src.slice(5)]) || '';
+    if (src.indexOf('rune:') === 0) return runeHudPic(src.slice(5));
     if (src.indexOf('skill:') === 0) {
       const p = src.split(':');
       return ((typeof SKILL_ICONS !== 'undefined' && SKILL_ICONS[p[1]]) || [])[Number(p[2])] || '';
@@ -146,8 +150,8 @@ function buffSourceIcon(src) {
   }
   if (src.url) return src.url;
   if (src.fabao) return (FABAO_MAP[src.fabao] || {}).img || '';
-  if (src.rune) return (typeof RUNE_PIC !== 'undefined' && RUNE_PIC[src.rune]) || '';
-  if (src.glyph && typeof RUNE_PIC !== 'undefined' && RUNE_PIC[src.glyph]) return RUNE_PIC[src.glyph];
+  if (src.rune) return runeHudPic(src.rune);
+  if (src.glyph) return runeHudPic(src.glyph);
   if (src.hero) return ((typeof SKILL_ICONS !== 'undefined' && SKILL_ICONS[src.hero]) || [])[src.idx | 0] || '';
   return '';
 }

@@ -496,3 +496,206 @@
   #pbSurrender svg{fill:#ffb0a8}
   #pbSurrender:active{border-color:#d65b63;box-shadow:0 0 0 2px #3a1518,0 0 16px #ff5b6666,inset 0 0 14px #7a243099}
   .hint{font-size:11px;color:#7d6a92;text-align:center;margin-top:10px;line-height:1.7}
+
+/* =====================================================================
+ * P0 战斗 HUD 换皮（仅样式与本地素材；不改战斗数值/碰撞/网络/镜头/输入）
+ * 色板：底 #2a1340→#120720 / 金环 #f5d38a / 高光青白 #8fe6ff / 暖光 #ffcf6b
+ * 所有新图 2× 预烘焙本地 PNG（assets/ui/），无实时 filter/blur/大 shadowBlur
+ * ===================================================================== */
+@font-face{
+  font-family:'DT UI CN';
+  src:url('../assets/ui/font_ui_cn_bold.woff2') format('woff2');
+  font-weight:700;font-style:normal;font-display:swap;
+}
+@font-face{
+  font-family:'DT UI Num';
+  src:url('../assets/ui/font_ui_num.woff2') format('woff2');
+  font-weight:700;font-style:normal;font-display:swap;
+}
+
+/* ---- 字体：中文粗体（顶栏/按钮名/技能树/提示） + 等宽数字（冷却/计数） ---- */
+.topbar,.tbBox,.clock,#skEntry,.sk .lb,.lvTag,.buffIco span,.buffIco i,.buffIco em,
+#sktree,.tHead,.tRow,.tPlus,#skInfo,#battleSetBtn,#scoreBtn{font-family:'DT UI CN','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;}
+.sk .cdNum,.sk .chg,.hpbar u,.xpbar u,.hpPre,.xpPre,.tbBox b,.tRow .pRow .lv{font-family:'DT UI Num','DT UI CN','DejaVu Sans Mono',ui-monospace,monospace;}
+
+/* ---- 顶栏计分条 1024×72（透明 PNG，中心留空由玻璃底透出；条内无文字） ---- */
+.topbar{background:none;gap:4px;padding:6px 4px;position:absolute;z-index:2;}
+.topbar::before{content:"";position:absolute;left:calc(50% + 1px);top:3px;width:min(860px,calc(100% - 332px));height:40px;
+  transform:translateX(-50%);background:url('../assets/ui/topbar.png') center/100% 100% no-repeat;pointer-events:none;z-index:0;opacity:.98;}
+.topbar>*{position:relative;z-index:1;}
+.tbBox{background:transparent;border:0;border-radius:0;padding:2px 4px;min-width:96px;justify-content:center;gap:4px;}
+.tbBox b{font-size:15px;line-height:1.1;}
+.tbBox b.t0{color:#a9efff;text-shadow:0 1px 2px #090412;} .tbBox b.t1{color:#ffb3a6;text-shadow:0 1px 2px #090412;}
+.tbBox i{color:#d8c8ea;text-shadow:0 1px 2px #090412;}
+.tbBox .dots s{background:#3a2a4c;box-shadow:inset 0 0 0 1px #6f5b8e;}
+.tbBox .dots s.f{background:#8fe6ff;} .tbBox .dots s.e{background:#ff9a8a;}
+.pIco{filter:none;}
+.clock{align-self:center;background:transparent;border:0;border-radius:0;padding:1px 6px;min-width:76px;color:#fff3d6;
+  font-weight:700;line-height:1.2;text-shadow:0 1px 2px #090412,0 0 4px #090412;font-variant-numeric:tabular-nums;}
+.clock s{color:#ffcf6b;font-size:9px;letter-spacing:.5px;text-shadow:0 1px 2px #090412;}
+
+/* ---- 顶栏技能树入口 #skEntry（默认折叠时点开；不整体重排 HUD） ---- */
+#skEntry{-webkit-appearance:none;appearance:none;align-self:center;display:flex;align-items:center;justify-content:center;gap:4px;min-width:60px;height:24px;
+  padding:0 6px;margin-left:2px;border-radius:12px;cursor:pointer;touch-action:manipulation;pointer-events:auto;
+  background:linear-gradient(180deg,rgba(68,36,104,.96),rgba(26,11,44,.96));
+  border:1px solid #f5d38a;color:#fff3d6;font-size:12px;font-weight:700;line-height:1;letter-spacing:.5px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18);-webkit-tap-highlight-color:transparent;user-select:none;}
+#skEntry{position:relative;}
+#skEntry::after{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px;pointer-events:auto;}
+#skEntry i{display:block;width:8px;height:8px;border-radius:50%;flex:0 0 8px;
+  background:radial-gradient(circle at 35% 30%,#fff8e2,#f5d38a 55%,#8f5f22);}
+#skEntry.on{background:linear-gradient(180deg,rgba(94,52,138,.98),rgba(38,18,66,.98));border-color:#fff1c8;color:#fff8e4;}
+#skEntry.on i{background:radial-gradient(circle at 35% 30%,#e8fbff,#8fe6ff 55%,#3a7d95);}
+#skEntry:active{transform:translateY(1px);}
+
+/* ---- 右上角 战绩/设置：并入玻璃描金风（几何与热区不变） ---- */
+#battleSetBtn,#scoreBtn{background:linear-gradient(180deg,rgba(54,28,84,.94),rgba(20,9,34,.94));color:#ffe9b8;
+  border:1px solid rgba(245,211,138,.78);border-radius:6px;font-weight:700;letter-spacing:1px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14);}
+#scoreBtn.on{background:linear-gradient(180deg,#633a8c,#2a1446);border-color:#fff0c2;color:#fff6dc;box-shadow:none;}
+
+/* ---- 技能键 / 普攻 / 仙鹤 / 五行符：框体 256×256 本地 PNG（3 态用类切换，冷却 conic 计时原样保留） ---- */
+.sk,#atkBtn,.craneBtn,.runeBtn{border:0;box-shadow:none;}
+.sk{background:url('../assets/ui/sk_frame_normal.png') center/100% 100% no-repeat,
+  radial-gradient(circle at 40% 32%,#5c2f86,#35144f 60%,#170822);
+  box-shadow:none;isolation:isolate;}
+.sk.cooling{background:url('../assets/ui/sk_frame_cool.png') center/100% 100% no-repeat,
+  radial-gradient(circle at 40% 32%,#43365c,#231b38 60%,#0d0b16);}
+.sk.ready{background:url('../assets/ui/sk_frame_ready.png') center/100% 100% no-repeat,
+  radial-gradient(circle at 40% 32%,#7a46a6,#4a1a63 58%,#240a30);border:0;box-shadow:none;}
+/* 可用金边呼吸：用预烘焙 ready 框体叠加层做 opacity+transform 呼吸，不走 filter/shadowBlur */
+.sk.ready::before{content:"";position:absolute;inset:0;border-radius:50%;z-index:0;pointer-events:none;
+  background:url('../assets/ui/sk_frame_ready.png') center/100% 100% no-repeat;opacity:.2;
+  /* 离散 4 帧呼吸（steps），不做连续合成/缩放，避免常驻动画额外占合成与首帧分层 */
+  animation:skReadyBreath 1.8s steps(4,end) infinite;}
+@keyframes skReadyBreath{0%,100%{opacity:.16}25%{opacity:.36}50%{opacity:.62}75%{opacity:.36}}
+.sk.ready::after,.craneBtn.ready::after,#atkBtn.ready::after{content:none;display:none;animation:none;border:0;box-shadow:none;}
+.craneBtn{overflow:visible;}
+.runeBtn{overflow:hidden;}
+.runeBtn.artFail{border:1px dashed rgba(245,211,138,.72);}
+#atkBtn:active{transform:scale(.94);filter:none;}
+#skills .sk{cursor:pointer;}
+
+/* 图标层：128×128 透明白金色线描；圆内留 8px，外发光不裁切 */
+.sk>img{position:relative;z-index:1;width:100%;height:100%;border-radius:50%;display:block;object-fit:contain;pointer-events:none;}
+.sk>canvas{position:relative;z-index:1;width:100%;height:100%;border-radius:50%;display:block;pointer-events:none;
+  image-rendering:pixelated;image-rendering:crisp-edges;}
+.sk img.rPic{position:absolute;left:50%;top:50%;width:100%;height:100%;transform:translate(-50%,-50%);
+  border-radius:50%;object-fit:contain;display:none;pointer-events:none;z-index:1;}
+.runeBtn.has img.rPic{display:block;}
+.runeBtn.has img.runeEmpty{display:none;}
+.sk>img.runeEmpty{width:100%;height:100%;object-fit:contain;}
+
+/* 按钮名：统一移到圆下方 2px、12px，不压圆内 */
+.sk .lb{position:absolute;left:50%;right:auto;top:calc(100% + 2px);bottom:auto;transform:translateX(-50%);
+  font-size:12px;line-height:1.15;font-weight:700;color:#fff3d6;letter-spacing:.5px;white-space:nowrap;
+  text-shadow:0 1px 2px #090412,0 0 3px #090412;pointer-events:none;z-index:5;}
+.sk .lb.t,.sk .lb.b{top:calc(100% + 2px);bottom:auto;}
+/* Round17 尾巴：冷却/蓄力时按钮名统一可见（位于圆外下方，层级高于 .cd 遮罩，绝不被隐掉） */
+.sk.cooling .lb,.sk.cooling .lb.t,.sk.cooling .lb.b{display:block;visibility:visible;opacity:1;z-index:5;}
+
+/* 冷却：保留原 conic-gradient 遮罩与逐帧 --cda 指针；15px 居中数字 .cdNum 叠在指针上方，与圆下按钮名不重叠 */
+.sk .cd{z-index:2;font-size:15px;font-weight:700;color:#fff7df;line-height:1;
+  text-shadow:0 1px 2px #080412,0 0 4px #080412cc;}
+.sk .cdNum{position:relative;z-index:2;display:inline-block;font-size:15px;line-height:15px;font-weight:700;
+  color:#fff7df;letter-spacing:-.2px;text-shadow:0 1px 2px #080412,0 0 4px #080412cc;pointer-events:none;}
+.sk .cd.charge::before,.sk .cd.cool::before{z-index:1;box-shadow:none;background:linear-gradient(#fff9e6,#f5d38a);}
+.sk .cd.charge::after,.sk .cd.cool::after{z-index:1;box-shadow:none;background:#fff7e0;}
+#skills .sk .chg{z-index:4;background:#160b28ee;border:1px solid #f5d38a;color:#ffe9a8;font-weight:700;}
+
+/* ---- 摇杆：云纹底盘 256 + 太极珠 96（本地 PNG） ---- */
+#stick{background:url('../assets/ui/joy_base.png') center/100% 100% no-repeat;border:0;border-radius:50%;box-shadow:none;}
+#stick::before{display:none;}
+#knob{width:48px;height:48px;margin:-24px 0 0 -24px;border:0;border-radius:50%;box-shadow:none;
+  background:url('../assets/ui/joy_knob.png') center/100% 100% no-repeat;}
+
+/* ---- 左下血条/经验条：512×40 透明 PNG 可拉伸（用伪元素覆盖，血量填充与文字/宽度逻辑不动） ---- */
+.hpRow .hpbar,.xpRow .xpbar{height:14px;border:0;border-radius:5px;background:linear-gradient(#1a0e2b,#0f0819);
+  overflow:hidden;position:relative;isolation:isolate;}
+.hpbar::after,.xpbar::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:url('../assets/ui/hpbar.png') center/100% 100% no-repeat;}
+.xpbar::after{background-image:url('../assets/ui/expbar.png');}
+.hpbar span,.xpbar span{position:relative;z-index:0;display:block;height:100%;border-radius:4px;transition:width .12s;}
+.hpbar span{background:linear-gradient(180deg,#b7f4a6 0%,#58c96d 48%,#2b7d49 100%);}
+.xpbar span{background:linear-gradient(180deg,#b9efff 0%,#58b6ff 48%,#2a64e0 100%);}
+.hpbar u,.xpbar u{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;
+  line-height:1;font-size:9px;font-weight:700;letter-spacing:.2px;color:#fff9e8;text-decoration:none;
+  text-shadow:0 1px 2px #080412,0 0 2px #080412;}
+.hpPre{color:#fff3d6;} .xpPre{color:#cfeeff;}
+body.h560 .hpRow .hpbar,body.h560 .xpRow .xpbar{height:11px;}
+body.h560 .hpbar u,body.h560 .xpbar u{font-size:8px;}
+
+/* ---- 技能树（折叠态 display:none，展开时才写 DOM；同样玻璃描金皮） ---- */
+#sktree.collapsed{display:none;}
+#sktree{font-family:'DT UI CN','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;gap:3px;}
+.tHead{background:linear-gradient(180deg,rgba(58,30,92,.96),rgba(18,7,32,.96));border:1px solid #f5d38a;
+  border-radius:6px;color:#fff3d6;font-weight:700;letter-spacing:1px;min-height:24px;
+  text-shadow:0 1px 2px #090412;box-shadow:none;}
+.tHead em{color:#ffcf6b;font-family:'DT UI Num','DT UI CN',monospace;}
+.tHead em.on{background:#6e3a95;box-shadow:none;color:#fff6d9;animation:none;}
+.tHead .tToggle{background:rgba(42,19,64,.92);border:1px solid rgba(245,211,138,.8);color:#fff1cc;border-radius:5px;}
+.tHead .tToggle:active{background:#4a2a72;}
+.tRow{background:linear-gradient(180deg,rgba(42,19,64,.88),rgba(18,7,32,.88));
+  border:1px solid rgba(245,211,138,.42);border-radius:5px;transition:border-color .12s,background .12s;box-shadow:none;}
+.tRow.up{border-color:#f5d38a;background:linear-gradient(180deg,rgba(74,40,114,.92),rgba(26,12,44,.92));box-shadow:none;}
+.tRow.max{border-color:#f5d38a;}
+.tRow .ic{border:1px solid rgba(245,211,138,.78);background:radial-gradient(circle at 40% 32%,#3d1f62,#1a0c2e);}
+.tRow .ic img{object-fit:contain;}
+.tRow .nm b{color:#f7edd9;font-weight:700;}
+.pips s{background:#4d3a6c;box-shadow:inset 0 0 0 1px #8a73a8;}
+.pips s.f,.tRow.max .pips s.f{background:#ffcf6b;box-shadow:inset 0 0 0 1px #fff2cc;}
+.tPlus{background:rgba(20,9,34,.85);border:1px solid rgba(245,211,138,.38);color:#c5a66e;border-radius:4px;}
+.tRow.up .tPlus{color:#2a1400;background:linear-gradient(#ffe5a3,#e6b352);border-color:#fff2cd;text-shadow:none;box-shadow:none;}
+#skInfo{background:linear-gradient(180deg,rgba(45,22,72,.98),rgba(14,7,26,.98));border:1px solid #f5d38a;
+  border-radius:6px;box-shadow:none;color:#efe3fb;font-family:'DT UI CN','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;}
+#skInfo .si-t{color:#ffcf6b;font-weight:700;}
+#skInfo .si-bt{background:rgba(42,19,64,.95);border-color:#f5d38a;color:#fff1cc;}
+#skInfo.sideR:before{background:#2d1648;}
+#skInfo.sideL:before{background:#2d1648;}
+
+/* #atkBtn 为 ID 选择器，需同级覆盖旧版暖光 box-shadow；框体仍走 3 态本地 PNG */
+#atkBtn{box-shadow:none;border:0;background:url('../assets/ui/sk_frame_normal.png') center/100% 100% no-repeat,
+  radial-gradient(circle at 40% 32%,#5c2f86,#35144f 60%,#170822);}
+#atkBtn.cooling{background:url('../assets/ui/sk_frame_cool.png') center/100% 100% no-repeat,
+  radial-gradient(circle at 40% 32%,#43365c,#231b38 60%,#0d0b16);}
+#atkBtn.ready{box-shadow:none;border-color:transparent;background:url('../assets/ui/sk_frame_ready.png') center/100% 100% no-repeat,
+  radial-gradient(circle at 40% 32%,#7a46a6,#4a1a63 58%,#240a30);}
+#atkBtn.ready::after{display:none;content:none;border:0;}
+#atkBtn:active{transform:scale(.94);filter:none;}
+.tbBox b{display:inline-block;min-width:36px;text-align:right;font-variant-numeric:tabular-nums;}
+
+/* =====================================================================
+ * P0 验收反馈 6 项修复（仍为纯样式/本地素材，不改玩法/计时/热区）
+ * ① 冷却遮罩 0.82→0.50→0.40（第3步再降） ②技能键统一 12px 名称 ⑤小地图描金玻璃框
+ * ⑥ 顶栏“我方/敌方据点”+ 左下与条内文字 10~11px
+ * ===================================================================== */
+/* ① 冷却状态：保留 conic-gradient 扇形与 --cda 计时，仅降低压暗 alpha，图标轮廓保持可见 */
+.sk .cd.charge,.sk .cd.cool{background:conic-gradient(from 0deg,rgba(12,5,22,.12) 0deg var(--cda,0deg),rgba(12,5,22,.40) var(--cda,0deg) 360deg);}
+
+/* ② 武器切换“冰/红”改为右上角小角标，不再占用圆下 12px 按钮名槽位 */
+.sk .wepTag{position:absolute;right:-4px;top:-3px;z-index:4;min-width:15px;height:15px;padding:0 3px;box-sizing:border-box;
+  display:flex;align-items:center;justify-content:center;border-radius:8px;background:#160b28ee;border:1px solid #f5d38a;
+  color:#ffe9a8;font-size:10px;line-height:1;font-weight:700;pointer-events:none;}
+
+/* ⑤ 小地图描金玻璃框：border-image 9-slice 叠在 canvas 小地图上，pointer-events:none，canvas 零成本 */
+#miniFrame{position:absolute;pointer-events:none;z-index:1;box-sizing:border-box;border-style:solid;border-color:transparent;
+  border-width:10px;border-image:url('../assets/ui/minimap_frame.png') 64 fill / 10px / 0 stretch;
+  -webkit-user-select:none;user-select:none;}
+
+/* ⑥ 顶栏：左右据点用“我方/敌方”区分并配队伍色 */
+.tbBox .ptn{font-size:11px!important;font-weight:700;letter-spacing:.2px;}
+.tbBox.tb0 .ptn{color:#a9efff;} .tbBox.tb1 .ptn{color:#ffb3a6;}
+
+/* ⑥ 左下状态栏与血条/经验条内文字统一提到 10~11px（矮屏 h560 也不再压回 8px） */
+.lvTag{font-size:11px!important;line-height:1.15;}
+.hpPre,.xpPre{font-size:11px!important;line-height:1.1;}
+.hpbar u,.xpbar u{font-size:10px!important;}
+body.h560 .lvTag{font-size:11px!important;}
+body.h560 .hpPre,body.h560 .xpPre{font-size:11px!important;}
+body.h560 .hpbar u,body.h560 .xpbar u{font-size:10px!important;}
+
+/* 第2步：环境暗角暖调覆盖层（CSS，pointer-events:none；画布零成本；high/mid 显示，low 由脚本 display:none） */
+#envVignette{position:fixed;inset:0;pointer-events:none;z-index:0;display:none;
+  background:url('../assets/env/vignette.png') center/100% 100% no-repeat;}
+/* ② 五行符圆下 12px 名称不被圆内裁切 */
+.runeBtn{overflow:visible;}

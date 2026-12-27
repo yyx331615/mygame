@@ -1073,6 +1073,12 @@ function prewarmBattleArt(pairs) {
   if (typeof Image === 'undefined' || typeof Promise === 'undefined') return Promise.resolve(null);
   var t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
   var bStart0 = 0;
+  /* P0：HUD 本地素材/字体一并等 decode 完成后再启动主循环，避免首帧空图闪烁（失败不阻塞） */
+  var uiP = (typeof preloadUIArt === 'function') ? preloadUIArt() : Promise.resolve(null);
+  /* 第2步：环境氛围素材同样在首帧前预载（失败返回 null，不阻塞开战） */
+  var envP = (typeof preloadEnvArt === 'function') ? preloadEnvArt() : Promise.resolve(null);
+  /* 第3步：手绘化技能特效素材同样首帧前预载（缺张静默回落旧几何，不阻塞开战） */
+  var fxP = (typeof preloadFxArt === 'function') ? preloadFxArt() : Promise.resolve(null);
   try { if (typeof MSLOG !== 'undefined' && MSLOG.pf) bStart0 = MSLOG.pf.bakePre | 0; } catch (e) {}
   var list = [], seenPair = {};
   if (pairs && pairs.length) {
@@ -1128,7 +1134,11 @@ function prewarmBattleArt(pairs) {
     if (list.some(function (p) { return p[0] === 'yangjian'; })) { addIm(YJ_R2_IMG.idle); addIm(YJ_R2_IMG.run); }
     if (list.some(function (p) { return p[0] === 'change'; })) { addIm(CE_R2_IMG.idle); addIm(CE_R2_IMG.run); }
   } catch (e) {}
-  return Promise.all(imgs.map(function (im) { return prewarmImgReady(im, 5000); })).then(function () {
+  var waitList = imgs.map(function (im) { return prewarmImgReady(im, 5000); });
+  waitList.push(uiP);
+  waitList.push(envP);
+  waitList.push(fxP);
+  return Promise.all(waitList).then(function () {
     var b0 = bStart0;
     allPairs.forEach(function (p) {
       try { bakeBody(p[0], p[1]); } catch (e) {}

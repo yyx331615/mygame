@@ -166,7 +166,7 @@ var MSLOG = { v: 1, MAX: 3500, KEY: 'mengsanguo_log_v1', ev: [], t0: Date.now(),
         try {
           if (typeof RSEC !== 'undefined' && RSEC.n > (MSLOG._rsecN || 0)) {
             var dn = RSEC.n - (MSLOG._rsecN || 0), pr = MSLOG._rsec || {};
-            var _keys = ['A1', 'A2', 'A3', 'B1', 'B2', 'C', 'D1', 'D2', 'E', 'F', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'X1', 'X2', 'X3', 'X4', 'X5', 'X6'];
+            var _keys = ['A1', 'A2', 'A3', 'B1', 'B2', 'C', 'D1', 'D2', 'E', 'F', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'X1', 'X2', 'X3', 'X4', 'X5', 'X6', 'env', 'fx'];
             d.sec = [];
             for (var _k = 0; _k < _keys.length; _k++) {
               var kk = _keys[_k];
@@ -684,7 +684,7 @@ MSLOG.diagText = function () {
   try {
     if (MSLOG._lastSec) {
       var sc = MSLOG._lastSec;
-      L.push('渲染分段ms/帧: 底图边饰=' + sc[0] + ' 瞄准提示=' + sc[1] + ' 装饰传送=' + sc[2] + ' 据点=' + sc[3] + ' 符文=' + sc[4] + ' 野怪桃=' + sc[5] + ' 英雄=' + sc[6] + ' 弹道技能=' + sc[7] + ' 特效=' + sc[8] + ' 界面=' + sc[9]);
+      L.push('渲染分段ms/帧: 底图边饰=' + sc[0] + ' 瞄准提示=' + sc[1] + ' 装饰传送=' + sc[2] + ' 据点=' + sc[3] + ' 符文=' + sc[4] + ' 野怪桃=' + sc[5] + ' 英雄=' + sc[6] + ' 弹道技能=' + sc[7] + ' 特效=' + sc[8] + ' 界面=' + sc[9] + ' 环境=' + (sc.length > 23 ? sc[23] : 0) + ' 特效新=' + (sc.length > 24 ? sc[24] : 0));
       L.push('英雄细分ms/帧: 哮天犬阵亡=' + sc[10] + ' 光环刀意=' + sc[11] + ' 本体=' + sc[12] + ' 状态特效=' + sc[13] + ' 血条=' + sc[14] + ' 名字符=' + sc[15] + ' 法宝待机=' + sc[16]);
       L.push('特效细分ms/帧: 尘土爆炸=' + sc[17] + ' 火花挥砍=' + sc[18] + ' 三昧真火=' + sc[19] + ' 宽光束=' + sc[20] + ' 飘字=' + sc[21] + ' 其余=' + sc[22]);
     }

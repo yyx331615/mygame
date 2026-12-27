@@ -107,9 +107,9 @@ var HERO_SKINS = {
   xiaobailong: [ {name:"任堂惠",art:"https://aka.doubaocdn.com/s/v3WssMx2wh"}, {name:"鬼吏",art:"https://aka.doubaocdn.com/s/hehEfn5VRZ"}, {name:"御猫",art:"https://aka.doubaocdn.com/s/yhxspydYpk"}, {name:"春游",art:"https://aka.doubaocdn.com/s/plO6qVOIAk"} ]
 };
 /* 原版技能图标：破云·逃生（仙鹤变身键） */
-var CRANE_ICON = "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QouFbljrCol5byxyDfOcvxCZnkg";
-var ROLL_ICON = "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XJDXb8fYUoSQ8JxQ0Rgcw4eqnVh";   // 巨灵神·巨灵滚滚状态图标
-var ATK_ICON = "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JfIybxPeKoccDDxEjQoccxwvnzd";   // 原版普攻图标（红底白爪，已抠成透明底）
+var CRANE_ICON = "assets/ui/icon_crane.png";   // P0：本地白金色线描仙鹤（原外链仅历史来源）
+var ROLL_ICON = "assets/ui/status_roll.png";   // P0：巨灵神·巨灵滚滚状态图标（本地）
+var ATK_ICON = "assets/ui/icon_ouyi_atk.png";   // P0：普攻图标本地兜底（各英雄另有本地普攻图标，见 hud-icons.js ATK_ICONS）
 /* 原地压缩数组：每帧那些 list = list.filter(...) 会不停新建数组喂给 GC，改成原地挪更省 */
 function compact(arr, keep) {
   var n = 0;
@@ -185,6 +185,14 @@ var RUNE_PIC = {
   火: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OjSxbFdtXoax6uxX7ruc0DB7n0v",
   土: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SYz2b7xFNooIhixvP1KcCODfncb"
 };
+/* P0：HUD 五行符图标本地版（世界内 RUNE_PIC/RUNE_IMGS 仍走原图，不改玩法贴图） */
+var RUNE_HUD_PIC = {
+  金: "assets/ui/rune_jin.png",
+  木: "assets/ui/rune_mu.png",
+  水: "assets/ui/rune_shui.png",
+  火: "assets/ui/rune_huo.png",
+  土: "assets/ui/rune_tu.png"
+};
 var RUNE_IMGS = {};
 var _RUNE_ART_LOADED = false;
 function spritesLoadBattleArt() {
@@ -215,9 +223,12 @@ var FX_CAP = { dmg: 16, spark: 48, ring: 64, boom: 40, arc: 24, line: 24, txt: 4
    不改逻辑步长与 LOOP_STEP，不改顿帧/闪白/飘字/击退语义与预算，不改任何数值与视觉参数定义
    （低档只是少画/合并，高档 = 与 v361 完全一致的原绘制）。 */
 var QUALITY_P = [
-  { name: 'high', deco: 1, shadows: 1, glow: 1, fxMax: 140, capMul: 1, sparkN: 6, dustN: 6, boomRays: 4, chainN: 12, flameN: 16, trail: 1, beamGlow: 1, nameStroke: 1, runeSmooth: 1, smooth: 1 },
-  { name: 'mid',  deco: 1, shadows: 1, glow: 0, fxMax: 88,  capMul: 0.70, sparkN: 5, dustN: 4, boomRays: 3, chainN: 8,  flameN: 9,  trail: 1, beamGlow: 0, nameStroke: 1, runeSmooth: 0, smooth: 1 },
-  { name: 'low',  deco: 0, shadows: 0, glow: 0, fxMax: 48,  capMul: 0.45, sparkN: 3, dustN: 2, boomRays: 2, chainN: 5,  flameN: 6,  trail: 0, beamGlow: 0, nameStroke: 0, runeSmooth: 0, smooth: 0 }
+  /* 第2步：新增 env 档位（环境氛围层）挂到同一套画质参数——high=2 全开 / mid=1 只留云带+暗角 / low=0 全关。
+     已有装饰开关：deco 地表碎屑+传送门+环场风柱；shadows 地面阴影；glow 发光描边/光柱；trail 拖尾；
+     beamGlow 光束发光；nameStroke 名字描边；runeSmooth 符文平滑；capMul/fxMax/各粒子数量 仅改数量/层数。 */
+  { name: 'high', deco: 1, shadows: 1, glow: 1, env: 2, fxArt: 2, fxMax: 140, capMul: 1, sparkN: 6, dustN: 6, boomRays: 4, chainN: 12, flameN: 16, trail: 1, beamGlow: 1, nameStroke: 1, runeSmooth: 1, smooth: 1 },
+  { name: 'mid',  deco: 1, shadows: 1, glow: 0, env: 1, fxArt: 1, fxMax: 88,  capMul: 0.70, sparkN: 5, dustN: 4, boomRays: 3, chainN: 8,  flameN: 9,  trail: 1, beamGlow: 0, nameStroke: 1, runeSmooth: 0, smooth: 1 },
+  { name: 'low',  deco: 0, shadows: 0, glow: 0, env: 0, fxArt: 0, fxMax: 48,  capMul: 0.45, sparkN: 3, dustN: 2, boomRays: 2, chainN: 5,  flameN: 6,  trail: 0, beamGlow: 0, nameStroke: 0, runeSmooth: 0, smooth: 0 }
 ];
 var QUALITY = {
   modes: ['auto', 'high', 'mid', 'low'], mode: 'auto', tier: 0, param: QUALITY_P[0],
@@ -281,6 +292,117 @@ function qualityTick(dtMs) {
       qualitySetTier(QUALITY.tier - 1); QUALITY.switches++; QUALITY.lastSwitch = now; QUALITY.highN = 0; QUALITY._inst = QUALITY.fpsAvg;
     }
   } else { QUALITY.lowN = 0; QUALITY.highN = 0; }
+}
+
+/* ============ 第2步：环境动态氛围层本地素材预载（assets/env，首帧前 decode，失败静默跳过） ============ */
+var ENV_ART = {};
+var ENV_PRELOAD_P = null;
+var ENV_VIG_ON = null;
+var ENV_ASSET_LIST = [
+  { k: 'cloud_band', p: 'assets/env/cloud_band.png' },
+  { k: 'light_patch', p: 'assets/env/light_patch.png' },
+  { k: 'petal', p: 'assets/env/petal.png' },
+  { k: 'ripple', p: 'assets/env/ripple.png' },
+  { k: 'fg_tuft', p: 'assets/env/fg_tuft.png' },
+  { k: 'vignette', p: 'assets/env/vignette.png' }
+];
+function envPreloadImg(path) {
+  return new Promise(function (resolve) {
+    if (typeof Image === 'undefined') return resolve(null);
+    var im = new Image(), done = false;
+    function fin(ok) {
+      if (done) return; done = true;
+      resolve(ok ? im : null);
+    }
+    function afterLoad() {
+      if (done) return;
+      var nw = im.naturalWidth || 0;
+      if (!nw) return fin(false);
+      if (typeof im.decode === 'function') {
+        try { im.decode().then(function () { fin(true); }, function () { fin(nw > 0); }); return; } catch (e) {}
+      }
+      fin(true);
+    }
+    im.addEventListener('load', afterLoad, { once: true });
+    im.addEventListener('error', function () { fin(false); }, { once: true });
+    im.decoding = 'async';
+    im.src = path;
+    if (im.complete && im.naturalWidth) afterLoad();
+  });
+}
+function preloadEnvArt() {
+  if (ENV_PRELOAD_P) return ENV_PRELOAD_P;
+  var jobs = ENV_ASSET_LIST.map(function (it) { return envPreloadImg(it.p); });
+  ENV_PRELOAD_P = Promise.all(jobs).then(function (res) {
+    var ok = 0, fail = [];
+    for (var i = 0; i < ENV_ASSET_LIST.length; i++) {
+      if (res[i]) { ENV_ART[ENV_ASSET_LIST[i].k] = res[i]; ok++; }
+      else fail.push(ENV_ASSET_LIST[i].p);
+    }
+    try { if (typeof MSLOG !== 'undefined') MSLOG.envArt = { total: ENV_ASSET_LIST.length, ok: ok, fail: fail }; } catch (e) {}
+    return { total: ENV_ASSET_LIST.length, ok: ok, fail: fail };
+  });
+  return ENV_PRELOAD_P;
+}
+/* CSS 暗角暖调覆盖层（canvas 零成本）：插在 #cv 与 #hud 之间，pointer-events:none，低档 display:none */
+function envSetVignette(on) {
+  try {
+    var el = document.getElementById('envVignette');
+    if (!el) {
+      var holder = document.getElementById('holder');
+      if (!holder) return;
+      el = document.createElement('div');
+      el.id = 'envVignette'; el.setAttribute('aria-hidden', 'true');
+      var hud = document.getElementById('hud');
+      if (hud && hud.parentNode === holder) holder.insertBefore(el, hud); else holder.appendChild(el);
+    }
+    on = !!on;
+    if (ENV_VIG_ON !== on) { ENV_VIG_ON = on; el.style.display = on ? 'block' : 'none'; }
+  } catch (e) {}
+}
+/* ============ 第3步：主力技能特效手绘化素材预载（assets/fx，首帧前 decode，缺张静默回落旧几何） ============ */
+var FX_ART = {};
+var FX_PRELOAD_P = null;
+var FX_ASSET_LIST = [
+  { k: 'fire', p: 'assets/fx/fire_breath_6f.png' },
+  { k: 'fireRing', p: 'assets/fx/fire_land_ring.png' },
+  { k: 'beamCore', p: 'assets/fx/beam_core.png' },
+  { k: 'beamHalo', p: 'assets/fx/beam_halo.png' },
+  { k: 'smoke', p: 'assets/fx/smoke_8f.png' },
+  { k: 'debris0', p: 'assets/fx/debris_0.png' },
+  { k: 'debris1', p: 'assets/fx/debris_1.png' },
+  { k: 'debris2', p: 'assets/fx/debris_2.png' },
+  { k: 'arc', p: 'assets/fx/arc.png' },
+  { k: 'bolt', p: 'assets/fx/bolt.png' },
+  { k: 'ring', p: 'assets/fx/ring_2f.png' },
+  { k: 'spark', p: 'assets/fx/spark.png' }
+];
+function preloadFxArt() {
+  if (FX_PRELOAD_P) return FX_PRELOAD_P;
+  var jobs = FX_ASSET_LIST.map(function (it) {
+    return (typeof envPreloadImg === 'function') ? envPreloadImg(it.p) : Promise.resolve(null);
+  });
+  FX_PRELOAD_P = Promise.all(jobs).then(function (res) {
+    var ok = 0, fail = [];
+    for (var i = 0; i < FX_ASSET_LIST.length; i++) {
+      if (res[i]) { FX_ART[FX_ASSET_LIST[i].k] = res[i]; ok++; }
+      else fail.push(FX_ASSET_LIST[i].p);
+    }
+    try { if (typeof MSLOG !== 'undefined') MSLOG.fxArt = { total: FX_ASSET_LIST.length, ok: ok, fail: fail }; } catch (e) {}
+    return { total: FX_ASSET_LIST.length, ok: ok, fail: fail };
+  });
+  return FX_PRELOAD_P;
+}
+function fxArtImg(k) {
+  var im = FX_ART[k];
+  return (im && (im.naturalWidth > 0 || im.width > 0)) ? im : null;
+}
+function fxArtLevel() {
+  try {
+    var q = QUALITY && QUALITY.param;
+    if (!q) return 0;
+    return (typeof q.fxArt === 'number') ? q.fxArt : (q.glow ? 2 : 0);
+  } catch (e) { return 0; }
 }
 qualityLoad();
 /* 当前档位下某类特效的同屏上限（伤害飘字 dmg / 普通文字 txt 不缩，保证飘字语义不变） */
