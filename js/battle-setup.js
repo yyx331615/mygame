@@ -63,10 +63,33 @@ const CV = document.getElementById('cv'), X = CV.getContext('2d', { alpha: false
 /* v368：渲染分辨率系数 RS（画布像素 = VW/VH × RS）。手机 GPU 光栅/合成是主要瓶颈，
    动态分辨率控制器会在长帧偏多时自动降 RS（见 battle-state 主循环），平稳时再缓升。 */
 let RS = 1;
+/* v412（画面清晰度 Step 0·仅调试）：?rs=1.25 本次会话临时改渲染尺度，clamp 0.75~2.0，不写 SAVE；
+   不带 ?rs 时仍恒 return 1.0（与 build 411 完全等价）。?mapsmooth=1 仅调试底图放大插值，默认关。 */
+var __RS_Q = null, __MAPSMOOTH_Q = null;
+function _urlParam(k) {
+  try {
+    var m = new RegExp('[?&]' + k + '=([^&#]*)').exec(location.search || '');
+    return m ? decodeURIComponent(m[1]) : null;
+  } catch (e) { return null; }
+}
 function renderScaleBase() {
-  /* v369：368 实测降到 0.62（744x335）后长帧/掉帧无改善，说明瓶颈不在像素填充率；
-     恢复 1200x540 原始画布保画质（RS 机制保留，恒 1.0）。 */
-  return 1;
+  if (__RS_Q === null) {
+    var v = 1, raw = _urlParam('rs');
+    if (raw !== null && raw !== '') {
+      var n = parseFloat(raw);
+      if (isFinite(n)) v = Math.max(0.75, Math.min(2.0, n));
+    }
+    __RS_Q = v;
+  }
+  /* 无 ?rs 时 __RS_Q===1：恢复 1200x540 原始画布保画质，与 411 像素一致。 */
+  return __RS_Q;
+}
+function mapSmoothOn() {
+  if (__MAPSMOOTH_Q === null) {
+    var raw = _urlParam('mapsmooth');
+    __MAPSMOOTH_Q = (raw !== null && raw !== '' && parseFloat(raw) > 0) ? 1 : 0;
+  }
+  return __MAPSMOOTH_Q === 1;
 }
 function resizeCanvasForRS() {
   const w = Math.max(1, Math.round(VW * RS)), h = Math.max(1, Math.round(VH * RS));

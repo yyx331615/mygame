@@ -632,7 +632,9 @@ function drawNamePlate9(g, im, x, y, w, h) {
 }
 function headLabelSprite(nm, digits, rune, isPlayer, stroke) {
   const _ff = (typeof qualityFontKey === 'function') ? qualityFontKey() : ((typeof QUALITY !== 'undefined' && QUALITY.param && QUALITY.param.font === 0) ? 0 : 1);
-  const key = nm + '|' + digits + '|' + (rune || '') + '|' + (isPlayer ? 1 : 0) + '|' + (stroke ? 1 : 0) + '|f' + _ff;
+  /* v412：RS>1 调试时名牌离屏精灵按 2× 备份，避免被 _rs 放大变虚；RS=1 默认路径与 411 完全一致（_hss=1） */
+  const _hss = (typeof RS === 'number' && RS > 1) ? 2 : 1;
+  const key = nm + '|' + digits + '|' + (rune || '') + '|' + (isPlayer ? 1 : 0) + '|' + (stroke ? 1 : 0) + '|f' + _ff + (_hss > 1 ? '|s' + _hss : '');
   let sp = __HEAD_LABEL[key];
   if (sp) return sp;
   try {
@@ -658,8 +660,8 @@ function headLabelSprite(nm, digits, rune, isPlayer, stroke) {
     const minY = plateY0, maxY = plateY1;
     const ox = -minX, oy = -minY;
     const W = Math.ceil(maxX - minX), H = Math.ceil(maxY - minY);
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const g = cv.getContext('2d');
+    const cv = document.createElement('canvas'); cv.width = Math.ceil(W * _hss); cv.height = Math.ceil(H * _hss);
+    const g = cv.getContext('2d'); if (_hss > 1) g.scale(_hss, _hss);
     try {
       const plate = (typeof UI_ART !== 'undefined') ? UI_ART['assets/ui/nameplate.png'] : null;
       if (plate && plate.naturalWidth) drawNamePlate9(g, plate, ox + plateX0, oy + plateY0, plateX1 - plateX0, plateY1 - plateY0);
@@ -1209,7 +1211,13 @@ function render() {
   G.inView = inView;
   // 原版夺桃战场底图（3:2，铺在 y = PY0..PY1）
   if (MI) {
-    X.imageSmoothingEnabled = !!(MAPSMALL && MI === MAPSMALL);
+    /* v412 调试：默认保持现状（MAPSMALL 才平滑，MAPIMG/合图硬像素）；
+       ?mapsmooth=1 时仅本次底图绘制临时开启 high 插值，画完恢复默认，不影响其他元素。 */
+    const _msOn = (typeof mapSmoothOn === 'function') && mapSmoothOn();
+    const _defSm = !!(MAPSMALL && MI === MAPSMALL);
+    const _mq0 = X.imageSmoothingQuality;
+    if (_msOn) { X.imageSmoothingEnabled = true; X.imageSmoothingQuality = 'high'; }
+    else X.imageSmoothingEnabled = _defSm;
     const mh = PY1 - PY0;
     /* v373 修复：build 372 的底图+碎屑合成结果是 <canvas>，它没有 naturalWidth/naturalHeight，
        372 里读出来是 undefined → drawImage 源矩形 NaN 被浏览器静默忽略 → 整张底图不画，
@@ -1220,6 +1228,7 @@ function render() {
     if (mw > 0 && mhPx > 0 && sy1 > sy0) X.drawImage(MI, 0, sy0 / mh * mhPx, mw, (sy1 - sy0) / mh * mhPx,
       0, PY0 + sy0, WORLD, sy1 - sy0);
     else { X.fillStyle = '#8ea99a'; X.fillRect(camx - 80, PY0, vw + 160, PY1 - PY0); }
+    if (_msOn) { X.imageSmoothingEnabled = _defSm; X.imageSmoothingQuality = _mq0; }
   } else {
     // 底图还在路上：先铺一层地图主色调，别让战场空成白板
     X.fillStyle = '#8ea99a'; X.fillRect(camx - 80, PY0, vw + 160, PY1 - PY0);
@@ -2724,17 +2733,25 @@ const RUNE_FIX = {
   const MMI = (MAPIMG && MAPIMG.complete && MAPIMG.naturalWidth) ? MAPIMG : mapBest();
   if (MMI) {
     /* 小地图底图只缩一次并缓存（原来每帧把 2400×1348 压到 110px，重采样很吃帧） */
-    if (!MINI_CV || MINI_CV_MS !== MS || MINI_CV_MW !== MW || MINI_CV.__src !== MMI) {
+    /* v412：RS>1 调试时缓存按 2× 分辨率生成再缩回逻辑尺寸，避免小地图整块变虚；RS=1 默认路径不变 */
+    const _mrs = (typeof RS === 'number' && RS > 1) ? 2 : 1;
+    if (!MINI_CV || MINI_CV_MS !== MS || MINI_CV_MW !== MW || MINI_CV.__src !== MMI || (MINI_CV.__rs || 1) !== _mrs) {
       const mcv = MINI_CV || document.createElement('canvas');
-      mcv.width = MW; mcv.height = MS;
+      mcv.width = Math.ceil(MW * _mrs); mcv.height = Math.ceil(MS * _mrs);
       const mc = mcv.getContext('2d');
-      mc.clearRect(0, 0, MW, MS);
+      mc.clearRect(0, 0, mcv.width, mcv.height);
       mc.imageSmoothingEnabled = true;
+      if (_mrs !== 1) mc.scale(_mrs, _mrs);
       mc.drawImage(MMI, 0, 0, WORLD, PY1 - PY0, 0, 0, MW, MS);
-      mcv.__src = MMI;
+      mcv.__src = MMI; mcv.__rs = _mrs;
       MINI_CV = mcv; MINI_CV_MS = MS; MINI_CV_MW = MW;
     }
-    X.drawImage(MINI_CV, mx, my);
+    if (_mrs !== 1) {
+      const _ms0 = X.imageSmoothingEnabled;
+      if (!_ms0) X.imageSmoothingEnabled = true;
+      X.drawImage(MINI_CV, mx, my, MW, MS);
+      if (!_ms0) X.imageSmoothingEnabled = false;
+    } else X.drawImage(MINI_CV, mx, my);
   }
   else { X.fillStyle = '#2c5566'; X.fillRect(mx, my, MW, MS); }
   // 风道（受全局开关 WIND_ON 控制，测试场不画）
