@@ -63,9 +63,11 @@ const CV = document.getElementById('cv'), X = CV.getContext('2d', { alpha: false
 /* v368：渲染分辨率系数 RS（画布像素 = VW/VH × RS）。手机 GPU 光栅/合成是主要瓶颈，
    动态分辨率控制器会在长帧偏多时自动降 RS（见 battle-state 主循环），平稳时再缓升。 */
 let RS = 1;
-/* v412（画面清晰度 Step 0·仅调试）：?rs=1.25 本次会话临时改渲染尺度，clamp 0.75~2.0，不写 SAVE；
-   不带 ?rs 时仍恒 return 1.0（与 build 411 完全等价）。?mapsmooth=1 仅调试底图放大插值，默认关。 */
-var __RS_Q = null, __MAPSMOOTH_Q = null;
+/* v412：?rs= 本次会话临时改渲染尺度（clamp 0.75~2.0，不写 SAVE）；?mapsmooth=1 仅调试底图插值，默认关。
+   v413：无 ?rs 时——触屏设备按物理像素 1:1 出画布：RS = clamp((CV.clientWidth*devicePixelRatio)/VW, 1.0, 2.0)；
+   800x360 CSS×DPR3 → 2400/1200=2.0（DPR2→1.33，低分屏按上限 cắt）；非触屏桌面仍恒 1.0（与 412 逐像素一致）。
+   每次 fitCanvas 重新计算触屏 RS（尺寸/方向变化跟随）；?rs 覆盖值解析一次后缓存。 */
+var __RS_OVR = undefined, __MAPSMOOTH_Q = null;
 function _urlParam(k) {
   try {
     var m = new RegExp('[?&]' + k + '=([^&#]*)').exec(location.search || '');
@@ -73,16 +75,28 @@ function _urlParam(k) {
   } catch (e) { return null; }
 }
 function renderScaleBase() {
-  if (__RS_Q === null) {
-    var v = 1, raw = _urlParam('rs');
-    if (raw !== null && raw !== '') {
+  if (__RS_OVR === undefined) {
+    var raw = _urlParam('rs');
+    if (raw === null || raw === '') __RS_OVR = null;
+    else {
       var n = parseFloat(raw);
-      if (isFinite(n)) v = Math.max(0.75, Math.min(2.0, n));
+      __RS_OVR = isFinite(n) ? Math.max(0.75, Math.min(2.0, n)) : 1.0;
     }
-    __RS_Q = v;
   }
-  /* 无 ?rs 时 __RS_Q===1：恢复 1200x540 原始画布保画质，与 411 像素一致。 */
-  return __RS_Q;
+  if (__RS_OVR !== null) return __RS_OVR;
+  var touch = false;
+  try { touch = (typeof IS_TOUCH !== 'undefined' && !!IS_TOUCH); } catch (e) {}
+  if (!touch) return 1.0;
+  var cw = 0, dpr = 1;
+  try { cw = (typeof CV !== 'undefined' && CV && CV.clientWidth) ? CV.clientWidth : 0; } catch (e1) {}
+  /* 页面隐藏（例如首页点开始瞬间 #cv 尚未显示/布局）时 clientWidth 为 0：用已布局的舞台 CSS 宽 APPW 兜底（与显示后 clientWidth 相等） */
+  if (!(cw > 0)) { try { cw = (typeof APPW === 'number' && APPW > 0) ? APPW : 0; } catch (e3) {} }
+  try { dpr = (typeof devicePixelRatio === 'number' && devicePixelRatio > 0) ? devicePixelRatio : 1; } catch (e2) {}
+  if (!(cw > 0) || !(VW > 0)) return 1.0;
+  var rs = (cw * dpr) / VW;
+  if (rs < 1.0) rs = 1.0;
+  if (rs > 2.0) rs = 2.0;
+  return rs;
 }
 function mapSmoothOn() {
   if (__MAPSMOOTH_Q === null) {

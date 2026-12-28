@@ -307,7 +307,8 @@ var MSLOG = { v: 1, MAX: 3500, KEY: 'mengsanguo_log_v1', ev: [], t0: Date.now(),
       var up50 = MSLOG.hudP50(H.upH, H.upN), rn50 = MSLOG.hudP50(H.rnH, H.rnN);
       var l1 = 'Q:' + qm + '/' + qt + ' fps:' + Math.round(avg) + '/' + Math.round(minF) +
         ' lf25:' + H.lf25 + ' lf50:' + H.lf50 + ' lf70:' + H.lf70 + ' run70:' + H.maxRun70;
-      var l2 = 'up:' + up50.toFixed(1) + ' rn:' + rn50.toFixed(1) + ' err:' + (g.simErr | 0) + '/' + (g.renErr | 0);
+      var rsv = (typeof RS === 'number' && isFinite(RS)) ? RS : 1;
+      var l2 = 'up:' + up50.toFixed(1) + ' rn:' + rn50.toFixed(1) + ' err:' + (g.simErr | 0) + '/' + (g.renErr | 0) + ' rs:' + rsv.toFixed(2);
       el.textContent = l1 + '\n' + l2;
       el.style.display = 'block';
       var cv = document.getElementById('cv');

@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 412,
-  "version": "1.9.412",
+  "build": 413,
+  "version": "1.9.413",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -564,7 +564,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "01a5acb9bf3d0e7763b755c4c57ef6394f3bdd60",
+      "sha1": "9e0cec89192f9a8e47220d3d37ab7879326c2a8c",
       "size": 82699
     },
     {
@@ -604,8 +604,8 @@
     },
     {
       "p": "js/battle-setup.js",
-      "sha1": "1638e933a6f344ced98c909c2ac384015edb945e",
-      "size": 43846
+      "sha1": "27fc9e672c83aca107478b80bae7dbbf2ea3f043",
+      "size": 44858
     },
     {
       "p": "js/battle-skills-cast.js",
@@ -624,7 +624,7 @@
     },
     {
       "p": "js/boot.js",
-      "sha1": "6a2ea4c58ecf44799054b5923fe1918389873de5",
+      "sha1": "5524ad23b09d72d2dfa042e4d3beabd8ab63c988",
       "size": 22211
     },
     {
@@ -674,8 +674,8 @@
     },
     {
       "p": "js/log.js",
-      "sha1": "a0a8cc64754824c23a2a024d557e72f0ae17fd97",
-      "size": 47205
+      "sha1": "32f567f56af360ec46c7109c8f5bec2b7db1d927",
+      "size": 47298
     },
     {
       "p": "js/net-seats.js",
