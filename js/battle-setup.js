@@ -614,8 +614,7 @@ function fabaoLeigongShock(h){
   if (!h || !h.fbState || !fabaoActive(h,'leigong')) return;
   const radius = du(LEIGONG_SHOCK_RADIUS);
   const dmg = fabaoProcPower(h, LEIGONG_SHOCK_DAMAGE);
-  G.fx.push({ x:h.x, y:h.y-12, r:24, boom:1, t:0.18, col:'#9fe4ff' });
-  G.fx.push({ x:h.x, y:h.y-12, r:radius, ring:true, t:0.38, col:'#8fd8ff' });
+  G.fx.push({ x:h.x, y:h.y-12, r:radius, leigong:true, t:0.42, col:'#8fe8ff' });
   G.fx.push({ x:h.x, y:h.y-46, txt:'震波', t:0.65, col:'#c9f1ff' });
   foesOf(h).forEach(o => {
     const rr = radius + hitRadius(o);

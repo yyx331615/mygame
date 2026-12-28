@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 409,
-  "version": "1.9.409",
+  "build": 410,
+  "version": "1.9.410",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -64,8 +64,8 @@
     },
     {
       "p": "assets/fx/arc.png",
-      "sha1": "daaf569dba82259409c6bc437e328df9cd5a42ec",
-      "size": 38615
+      "sha1": "bba44c256272a0ea592d4c4b4f50f3a08a25d98d",
+      "size": 41979
     },
     {
       "p": "assets/fx/beam_core.png",
@@ -79,8 +79,8 @@
     },
     {
       "p": "assets/fx/bolt.png",
-      "sha1": "603f377a804c5f7ea2e86d610ac6f8f3aa917eae",
-      "size": 28865
+      "sha1": "894cf4c25de83275dce64891644d069126424145",
+      "size": 41736
     },
     {
       "p": "assets/fx/debris_0.png",
@@ -123,9 +123,14 @@
       "size": 6386
     },
     {
+      "p": "assets/fx/leigong.png",
+      "sha1": "7cd08ca66e17c862f155f885e0d9d213e0821950",
+      "size": 40098
+    },
+    {
       "p": "assets/fx/ring_2f.png",
-      "sha1": "a8882edc3abfebc5d898cc7e2e12733242c3de35",
-      "size": 66891
+      "sha1": "5bed79d2e4fc9f0ccd34616053c22885cdfd7c83",
+      "size": 87805
     },
     {
       "p": "assets/fx/smoke_8f.png",
@@ -134,8 +139,8 @@
     },
     {
       "p": "assets/fx/spark.png",
-      "sha1": "6808d8e7c9bc2a7f5619265f0438468f0ee30bf3",
-      "size": 19143
+      "sha1": "61cf7f01556f9d466f5130ca3440c4df55b8db79",
+      "size": 6841
     },
     {
       "p": "assets/home_bg.jpg",
@@ -559,7 +564,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "7154761ce0859dd29fa85b0566b30e387e67e82d",
+      "sha1": "bf5c326a8d50a03c4ea3e4783010829271a2404b",
       "size": 82699
     },
     {
@@ -599,8 +604,8 @@
     },
     {
       "p": "js/battle-setup.js",
-      "sha1": "5a6e9291814780a649c8da41d2a4885f4d03e61f",
-      "size": 43086
+      "sha1": "53eb8699451e6e78f4e975666085496682c70215",
+      "size": 43018
     },
     {
       "p": "js/battle-skills-cast.js",
@@ -619,7 +624,7 @@
     },
     {
       "p": "js/boot.js",
-      "sha1": "0598fb9d34539b38cf2220a3e4128ecc33280b2c",
+      "sha1": "47d517d335ca8caa5baa5d7cb1722ac3e3df79f3",
       "size": 22211
     },
     {
@@ -689,8 +694,8 @@
     },
     {
       "p": "js/render.js",
-      "sha1": "cc40c0d24aecff62faf96e8e99e38d7be8d4aed9",
-      "size": 140298
+      "sha1": "80f0a2c99597948f9547ba3ab4194303bf8a66f1",
+      "size": 141228
     },
     {
       "p": "js/result.js",
@@ -719,8 +724,8 @@
     },
     {
       "p": "js/sprites.js",
-      "sha1": "d62d57d349518cb7b51969ed29290bb589b935f6",
-      "size": 40256
+      "sha1": "ac44a03ec1ed3951abcd85e6eed8a2d54702925f",
+      "size": 40304
     },
     {
       "p": "js/sync-input.js",

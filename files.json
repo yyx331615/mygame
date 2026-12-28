@@ -1,6 +1,6 @@
 {
-  "build": 409,
-  "version": "1.9.409",
+  "build": 410,
+  "version": "1.9.410",
   "files": [
     "assets/change_r2/flyrun01_atlas.png",
     "assets/change_r2/ready02_atlas.png",
@@ -19,6 +19,7 @@
     "assets/fx/fire_breath_outer_4f.png",
     "assets/fx/fire_breath_sparks_4f.png",
     "assets/fx/fire_land_ring.png",
+    "assets/fx/leigong.png",
     "assets/fx/ring_2f.png",
     "assets/fx/smoke_8f.png",
     "assets/fx/spark.png",

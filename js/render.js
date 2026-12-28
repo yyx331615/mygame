@@ -1089,17 +1089,17 @@ function fxSpriteBoomDust(X, fx, a, QP, isDust, lvl) {
   var life = clamp(rem / 0.15, 0, 1);
   var kk = clamp(1 - rem / 0.26, 0, 1);
   var fr2 = kk < 0.42 ? 0 : 1;
-  var S = Math.min(255, R0 * (2.00 + 1.50 * kk));
+  var S = Math.min(228, R0 * (1.85 + 1.35 * kk));
   X.save();
-  X.globalAlpha = life * 0.93;
+  X.globalAlpha = life * 0.62;
   X.drawImage(ring, fr2 * 256, 0, 256, 256, fx.x - S / 2, fx.y - S / 2, S, S);
   X.restore();
   if (star && S >= 24) {
     X.save();
     X.translate(fx.x, fx.y);
     X.rotate((((fx.x || 0) * 0.021 + (fx.y || 0) * 0.017) % 6.283) + kk * 0.55);
-    X.globalAlpha = life * 0.85;
-    var SS = Math.min(160, S * 0.62);
+    X.globalAlpha = life * 0.58;
+    var SS = Math.min(118, S * 0.52);
     X.drawImage(star, -SS / 2, -SS / 2, SS, SS);
     X.restore();
   }
@@ -1124,11 +1124,11 @@ function fxSpriteArc(X, fx, a) {
     ca = f > 0 ? 0 : Math.PI;
     ca += (f > 0 ? 1 : -1) * (k - 0.5) * 0.45;
   }
-  var S = R * 4.10;
+  var S = R * 3.35;
   var fr = k < 0.35 ? 0 : 1;
   X.save();
   X.translate(fx.x, fx.y); X.rotate(ca);
-  X.globalAlpha = life * 0.95;
+  X.globalAlpha = life * 0.66;
   X.drawImage(im, fr * 256, 0, 256, 256, -S * 0.5, -S * 0.5, S, S);
   X.restore();
   return true;
@@ -1139,9 +1139,9 @@ function fxSpriteRing(X, fx, a) {
   var rem = fxRem(fx);
   var life = clamp(rem / 0.18, 0, 1), k = clamp(1 - rem / 0.30, 0, 1), R = fx.r || 20;
   var fr = k < 0.45 ? 0 : 1;
-  var S = R * (3.35 + 0.85 * k);
+  var S = R * (2.65 + 0.75 * k);
   X.save();
-  X.globalAlpha = life * 0.88;
+  X.globalAlpha = life * 0.58;
   X.drawImage(im, fr * 256, 0, 256, 256, fx.x - S / 2, fx.y - S / 2, S, S);
   X.restore();
   return true;
@@ -1152,9 +1152,22 @@ function fxSpriteBolt(X, fx, a) {
   var rem = fxRem(fx);
   var life = clamp(rem / 0.13, 0, 1);
   X.save();
-  X.globalAlpha = life * 0.95;
+  X.globalAlpha = life * 0.70;
   var fr = rem < 0.07 ? 0 : 1;
-  X.drawImage(im, fr * 128, 0, 128, 256, fx.x - 21, fx.y - 59, 42, 74);
+  X.drawImage(im, fr * 128, 0, 128, 256, fx.x - 18, fx.y - 50, 36, 62);
+  X.restore();
+  return true;
+}
+/* v410 雷公凿专属：青色雷电波纹（原版 APK 提取的细电弧 + 软环素材；仅法宝携带者主动技能触发，1 次 drawImage，中心镂空） */
+function fxSpriteLeigong(X, fx, a) {
+  if (fxSprLevel() < 1) return false;
+  var im = fxSprOk('leigong'); if (!im) return false;
+  var rem = fxRem(fx);
+  var life = clamp(rem / 0.16, 0, 1), k = clamp(1 - rem / 0.34, 0, 1), R = fx.r || 100;
+  var S = R * (2.28 + 0.50 * k);
+  X.save();
+  X.globalAlpha = life * 0.84;
+  X.drawImage(im, fx.x - S / 2, fx.y - S / 2, S, S);
   X.restore();
   return true;
 }
@@ -1164,11 +1177,11 @@ function fxSpriteSpark(X, fx, a) {
   var rem = fxRem(fx);
   var life = clamp(rem / 0.12, 0, 1), k = clamp(1 - rem / 0.18, 0, 1);
   var sc = fx.r ? Math.max(0.8, Math.min(1.3, fx.r / 14)) : 1;
-  var S = (38 + 26 * k) * sc;
+  var S = (32 + 22 * k) * sc;
   var rot = ((fx.x || 0) * 0.37 + (fx.y || 0) * 0.19) % 6.283;
   X.save();
   X.translate(fx.x, fx.y); X.rotate(rot + k * 0.4);
-  X.globalAlpha = life * 0.95;
+  X.globalAlpha = life * 0.60;
   X.drawImage(im, -S * 0.5, -S * 0.5, S, S);
   X.restore();
   return true;
@@ -2477,6 +2490,13 @@ const RUNE_FIX = {
         X.lineTo(fx.x + Math.cos(an + 0.10) * r0, fx.y + Math.sin(an + 0.10) * r0);
         X.closePath(); X.fill();
       }
+    } else if (fx.leigong) {
+      let __spr = false;
+      if (fxSprLevel() >= 1) { const __st = _rnow(); __spr = fxSpriteLeigong(X, fx, a); if (__spr) RSEC.fx += _rnow() - __st; }
+      if (!__spr) {
+      X.strokeStyle = '#6fe6ff'; X.lineWidth = 2;
+      X.beginPath(); X.arc(fx.x, fx.y, fx.r * (1 - a * 0.35), 0, 6.283); X.stroke();
+      }
     } else if (fx.ring) {
       let __spr = false;
       if (fxSprLevel() >= 1) { const __st = _rnow(); __spr = fxSpriteRing(X, fx, a); if (__spr) RSEC.fx += _rnow() - __st; }
@@ -2669,7 +2689,7 @@ const RUNE_FIX = {
     else if (fx.line && fx.wide) RSEC.X4 += __xd;
     else if (fx.txt) RSEC.X5 += __xd;
     else if (fx.boom || fx.dust) RSEC.X1 += __xd;
-    else if (fx.spark || fx.arc || fx.bolt || fx.ring) RSEC.X2 += __xd;
+    else if (fx.spark || fx.arc || fx.bolt || fx.ring || fx.leigong) RSEC.X2 += __xd;
     else RSEC.X6 += __xd;
   }
 

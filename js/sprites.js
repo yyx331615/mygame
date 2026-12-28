@@ -514,7 +514,8 @@ var FX_ASSET_LIST = [
   { k: 'arc', p: 'assets/fx/arc.png' },
   { k: 'bolt', p: 'assets/fx/bolt.png' },
   { k: 'ring', p: 'assets/fx/ring_2f.png' },
-  { k: 'spark', p: 'assets/fx/spark.png' }
+  { k: 'spark', p: 'assets/fx/spark.png' },
+  { k: 'leigong', p: 'assets/fx/leigong.png' }
 ];
 function preloadFxArt() {
   if (FX_PRELOAD_P) return FX_PRELOAD_P;
