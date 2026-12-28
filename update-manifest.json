@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 410,
-  "version": "1.9.410",
+  "build": 411,
+  "version": "1.9.411",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -124,8 +124,8 @@
     },
     {
       "p": "assets/fx/leigong.png",
-      "sha1": "7cd08ca66e17c862f155f885e0d9d213e0821950",
-      "size": 40098
+      "sha1": "540177b59d60d09e7ffd11147e78759481189bea",
+      "size": 19903
     },
     {
       "p": "assets/fx/ring_2f.png",
@@ -564,7 +564,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "bf5c326a8d50a03c4ea3e4783010829271a2404b",
+      "sha1": "a403d465dd3dbcc8e340abd2f992b2c7218803f7",
       "size": 82699
     },
     {
@@ -624,7 +624,7 @@
     },
     {
       "p": "js/boot.js",
-      "sha1": "47d517d335ca8caa5baa5d7cb1722ac3e3df79f3",
+      "sha1": "0df7cf8908351cf696becfd0ede6d879d1492dd8",
       "size": 22211
     },
     {
