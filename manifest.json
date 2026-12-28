@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 407,
-  "version": "1.9.407",
+  "build": 408,
+  "version": "1.9.408",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -559,7 +559,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "f84fc0c5308e8be00c0ac058a771d6ec6ddf0fa1",
+      "sha1": "2d3f75760e692e9d0d94cab5b19fdf093a7b285b",
       "size": 82699
     },
     {
@@ -619,7 +619,7 @@
     },
     {
       "p": "js/boot.js",
-      "sha1": "f3ffdb715f7c18896cb686612b66ef85de3abf39",
+      "sha1": "9bf346118cfec3e9650b9d865bb4b03ae564a933",
       "size": 22211
     },
     {
@@ -639,8 +639,8 @@
     },
     {
       "p": "js/hero-visuals.js",
-      "sha1": "14a73836d2c6a67a03cd2082a2cd3572fcf5b669",
-      "size": 83299
+      "sha1": "8d9431413ea614ab91c73ea3c0c69b27bde0a538",
+      "size": 83994
     },
     {
       "p": "js/hero-xiaobailong.js",
@@ -689,8 +689,8 @@
     },
     {
       "p": "js/render.js",
-      "sha1": "e55ec2a7d2487bc7537ba1bebded0f4230e9d4d1",
-      "size": 140174
+      "sha1": "655f13e5f52a2f96f0be440524a8395af232f4e8",
+      "size": 140298
     },
     {
       "p": "js/result.js",
@@ -719,8 +719,8 @@
     },
     {
       "p": "js/sprites.js",
-      "sha1": "ad7e9978c9bcb2c85e46b423c1be633235f88fef",
-      "size": 33868
+      "sha1": "e7041a08f555678618831f88835beafc8ad85999",
+      "size": 39184
     },
     {
       "p": "js/sync-input.js",

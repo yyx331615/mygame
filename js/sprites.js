@@ -228,49 +228,70 @@ var QUALITY_P = [
      beamGlow 光束发光；nameStroke 名字描边；runeSmooth 符文平滑；capMul/fxMax/各粒子数量 仅改数量/层数。 */
   { name: 'high', deco: 1, shadows: 1, glow: 1, env: 2, fxArt: 2, heroArt: 1, font: 1, projArt: 2, fxMax: 140, capMul: 1, sparkN: 6, dustN: 6, boomRays: 4, chainN: 12, flameN: 16, trail: 1, beamGlow: 1, nameStroke: 1, runeSmooth: 1, smooth: 1 },
   { name: 'mid',  deco: 1, shadows: 1, glow: 0, env: 1, fxArt: 1, heroArt: 1, font: 1, projArt: 1, fxMax: 88,  capMul: 0.70, sparkN: 5, dustN: 4, boomRays: 3, chainN: 8,  flameN: 9,  trail: 1, beamGlow: 0, nameStroke: 1, runeSmooth: 0, smooth: 1 },
-  { name: 'low',  deco: 0, shadows: 0, glow: 0, env: 0, fxArt: 0, heroArt: 0, font: 0, projArt: 0, fxMax: 48,  capMul: 0.45, sparkN: 3, dustN: 2, boomRays: 2, chainN: 5,  flameN: 6,  trail: 0, beamGlow: 0, nameStroke: 0, runeSmooth: 0, smooth: 0 }
+  { name: 'low',  deco: 0, shadows: 0, glow: 0, env: 0, fxArt: 1, heroArt: 0, font: 0, projArt: 1, fxMax: 48,  capMul: 0.45, sparkN: 3, dustN: 2, boomRays: 2, chainN: 5,  flameN: 6,  trail: 0, beamGlow: 0, nameStroke: 0, runeSmooth: 0, smooth: 0 }
 ];
 var QUALITY = {
   modes: ['auto', 'high', 'mid', 'low'], mode: 'auto', tier: 0, param: QUALITY_P[0],
-  fpsAvg: 0, _inst: 0, _lastFps: 0, lowN: 0, highN: 0, switches: 0, lastSwitch: 0, upBlockUntil: 0
+  fpsAvg: 0, _inst: 0, _lastFps: 0, lowN: 0, highN: 0, switches: 0, lastSwitch: 0, upBlockUntil: 0,
+  _fontLock: null, _prepFontPending: false
 };
 function qualityNowMs() { try { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); } catch (e) { return Date.now(); } }
 function qualityModeTier(m) { return m === 'mid' ? 1 : (m === 'low' ? 2 : 0); }
+function qualityFontSys() {
+  if (typeof QUALITY !== 'undefined' && QUALITY) {
+    if (QUALITY._fontLock != null) return !!QUALITY._fontLock;
+    return !!(QUALITY.param && QUALITY.param.font === 0);
+  }
+  return false;
+}
+function qualityFontKey() { return qualityFontSys() ? 0 : 1; }
 function qualityDomSync() {
   try {
     if (typeof document === 'undefined' || !document.documentElement) return;
-    var off = !!(QUALITY && QUALITY.param && QUALITY.param.font === 0);
+    if (QUALITY && QUALITY._prepFontPending) return;
+    var off = qualityFontSys();
     if (off) document.documentElement.classList.add('dt-font-sys');
     else document.documentElement.classList.remove('dt-font-sys');
   } catch (e) {}
 }
 function cnFontFamily() {
-  var q = (typeof QUALITY !== 'undefined' && QUALITY) ? QUALITY.param : null;
-  if (q && q.font === 0) return '"Noto Serif CJK SC","Songti SC","STSong","SimSun",serif';
+  if (qualityFontSys()) return '"Noto Serif CJK SC","Songti SC","STSong","SimSun",serif';
   return '"DT UI CN","Noto Serif SC","Songti SC","STSong","SimSun",serif';
 }
 function qualityLoad() {
   var m = 'auto';
   try { if (typeof SAVE !== 'undefined' && SAVE && (SAVE.quality === 'auto' || SAVE.quality === 'high' || SAVE.quality === 'mid' || SAVE.quality === 'low')) m = SAVE.quality; } catch (e) {}
   QUALITY.mode = m; QUALITY.tier = qualityModeTier(m); QUALITY.param = QUALITY_P[QUALITY.tier] || QUALITY_P[0];
+  QUALITY._fontLock = null; QUALITY._prepFontPending = false;
   qualityDomSync();
 }
-function qualitySetTier(t) { t = Math.max(0, Math.min(2, t | 0)); QUALITY.tier = t; QUALITY.param = QUALITY_P[t]; qualityDomSync(); }
+function qualitySetTier(t) {
+  t = Math.max(0, Math.min(2, t | 0));
+  QUALITY.tier = t; QUALITY.param = QUALITY_P[t];
+  /* build408：切档只改 QUALITY.param；战斗字体在开战预暖阶段锁定，切档不再触 DOM/字体切换。
+     非战斗（设置页）或未锁定时仍即时同步字体 class。 */
+  if (QUALITY._fontLock == null && !QUALITY._prepFontPending) qualityDomSync();
+}
 /* 手动模式：auto / high / mid / low；auto 时按当前实测帧率先落到合适档，再继续自动跟随 */
 function qualitySetMode(m) {
   if (QUALITY.modes.indexOf(m) < 0) return;
+  /* 战斗外改画质：解除上一局锁定的战斗字体；战斗中改档保持字体锁定（不触发字体切换） */
+  var inBattle = false;
+  try { inBattle = !!(typeof G !== 'undefined' && G && G.on && !G.over); } catch (e) {}
+  if (!inBattle) { QUALITY._fontLock = null; QUALITY._prepFontPending = false; }
   QUALITY.mode = m; QUALITY.lowN = 0; QUALITY.highN = 0; QUALITY.switches = 0;
   QUALITY.lastSwitch = qualityNowMs(); QUALITY.upBlockUntil = QUALITY.lastSwitch + 2500;
   if (m === 'auto') { var f = QUALITY._lastFps || 0; qualitySetTier(f && f < 48 ? 2 : (f && f < 56 ? 1 : 0)); }
   else qualitySetTier(qualityModeTier(m));
   try { if (typeof SAVE !== 'undefined' && SAVE) SAVE.quality = m; } catch (e) {}
 }
-/* 新开一局：重置自动切档的计数与计时（v364：auto 模式按设备类型落开局档——
-   移动端/触屏开局低档 tier=2，桌面开局高档 tier=0）；手动模式不动档 */
+/* 新开一局：重置自动切档的计数与计时（build408：触屏 auto 开局中档 tier=1，升档上限 high；low 保留为掉帧保底档）；
+   手动模式不动档；字体 class 与所有一次性重活延迟到开战预暖阶段 qualityPrewarmBattle()。 */
 function qualityBattleStart() {
   QUALITY.lowN = 0; QUALITY.highN = 0; QUALITY.fpsAvg = 0; QUALITY._inst = 0; QUALITY._lastFps = 0;
   QUALITY.lastSwitch = qualityNowMs(); QUALITY.upBlockUntil = QUALITY.lastSwitch + 2500;
   QUALITY.switches = 0;
+  QUALITY._fontLock = null; QUALITY._prepFontPending = true;
   if (QUALITY.mode !== 'auto') qualitySetTier(qualityModeTier(QUALITY.mode));
   else {
     var isTouch = false;
@@ -278,7 +299,7 @@ function qualityBattleStart() {
       isTouch = ((typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches) ||
                  (typeof navigator !== 'undefined' && navigator && (navigator.maxTouchPoints || 0) > 0));
     } catch (e) {}
-    qualitySetTier(isTouch ? 2 : 0);
+    qualitySetTier(isTouch ? 1 : 0);
   }
 }
 /* 每帧调用：连续 30 帧（约 0.4~0.9s）EMA 帧率 < 48fps → 立即降一档（不等待冷却，热机/开局尽快落到低档）；
@@ -292,8 +313,9 @@ function qualityTick(dtMs) {
   if (QUALITY.mode !== 'auto') return;
   var now = qualityNowMs();
   /* v367：真机录像 50~56fps 属常见区间，原阈值 <48 永远不降、>58 又会在空档 4 秒升档后卡住；
-     改为 <52 持续约 1.2 秒降档；升档需持续 8 秒 >58fps，降档后 20 秒冷却；触屏 auto 最高只到「中」，不再升到「高」。 */
-  var maxUp = (typeof IS_TOUCH !== 'undefined' && IS_TOUCH) ? 1 : 0;   // 触屏最多升到 mid(1)；桌面可到 high(0)
+     改为 <52 持续约 1.2 秒降档；升档需持续 8 秒 >58fps，降档后 20 秒冷却。
+     build408：触屏 auto 开局 mid，升档上限由 mid 提到 high（low 保留为掉帧保命档，降档阈值不变）。 */
+  var maxUp = 0;   // 触屏与桌面 auto 升档上限均为 high(0)
   if (QUALITY.fpsAvg < 52) {
     QUALITY.highN = 0; QUALITY.lowN++;
     if (QUALITY.lowN >= 72 && QUALITY.tier < 2) {
@@ -306,6 +328,88 @@ function qualityTick(dtMs) {
       qualitySetTier(QUALITY.tier - 1); QUALITY.switches++; QUALITY.lastSwitch = now; QUALITY.highN = 0; QUALITY._inst = QUALITY.fpsAvg;
     }
   } else { QUALITY.lowN = 0; QUALITY.highN = 0; }
+}
+
+/* ============ build408：开战预暖阶段一次性完成的重活（切档时零重活） ============
+   - 战斗字体锁定并统一切一次 dt-font-sys；
+   - 创建 #envVignette 并预热一次 CSS 背景；
+   - mapDecorComposite() 碎屑合图烘焙一次；
+   - fx/proj 精灵与懒建缓存预热（在真实主画布上各画 1 次，触发贴图上传/decode）。
+   切档时 qualitySetTier 只改 QUALITY.param，显示开关由既有 drawAmbient/envSetVignette 处理。 */
+function qualityFontPrewarmPromise() {
+  try {
+    if (typeof document === 'undefined' || !document.fonts || !document.fonts.load) return Promise.resolve();
+    if (QUALITY && QUALITY.param && QUALITY.param.font === 0) return Promise.resolve();
+    var ps = [];
+    try { ps.push(Promise.resolve(document.fonts.load('700 12px "DT UI CN"', '技能树战绩普攻仙鹤夺桃冷却复位五行符')).catch(function () {})); } catch (e1) {}
+    try { ps.push(Promise.resolve(document.fonts.load('700 15px "DT UI Num"', '0123456789:')).catch(function () {})); } catch (e2) {}
+    return Promise.all(ps).catch(function () {});
+  } catch (e) { return Promise.resolve(); }
+}
+function fxProjSpritePrewarm() {
+  var info = { fx: 0, proj: 0, lazy: 0 };
+  var cv = (typeof X !== 'undefined' && X) ? X : null;
+  function warmIm(spr) {
+    /* build408 修复：haloRingSprite/portalSprite 返回 {cv,...}，这里统一取 .cv；
+       save/restore 改为 try/finally，任何异常都不会把主画布 globalAlpha 留在 0.01（低档 env=0 不重置 alpha，曾致底图透明拖影）。 */
+    var im = (spr && spr.cv) ? spr.cv : spr;
+    if (!im) return 0;
+    if (cv) {
+      cv.save();
+      try { cv.globalAlpha = 0.01; cv.drawImage(im, 0, 0, 2, 2); return 1; }
+      catch (e) { return 0; }
+      finally { cv.restore(); }
+    }
+    try {
+      var c = document.createElement('canvas'); c.width = 4; c.height = 4;
+      c.getContext('2d').drawImage(im, 0, 0, 2, 2);
+      return 1;
+    } catch (e) { return 0; }
+  }
+  try { for (var k in FX_ART) info.fx += warmIm(FX_ART[k]); } catch (e0) {}
+  try { for (var pk in PROJ_ART) info.proj += warmIm(PROJ_ART[pk]); } catch (e1) {}
+  try {
+    if (typeof fxGlowSprite === 'function') {
+      var cols = ['#fff', '#ffb3a7', '#ffcf6b', '#ff3b2a', '#7ce07c', '#ff7a2a'];
+      for (var i = 0; i < cols.length; i++) info.lazy += warmIm(fxGlowSprite(cols[i]));
+    }
+    if (typeof bigFireSprite === 'function') info.lazy += warmIm(bigFireSprite());
+    if (typeof fireballSprite === 'function') { info.lazy += warmIm(fireballSprite(false)); info.lazy += warmIm(fireballSprite(true)); }
+    if (typeof haloRingSprite === 'function') { info.lazy += warmIm(haloRingSprite(0)); info.lazy += warmIm(haloRingSprite(1)); }
+    if (typeof daoGlowSprite === 'function') info.lazy += warmIm(daoGlowSprite());
+    if (typeof yjGlowSprite === 'function') info.lazy += warmIm(yjGlowSprite());
+    if (typeof portalSprite === 'function') { info.lazy += warmIm(portalSprite(48, false, true)); info.lazy += warmIm(portalSprite(48, true, true)); }
+  } catch (e2) {}
+  try { if (cv) cv.globalAlpha = 1; } catch (e3) {}   // 预暖只做贴图上传，主画布透明度必须还原
+  return info;
+}
+function qualityPrewarmBattle() {
+  var g = (typeof G !== 'undefined') ? G : null;
+  if (!(g && g._prewarm)) return { skipped: 1 };
+  var t0 = qualityNowMs();
+  var info = { fontSys: false, vignette: false, decor: false, sprite: null, ms: 0 };
+  try {
+    QUALITY._fontLock = !!(QUALITY.param && QUALITY.param.font === 0);
+    QUALITY._prepFontPending = false;
+    qualityDomSync();
+    info.fontSys = !!QUALITY._fontLock;
+  } catch (e0) {}
+  try {
+    var wantVig = !!(QUALITY.param && QUALITY.param.env >= 1);
+    envSetVignette(true);
+    var ve = document.getElementById('envVignette');
+    if (ve) { try { ve.getBoundingClientRect(); } catch (ev) {} }
+    envSetVignette(wantVig);
+    info.vignette = !!ve;
+  } catch (e1) {}
+  try {
+    var cp = mapDecorComposite();
+    info.decor = !!cp;
+  } catch (e2) {}
+  try { info.sprite = fxProjSpritePrewarm(); } catch (e3) {}
+  info.ms = Math.round((qualityNowMs() - t0) * 10) / 10;
+  try { if (typeof MSLOG !== 'undefined') MSLOG.qualityPrewarm = info; } catch (e4) {}
+  return info;
 }
 
 /* ============ 第2步：环境动态氛围层本地素材预载（assets/env，首帧前 decode，失败静默跳过） ============ */

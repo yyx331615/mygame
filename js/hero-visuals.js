@@ -1117,6 +1117,8 @@ function prewarmBattleArt(pairs) {
   var fxP = (typeof preloadFxArt === 'function') ? preloadFxArt() : Promise.resolve(null);
   /* 第4步：弹道手绘化预烘图同样首帧前预载（缺张静默回落旧几何） */
   var projP = (typeof preloadProjArt === 'function') ? preloadProjArt() : Promise.resolve(null);
+  /* build408：战斗字体延后到预暖阶段确认（按开局档锁定），与上述素材一起等 decode 后启动主循环 */
+  var qfP = (typeof qualityFontPrewarmPromise === 'function') ? qualityFontPrewarmPromise() : Promise.resolve();
   try { if (typeof MSLOG !== 'undefined' && MSLOG.pf) bStart0 = MSLOG.pf.bakePre | 0; } catch (e) {}
   var list = [], seenPair = {};
   if (pairs && pairs.length) {
@@ -1177,6 +1179,7 @@ function prewarmBattleArt(pairs) {
   waitList.push(envP);
   waitList.push(fxP);
   waitList.push(projP);
+  waitList.push(qfP);
   return Promise.all(waitList).then(function () {
     /* v402：祥云 2 帧都在预热阶段烘好，避免首帧临时建 canvas */
     try { if (typeof cloudHeroSpriteAt === 'function') { cloudHeroSpriteAt(0); cloudHeroSpriteAt(1); } } catch (eC) {}
@@ -1189,6 +1192,10 @@ function prewarmBattleArt(pairs) {
         if (im && im.naturalWidth > 2) { try { bakeActFlash(im); } catch (e) {} }
       });
     });
+    /* build408：开战预暖阶段一次性完成字体锁定/dt-font-sys class、#envVignette 创建、碎屑合图、fx/proj 精灵预热；
+       切档时不再做任何一次性重活（仅改 QUALITY.param 与显示开关）。 */
+    var qpw = null;
+    try { if (typeof qualityPrewarmBattle === 'function') qpw = qualityPrewarmBattle(); } catch (eQ) {}
     var b1 = 0;
     try { if (typeof MSLOG !== 'undefined' && MSLOG.pf) b1 = MSLOG.pf.bakePre | 0; } catch (e) {}
     var t1 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
@@ -1203,9 +1210,10 @@ function prewarmBattleArt(pairs) {
         MSLOG.prewarm.lastAt = Date.now();
         MSLOG.prewarm.bakePre = b1;
         MSLOG.prewarm.lastBakes = Math.max(0, b1 - b0);
+        if (qpw) MSLOG.prewarm.quality = qpw;
       }
     } catch (e) {}
-    return { ms: PREWARM_LAST_MS, imgs: imgs.length, bakes: Math.max(0, b1 - b0) };
+    return { ms: PREWARM_LAST_MS, imgs: imgs.length, bakes: Math.max(0, b1 - b0), quality: qpw };
   });
 }
 function actDurFor(id, skin, key){

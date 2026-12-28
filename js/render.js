@@ -631,7 +631,7 @@ function drawNamePlate9(g, im, x, y, w, h) {
   }
 }
 function headLabelSprite(nm, digits, rune, isPlayer, stroke) {
-  const _ff = (typeof QUALITY !== 'undefined' && QUALITY.param && QUALITY.param.font === 0) ? 0 : 1;
+  const _ff = (typeof qualityFontKey === 'function') ? qualityFontKey() : ((typeof QUALITY !== 'undefined' && QUALITY.param && QUALITY.param.font === 0) ? 0 : 1);
   const key = nm + '|' + digits + '|' + (rune || '') + '|' + (isPlayer ? 1 : 0) + '|' + (stroke ? 1 : 0) + '|f' + _ff;
   let sp = __HEAD_LABEL[key];
   if (sp) return sp;
@@ -1704,7 +1704,7 @@ const RUNE_FIX = {
       X.globalAlpha = 1;
     } else {
       const _nf = cnCanvasFont(13, 'bold');
-      const _nkey = nm + '|f' + ((typeof QUALITY !== 'undefined' && QUALITY.param && QUALITY.param.font === 0) ? 0 : 1);
+      const _nkey = nm + '|f' + ((typeof qualityFontKey === 'function') ? qualityFontKey() : ((typeof QUALITY !== 'undefined' && QUALITY.param && QUALITY.param.font === 0) ? 0 : 1));
       let nmW = NAME_W_CACHE[_nkey];
       if (nmW === undefined) { X.font = _nf; nmW = NAME_W_CACHE[_nkey] = X.measureText(nm).width; }
       drawTxt(nm, h.x, h.y - 66, cnCanvasFont(13, 'bold'), h.isPlayer ? '#fff3d6' : '#ffffff',
