@@ -379,6 +379,28 @@ function fxProjSpritePrewarm() {
     if (typeof daoGlowSprite === 'function') info.lazy += warmIm(daoGlowSprite());
     if (typeof yjGlowSprite === 'function') info.lazy += warmIm(yjGlowSprite());
     if (typeof portalSprite === 'function') { info.lazy += warmIm(portalSprite(48, false, true)); info.lazy += warmIm(portalSprite(48, true, true)); }
+    /* build409 附加：high 专属层的首次绘制对象/缓存并入开战预暖，auto mid→high 切档只切参数：
+       - env=2 花瓣与水面涟漪（ENV_ART 已预载，首次在高档绘制会触发贴图上传/解码）；
+       - glow=1 的据点预烘精灵（mid 档只建过 glow=0 版本，首次升 high 会现建 canvas+径向渐变）。 */
+    try {
+      if (typeof ENV_ART !== 'undefined' && ENV_ART) {
+        info.lazy += warmIm(ENV_ART.petal);
+        info.lazy += warmIm(ENV_ART.ripple);
+      }
+    } catch (eP) {}
+    try {
+      if (typeof pointSpr === 'function' && typeof G !== 'undefined' && G && G.points) {
+        var seenR = {};
+        for (var pi = 0; pi < G.points.length; pi++) {
+          var pr = G.points[pi] && G.points[pi].r;
+          if (!(pr > 0) || seenR[pr]) continue;
+          seenR[pr] = 1;
+          info.lazy += warmIm(pointSpr(true, 0, pr, true));
+          info.lazy += warmIm(pointSpr(true, 1, pr, true));
+          info.lazy += warmIm(pointSpr(false, -1, pr, true));
+        }
+      }
+    } catch (eG) {}
   } catch (e2) {}
   try { if (cv) cv.globalAlpha = 1; } catch (e3) {}   // 预暖只做贴图上传，主画布透明度必须还原
   return info;

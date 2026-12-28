@@ -1089,17 +1089,17 @@ function fxSpriteBoomDust(X, fx, a, QP, isDust, lvl) {
   var life = clamp(rem / 0.15, 0, 1);
   var kk = clamp(1 - rem / 0.26, 0, 1);
   var fr2 = kk < 0.42 ? 0 : 1;
-  var S = Math.min(190, R0 * (2.00 + 1.50 * kk));
+  var S = Math.min(255, R0 * (2.00 + 1.50 * kk));
   X.save();
-  X.globalAlpha = life * 0.90;
+  X.globalAlpha = life * 0.93;
   X.drawImage(ring, fr2 * 256, 0, 256, 256, fx.x - S / 2, fx.y - S / 2, S, S);
   X.restore();
   if (star && S >= 24) {
     X.save();
     X.translate(fx.x, fx.y);
     X.rotate((((fx.x || 0) * 0.021 + (fx.y || 0) * 0.017) % 6.283) + kk * 0.55);
-    X.globalAlpha = life * 0.70;
-    var SS = Math.min(122, S * 0.62);
+    X.globalAlpha = life * 0.85;
+    var SS = Math.min(160, S * 0.62);
     X.drawImage(star, -SS / 2, -SS / 2, SS, SS);
     X.restore();
   }
@@ -1124,11 +1124,11 @@ function fxSpriteArc(X, fx, a) {
     ca = f > 0 ? 0 : Math.PI;
     ca += (f > 0 ? 1 : -1) * (k - 0.5) * 0.45;
   }
-  var S = R * 3.25;
+  var S = R * 4.10;
   var fr = k < 0.35 ? 0 : 1;
   X.save();
   X.translate(fx.x, fx.y); X.rotate(ca);
-  X.globalAlpha = life * 0.92;
+  X.globalAlpha = life * 0.95;
   X.drawImage(im, fr * 256, 0, 256, 256, -S * 0.5, -S * 0.5, S, S);
   X.restore();
   return true;
@@ -1139,9 +1139,9 @@ function fxSpriteRing(X, fx, a) {
   var rem = fxRem(fx);
   var life = clamp(rem / 0.18, 0, 1), k = clamp(1 - rem / 0.30, 0, 1), R = fx.r || 20;
   var fr = k < 0.45 ? 0 : 1;
-  var S = R * (2.65 + 0.85 * k);
+  var S = R * (3.35 + 0.85 * k);
   X.save();
-  X.globalAlpha = life * 0.80;
+  X.globalAlpha = life * 0.88;
   X.drawImage(im, fr * 256, 0, 256, 256, fx.x - S / 2, fx.y - S / 2, S, S);
   X.restore();
   return true;
@@ -1152,9 +1152,9 @@ function fxSpriteBolt(X, fx, a) {
   var rem = fxRem(fx);
   var life = clamp(rem / 0.13, 0, 1);
   X.save();
-  X.globalAlpha = life * 0.94;
+  X.globalAlpha = life * 0.95;
   var fr = rem < 0.07 ? 0 : 1;
-  X.drawImage(im, fr * 128, 0, 128, 256, fx.x - 17, fx.y - 52, 34, 60);
+  X.drawImage(im, fr * 128, 0, 128, 256, fx.x - 21, fx.y - 59, 42, 74);
   X.restore();
   return true;
 }
@@ -1164,7 +1164,7 @@ function fxSpriteSpark(X, fx, a) {
   var rem = fxRem(fx);
   var life = clamp(rem / 0.12, 0, 1), k = clamp(1 - rem / 0.18, 0, 1);
   var sc = fx.r ? Math.max(0.8, Math.min(1.3, fx.r / 14)) : 1;
-  var S = (32 + 22 * k) * sc;
+  var S = (38 + 26 * k) * sc;
   var rot = ((fx.x || 0) * 0.37 + (fx.y || 0) * 0.19) % 6.283;
   X.save();
   X.translate(fx.x, fx.y); X.rotate(rot + k * 0.4);

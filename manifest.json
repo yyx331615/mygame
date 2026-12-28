@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 408,
-  "version": "1.9.408",
+  "build": 409,
+  "version": "1.9.409",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -64,8 +64,8 @@
     },
     {
       "p": "assets/fx/arc.png",
-      "sha1": "0b6e5742039534b1e348fa7c0625030a7afa39d0",
-      "size": 44098
+      "sha1": "daaf569dba82259409c6bc437e328df9cd5a42ec",
+      "size": 38615
     },
     {
       "p": "assets/fx/beam_core.png",
@@ -79,8 +79,8 @@
     },
     {
       "p": "assets/fx/bolt.png",
-      "sha1": "39278525094a1c6d5db0b0e666557a651dbc4e43",
-      "size": 30591
+      "sha1": "603f377a804c5f7ea2e86d610ac6f8f3aa917eae",
+      "size": 28865
     },
     {
       "p": "assets/fx/debris_0.png",
@@ -124,8 +124,8 @@
     },
     {
       "p": "assets/fx/ring_2f.png",
-      "sha1": "49dfe7e7e95bb6c321a8deedcb3e06eed34bbc51",
-      "size": 85273
+      "sha1": "a8882edc3abfebc5d898cc7e2e12733242c3de35",
+      "size": 66891
     },
     {
       "p": "assets/fx/smoke_8f.png",
@@ -134,8 +134,8 @@
     },
     {
       "p": "assets/fx/spark.png",
-      "sha1": "f202d27cba7b47772b7b00d63bb842cf3222044c",
-      "size": 12543
+      "sha1": "6808d8e7c9bc2a7f5619265f0438468f0ee30bf3",
+      "size": 19143
     },
     {
       "p": "assets/home_bg.jpg",
@@ -559,7 +559,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "2d3f75760e692e9d0d94cab5b19fdf093a7b285b",
+      "sha1": "7154761ce0859dd29fa85b0566b30e387e67e82d",
       "size": 82699
     },
     {
@@ -619,7 +619,7 @@
     },
     {
       "p": "js/boot.js",
-      "sha1": "9bf346118cfec3e9650b9d865bb4b03ae564a933",
+      "sha1": "0598fb9d34539b38cf2220a3e4128ecc33280b2c",
       "size": 22211
     },
     {
@@ -689,7 +689,7 @@
     },
     {
       "p": "js/render.js",
-      "sha1": "655f13e5f52a2f96f0be440524a8395af232f4e8",
+      "sha1": "cc40c0d24aecff62faf96e8e99e38d7be8d4aed9",
       "size": 140298
     },
     {
@@ -719,8 +719,8 @@
     },
     {
       "p": "js/sprites.js",
-      "sha1": "e7041a08f555678618831f88835beafc8ad85999",
-      "size": 39184
+      "sha1": "d62d57d349518cb7b51969ed29290bb589b935f6",
+      "size": 40256
     },
     {
       "p": "js/sync-input.js",
