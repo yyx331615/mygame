@@ -313,11 +313,8 @@ var ENV_ART = {};
 var ENV_PRELOAD_P = null;
 var ENV_VIG_ON = null;
 var ENV_ASSET_LIST = [
-  { k: 'cloud_band', p: 'assets/env/cloud_band.png' },
-  { k: 'light_patch', p: 'assets/env/light_patch.png' },
   { k: 'petal', p: 'assets/env/petal.png' },
   { k: 'ripple', p: 'assets/env/ripple.png' },
-  { k: 'fg_tuft', p: 'assets/env/fg_tuft.png' },
   { k: 'vignette', p: 'assets/env/vignette.png' }
 ];
 function envPreloadImg(path) {
