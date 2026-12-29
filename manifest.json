@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 415,
-  "version": "1.9.415",
+  "build": 416,
+  "version": "1.9.416",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -56,6 +56,11 @@
       "p": "assets/env/mapbg2.webp",
       "sha1": "3629cadcdc7972367f7cb63ba08f6e5aba52d817",
       "size": 1914974
+    },
+    {
+      "p": "assets/env/mapbg3.webp",
+      "sha1": "a9db1f196219d354790a24ec68b38c5e8e77e967",
+      "size": 2145452
     },
     {
       "p": "assets/env/petal.png",
@@ -574,7 +579,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "24e8b1deeb8cf2aaa1e124da3a17c284bea9bc26",
+      "sha1": "bbbb6594c99d7576f7e41fae3fb1d776a333cf61",
       "size": 82699
     },
     {
@@ -634,7 +639,7 @@
     },
     {
       "p": "js/boot.js",
-      "sha1": "3355b62add08d61fd45d4792358739a4e68eadbf",
+      "sha1": "1b89bd57e99c74fa6d11537a5fe4d23217b83a51",
       "size": 22211
     },
     {
@@ -734,8 +739,8 @@
     },
     {
       "p": "js/sprites.js",
-      "sha1": "518a75f619e1420f595cf206a80753617d2e03bc",
-      "size": 40788
+      "sha1": "9726aa4aa15049723f5e014a3a7464c59c3ecdd1",
+      "size": 41311
     },
     {
       "p": "js/sync-input.js",

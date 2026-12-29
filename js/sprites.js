@@ -134,9 +134,12 @@ function hexA(c, a) {
 /* 原版五行符底座（地图上已有贴图，用于符文浮现位置标记） */
 var RUNE_BASE_IMG = "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/C8Z4b7DB6oIZeax1mbQcfDR4nDg";
 var MAPBG = "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WnY0bopR5oEAXUxObsMczN8pnOd";
-/* v415（Round38）：默认本地 2× 超分+烘焙光影底图；?mapv=1 回退旧线上 MAPBG（与 414 对照/回滚用） */
+/* v415（Round38）：本地 2× 超分+烘焙光影底图 mapbg2（?wall=0 回退 415 用）；?mapv=1 回退旧线上 MAPBG（与 414 对照/回滚用） */
 var MAPBG2 = "assets/env/mapbg2.webp";
+/* v416（Round39）：默认底图 mapbg3，在 mapbg2 基础上只精修全部墙体细节（青苔崖壁/深蓝符文砖/紫红砖墙/紫苔石墙），背景/光束/构型不变 */
+var MAPBG3 = "assets/env/mapbg3.webp";
 var __MAPV_Q = null;
+var __WALL_Q = null;
 function mapLegacyOn() {
   if (__MAPV_Q === null) {
     var raw = null;
@@ -144,6 +147,14 @@ function mapLegacyOn() {
     __MAPV_Q = (raw === '1');
   }
   return __MAPV_Q;
+}
+function wallLegacyOn() {
+  if (__WALL_Q === null) {
+    var raw = null;
+    try { raw = (typeof _urlParam === 'function') ? _urlParam('wall') : null; } catch (e) {}
+    __WALL_Q = (raw === '0');
+  }
+  return __WALL_Q;
 }
 /* 底图 / 五行符只在战斗里用：改为进入战斗或战斗渲染需要时再加载，避免首页启动就抢带宽 */
 var MAPIMG = null;
@@ -210,7 +221,7 @@ function spritesLoadBattleArt() {
   if (typeof Image === 'undefined') return;
   if (!_MAP_ART_LOADED) {
     _MAP_ART_LOADED = true;
-    MAPIMG = new Image(); MAPIMG.crossOrigin = 'anonymous'; MAPIMG.src = mapLegacyOn() ? MAPBG : MAPBG2;
+    MAPIMG = new Image(); MAPIMG.crossOrigin = 'anonymous'; MAPIMG.src = mapLegacyOn() ? MAPBG : (wallLegacyOn() ? MAPBG2 : MAPBG3);
     MAPSMALL = new Image(); MAPSMALL.crossOrigin = 'anonymous'; MAPSMALL.src = MAPBG_SMALL;
   }
   if (!_RUNE_ART_LOADED) {
