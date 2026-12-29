@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 416,
-  "version": "1.9.416",
+  "build": 417,
+  "version": "1.9.417",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -563,6 +563,11 @@
       "size": 11493
     },
     {
+      "p": "css/ui417.css",
+      "sha1": "fc176496abed380a4438e441e6ac12a3f1ab3eec",
+      "size": 4052
+    },
+    {
       "p": "img/fabao/baiya.png",
       "sha1": "1417c2d74205d9738a3eb0fbdf6a072760771252",
       "size": 89435
@@ -579,8 +584,8 @@
     },
     {
       "p": "index.html",
-      "sha1": "bbbb6594c99d7576f7e41fae3fb1d776a333cf61",
-      "size": 82699
+      "sha1": "08ba354efad83e3c25f855c067712f7b6a619b7e",
+      "size": 83015
     },
     {
       "p": "js/audio.js",
@@ -619,8 +624,8 @@
     },
     {
       "p": "js/battle-setup.js",
-      "sha1": "3399e0ee1cf3c2e89359996beafe778b1c4ac8b2",
-      "size": 45167
+      "sha1": "cc971c479f057b357011680bc2af1e3911c5234e",
+      "size": 45550
     },
     {
       "p": "js/battle-skills-cast.js",
@@ -639,7 +644,7 @@
     },
     {
       "p": "js/boot.js",
-      "sha1": "1b89bd57e99c74fa6d11537a5fe4d23217b83a51",
+      "sha1": "ac13f5ca0499b704880b52275d9f07ddae29826d",
       "size": 22211
     },
     {
@@ -674,8 +679,8 @@
     },
     {
       "p": "js/hud-overhead.js",
-      "sha1": "7d208a4035decb9b1796004125dc5f573183a260",
-      "size": 9427
+      "sha1": "b77b504524c37299d335004bf9ae16bbf81a57fd",
+      "size": 10893
     },
     {
       "p": "js/hud-scoreboard.js",
@@ -709,8 +714,8 @@
     },
     {
       "p": "js/render.js",
-      "sha1": "14be6226b6dd658dec578851438be25ac9fda352",
-      "size": 145645
+      "sha1": "c205ce2a68cf201127d937245ab4877eb1dab655",
+      "size": 149971
     },
     {
       "p": "js/result.js",

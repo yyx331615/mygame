@@ -48,7 +48,8 @@ var BAR_CELL = 500;
 var BAR_SPR = {}, BAR_SPR_N = 0;
 function barSprites(maxHp, w, en) {
   const MHP = Math.max(1, Math.round(maxHp || 1));
-  const key = MHP + '|' + Math.round(w) + '|' + (en ? 1 : 0);
+  const _u417 = (typeof uiSkinOn === 'function' && uiSkinOn());
+  const key = MHP + '|' + Math.round(w) + '|' + (en ? 1 : 0) + (_u417 ? '|u417' : '');
   let b = BAR_SPR[key];
   if (b) return b;
   const cells = Math.max(1, Math.ceil(MHP / BAR_CELL));                     // 共几格（末格可能不足 500）
@@ -58,6 +59,23 @@ function barSprites(maxHp, w, en) {
   const cv = document.createElement('canvas');
   cv.width = Math.ceil(W * SS); cv.height = Math.ceil(H * SS);
   const g = cv.getContext('2d'); g.scale(SS, SS);
+  if (_u417) {
+    /* v417（Round40）：头顶血条去粗金框——1px 深色圆角描边 + 更暗底槽 + 细边等级圆标（尺寸 −11%；位置/尺寸不变） */
+    const rrb = (x, y, ww, hh, r) => {
+      g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + ww - r, y); g.quadraticCurveTo(x + ww, y, x + ww, y + r);
+      g.lineTo(x + ww, y + hh - r); g.quadraticCurveTo(x + ww, y + hh, x + ww - r, y + hh);
+      g.lineTo(x + r, y + hh); g.quadraticCurveTo(x, y + hh, x, y + hh - r);
+      g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
+    };
+    g.fillStyle = 'rgba(0,0,0,0.55)'; rrb(ox - 1, oy - 1, w + 2, 7, 2); g.fill();
+    g.fillStyle = en ? '#190908' : '#0a100c'; g.fillRect(ox, oy, w, 5);
+    g.fillStyle = 'rgba(0,0,0,0.55)';
+    for (var j = 1; j * BAR_CELL < MHP; j++) g.fillRect(ox + j * unit - 1, oy, 1, 5);
+    g.fillStyle = 'rgba(18,13,28,0.86)'; g.beginPath(); g.arc(ox - 9, oy + 2.5, 6.4, 0, 6.283); g.fill();
+    g.strokeStyle = 'rgba(245,211,138,0.66)'; g.lineWidth = 1; g.beginPath();
+    g.arc(ox - 9, oy + 2.5, 6.4, 0, 6.283); g.stroke();
+    b = BAR_SPR[key] = { cv: cv, cells: cells, unit: unit, tail: tail, maxHp: MHP, ox: ox, oy: oy, W: W, H: H, lv: {}, u417: 1 };
+  } else {
   const cBg = en ? '#33120f' : '#173015';
   /* P0：头顶血条外框并入深紫+描金玻璃风（同样只预烘一次，每帧仍只 drawImage） */
   g.fillStyle = '#1a0e2b'; g.fillRect(ox - 2, oy - 2, w + 4, 9);
@@ -71,6 +89,7 @@ function barSprites(maxHp, w, en) {
   g.strokeStyle = '#8fe6ff'; g.lineWidth = 0.8; g.beginPath();
   g.arc(ox - 9, oy + 2.5, 5.6, 0, 6.283); g.stroke();
   b = BAR_SPR[key] = { cv: cv, cells: cells, unit: unit, tail: tail, maxHp: MHP, ox: ox, oy: oy, W: W, H: H, lv: {} };
+  }
   /* 升级 / 加天赋会改生命上限，精灵按上限缓存；条目太多整体清一次，防止老机型内存越吃越多 */
   if (++BAR_SPR_N > 160) { BAR_SPR = {}; BAR_SPR_N = 1; BAR_SPR[key] = b; }
   return b;
@@ -138,8 +157,12 @@ function heroBar(x, y, w, h, en) {
     if (s1 > MHP) {
       extW = (s1 - MHP) * scaleHp;
       /* 追加段的黑框 + 顶部高光，风格与预烘焙血条外框一致 */
-      X.fillStyle = '#1a0e2b'; X.fillRect(left + w - 1, y - 2, extW + 3, 9);
-      X.fillStyle = '#f5d38a'; X.fillRect(left + w - 1, y - 2, extW + 3, 1);
+      if (b.u417) {
+        X.fillStyle = 'rgba(0,0,0,0.55)'; X.fillRect(left + w - 1, y - 1, extW + 2, 7);
+      } else {
+        X.fillStyle = '#1a0e2b'; X.fillRect(left + w - 1, y - 2, extW + 3, 9);
+        X.fillStyle = '#f5d38a'; X.fillRect(left + w - 1, y - 2, extW + 3, 1);
+      }
       const extN = Math.ceil((s1 - MHP) / BAR_CELL);
       for (let k = 0; k < extN; k++) {
         segs.push({ s: MHP + k * BAR_CELL, e: MHP + (k + 1) * BAR_CELL, x: left + w + k * unit, dw: unit - 1 });

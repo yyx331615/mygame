@@ -630,7 +630,9 @@ function drawNamePlate9(g, im, x, y, w, h) {
     g.drawImage(im, 0, 0, sw, sh, x, y, w, h);
   }
 }
-function headLabelSprite(nm, digits, rune, isPlayer, stroke) {
+function headLabelSprite(nm, digits, rune, isPlayer, stroke, enemy) {
+  /* v417（Round40）：默认轻量半透明名牌；?ui=0 走下面 416 原逻辑（逐像素不变） */
+  if (typeof uiSkinOn === 'function' && uiSkinOn()) return headLabelSprite417(nm, digits, rune, isPlayer, stroke, enemy);
   const _ff = (typeof qualityFontKey === 'function') ? qualityFontKey() : ((typeof QUALITY !== 'undefined' && QUALITY.param && QUALITY.param.font === 0) ? 0 : 1);
   /* v412：RS>1 调试时名牌离屏精灵按 2× 备份，避免被 _rs 放大变虚；RS=1 默认路径与 411 完全一致（_hss=1） */
   const _hss = (typeof RS === 'number' && RS > 1) ? 2 : 1;
@@ -675,6 +677,62 @@ function headLabelSprite(nm, digits, rune, isPlayer, stroke) {
     sp = { cv: cv, ox: ox, oy: oy, W: W, H: H, numX: numX, crownX: plateX1 + 5 };
     if (++__HEAD_LABEL_N > 300) { __HEAD_LABEL = {}; __HEAD_LABEL_N = 1; }
     __HEAD_LABEL[key] = sp;
+  } catch (e) { return null; }
+  return sp;
+}
+/* v417（Round40）：轻量名牌精灵——半透明深色圆角底（alpha 0.58）+ 1px 细边（己方淡青白 / 敌方淡红），
+   字号 13→12（−8%）、整牌 24→21 高（−12.5%）、桃图标/符文/间距同步微缩；内容（桃图标+桃数+名字+符文）完整保留。 */
+let __HEAD_LABEL417 = {}, __HEAD_LABEL417_N = 0, __CHW417 = 0, __CHW417_F = '';
+function headLabelSprite417(nm, digits, rune, isPlayer, stroke, enemy) {
+  const _ff = (typeof qualityFontKey === 'function') ? qualityFontKey() : ((typeof QUALITY !== 'undefined' && QUALITY.param && QUALITY.param.font === 0) ? 0 : 1);
+  const _hss = (typeof RS === 'number' && RS > 1) ? 2 : 1;
+  const key = 'u417|' + nm + '|' + digits + '|' + (rune || '') + '|' + (isPlayer ? 1 : 0) + '|' + (enemy ? 1 : 0) + '|' + (stroke ? 1 : 0) + '|f' + _ff + (_hss > 1 ? '|s' + _hss : '');
+  let sp = __HEAD_LABEL417[key];
+  if (sp) return sp;
+  try {
+    const nameFont = cnCanvasFont(12, 'bold');
+    const numFont = cnNumCanvasFont(12, 'bold');
+    if (!__CHW417 || __CHW417_F !== numFont) {
+      const m0 = document.createElement('canvas').getContext('2d');
+      m0.font = numFont; __CHW417 = m0.measureText('0').width || 7.5; __CHW417_F = numFont;
+    }
+    const nameSp = txtSprite(nm, nameFont, isPlayer ? '#fff3d6' : '#ffffff', stroke ? 'rgba(0,0,0,.55)' : '', stroke ? 1.4 : 0);
+    if (!nameSp) return null;
+    const nmW = nameSp.tw;
+    const numW = __CHW417 * digits;
+    const peachS = 11, runeS = 14;
+    const gapA = 1.5, gapB = 3, gapR = 3.5;
+    const contentW = peachS + gapA + numW + gapB + nmW + (rune ? gapR + runeS : 0);
+    const left = -contentW / 2;
+    const peachX = left, peachY = -11;
+    const numX = peachX + peachS + gapA;
+    const nameX = numX + numW + gapB;
+    const runeX = nameX + nmW + gapR;
+    const plateX0 = left - 4.5, plateX1 = left + contentW + 4.5;
+    const plateY0 = -16, plateY1 = 5;
+    const ox = -plateX0, oy = -plateY0;
+    const W = Math.ceil(plateX1 - plateX0), H = Math.ceil(plateY1 - plateY0);
+    const cv = document.createElement('canvas'); cv.width = Math.ceil(W * _hss); cv.height = Math.ceil(H * _hss);
+    const g = cv.getContext('2d'); if (_hss > 1) g.scale(_hss, _hss);
+    const px = ox + plateX0, py = oy + plateY0, pw = plateX1 - plateX0, ph = plateY1 - plateY0;
+    const bx = px + 0.5, by = py + 0.5, bw = pw - 1, bh = ph - 1, br = 5.5;
+    g.beginPath();
+    g.moveTo(bx + br, by); g.lineTo(bx + bw - br, by); g.quadraticCurveTo(bx + bw, by, bx + bw, by + br);
+    g.lineTo(bx + bw, by + bh - br); g.quadraticCurveTo(bx + bw, by + bh, bx + bw - br, by + bh);
+    g.lineTo(bx + br, by + bh); g.quadraticCurveTo(bx, by + bh, bx, by + bh - br);
+    g.lineTo(bx, by + br); g.quadraticCurveTo(bx, by, bx + br, by); g.closePath();
+    g.fillStyle = 'rgba(20,16,30,0.58)'; g.fill();
+    g.strokeStyle = enemy ? 'rgba(255,163,153,0.48)' : 'rgba(196,234,255,0.50)';
+    g.lineWidth = 1; g.stroke();
+    g.drawImage(nameSp.cv, ox + nameX - nameSp.pad, oy - nameSp.by, nameSp.w, nameSp.h);
+    g.drawImage(peachSprite(peachS / PEACH_N, false), ox + peachX, oy + peachY, peachS, peachS);
+    if (rune) {
+      const rsp = runeBadgeSprite(rune, runeS);
+      g.drawImage(rsp.cv, ox + runeX + runeS / 2 - rsp.S / 2, oy + (plateY0 + plateY1) / 2 - rsp.S / 2, rsp.S, rsp.S);
+    }
+    sp = { cv: cv, ox: ox, oy: oy, W: W, H: H, numX: numX, crownX: plateX1 + 5 };
+    if (++__HEAD_LABEL417_N > 300) { __HEAD_LABEL417 = {}; __HEAD_LABEL417_N = 1; }
+    __HEAD_LABEL417[key] = sp;
   } catch (e) { return null; }
   return sp;
 }
@@ -1759,7 +1817,8 @@ const RUNE_FIX = {
     const nm = heroHeadName(h);
     const numTxt = String(Math.floor(h.peaches));
     const _ns = (!QP || QP.nameStroke);
-    const _hl = headLabelSprite(nm, numTxt.length, h.rune, h.isPlayer, _ns);
+    const _u417 = (typeof uiSkinOn === 'function' && uiSkinOn());
+    const _hl = headLabelSprite(nm, numTxt.length, h.rune, h.isPlayer, _ns, h.team !== G.heroes[0].team);
     let _hlA = 1;
     if (_hl) {
       const _lx = h.x - _hl.ox, _ly = h.y - 66 - _hl.oy;
@@ -1777,22 +1836,24 @@ const RUNE_FIX = {
       }
       X.globalAlpha = _hlA;
       X.drawImage(_hl.cv, _lx, _ly, _hl.W, _hl.H);
-      drawTxt(numTxt, h.x + _hl.numX, h.y - 66, cnNumCanvasFont(13, 'bold'), '#fff3d6', _ns ? 'rgba(0,0,0,.8)' : '', _ns ? 2.5 : 0, 'left');
+      if (_u417) drawTxt(numTxt, h.x + _hl.numX, h.y - 66, cnNumCanvasFont(12, 'bold'), '#fff3d6', _ns ? 'rgba(0,0,0,.55)' : '', _ns ? 1.4 : 0, 'left');
+      else drawTxt(numTxt, h.x + _hl.numX, h.y - 66, cnNumCanvasFont(13, 'bold'), '#fff3d6', _ns ? 'rgba(0,0,0,.8)' : '', _ns ? 2.5 : 0, 'left');
       X.globalAlpha = 1;
     } else {
-      const _nf = cnCanvasFont(13, 'bold');
-      const _nkey = nm + '|f' + ((typeof qualityFontKey === 'function') ? qualityFontKey() : ((typeof QUALITY !== 'undefined' && QUALITY.param && QUALITY.param.font === 0) ? 0 : 1));
+      const _fs = _u417 ? 12 : 13;
+      const _nf = cnCanvasFont(_fs, 'bold');
+      const _nkey = nm + '|f' + ((typeof qualityFontKey === 'function') ? qualityFontKey() : ((typeof QUALITY !== 'undefined' && QUALITY.param && QUALITY.param.font === 0) ? 0 : 1)) + (_u417 ? '|u417' : '');
       let nmW = NAME_W_CACHE[_nkey];
       if (nmW === undefined) { X.font = _nf; nmW = NAME_W_CACHE[_nkey] = X.measureText(nm).width; }
-      drawTxt(nm, h.x, h.y - 66, cnCanvasFont(13, 'bold'), h.isPlayer ? '#fff3d6' : '#ffffff',
-        _ns ? 'rgba(0,0,0,.8)' : '', _ns ? 3 : 0);
+      drawTxt(nm, h.x, h.y - 66, cnCanvasFont(_fs, 'bold'), h.isPlayer ? '#fff3d6' : '#ffffff',
+        _ns ? (_u417 ? 'rgba(0,0,0,.55)' : 'rgba(0,0,0,.8)') : '', _ns ? (_u417 ? 1.4 : 3) : 0);
       const nameL = h.x - nmW / 2;
-      let numW = NAME_W_CACHE['n:' + numTxt];
-      if (numW === undefined) { X.font = cnNumCanvasFont(13, 'bold'); numW = NAME_W_CACHE['n:' + numTxt] = X.measureText(numTxt).width; }
+      let numW = NAME_W_CACHE['n:' + numTxt + (_u417 ? '|u417' : '')];
+      if (numW === undefined) { X.font = cnNumCanvasFont(_fs, 'bold'); numW = NAME_W_CACHE['n:' + numTxt + (_u417 ? '|u417' : '')] = X.measureText(numTxt).width; }
       const numX = nameL - 3 - numW;
-      drawTxt(numTxt, numX, h.y - 66, cnNumCanvasFont(13, 'bold'), '#fff3d6', _ns ? 'rgba(0,0,0,.8)' : '', _ns ? 2.5 : 0, 'left');
-      paintPeach(X, numX - 3 - 6, h.y - 66, 12 / PEACH_N, null);
-      if (h.rune) paintRuneBadge(X, h.rune, h.x + nmW / 2 + 1 + 7.5, h.y - 66 - 5, 15);
+      drawTxt(numTxt, numX, h.y - 66, cnNumCanvasFont(_fs, 'bold'), '#fff3d6', _ns ? (_u417 ? 'rgba(0,0,0,.55)' : 'rgba(0,0,0,.8)') : '', _ns ? (_u417 ? 1.4 : 2.5) : 0, 'left');
+      paintPeach(X, numX - 3 - (_u417 ? 5.5 : 6), h.y - 66, (_u417 ? 11 : 12) / PEACH_N, null);
+      if (h.rune) paintRuneBadge(X, h.rune, h.x + nmW / 2 + 1 + (_u417 ? 7 : 7.5), h.y - 66 - (_u417 ? 5 : 5), _u417 ? 14 : 15);
     }
     // 金桃争夺：每人一条自己的进度（走动不清零），先满的拿走
     if (h.goldHold > 0.001 && h.goldTarget) {

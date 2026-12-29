@@ -67,13 +67,23 @@ let RS = 1;
    v413：无 ?rs 时——触屏设备按物理像素 1:1 出画布：RS = clamp((CV.clientWidth*devicePixelRatio)/VW, 1.0, 2.0)；
    800x360 CSS×DPR3 → 2400/1200=2.0（DPR2→1.33，低分屏按上限 cắt）；非触屏桌面仍恒 1.0（与 412 逐像素一致）。
    每次 fitCanvas 重新计算触屏 RS（尺寸/方向变化跟随）；?rs 覆盖值解析一次后缓存。 */
-var __RS_OVR = undefined, __MAPSMOOTH_Q = null;
+var __RS_OVR = undefined, __MAPSMOOTH_Q = null, __UI_LEGACY_Q = null;
 function _urlParam(k) {
   try {
     var m = new RegExp('[?&]' + k + '=([^&#]*)').exec(location.search || '');
     return m ? decodeURIComponent(m[1]) : null;
   } catch (e) { return null; }
 }
+/* v417（Round40）：信息层轻量化新皮肤默认开启；URL 带 ?ui=0 完整回退 416 旧样式（不写 SAVE） */
+function uiLegacyOn() {
+  if (__UI_LEGACY_Q === null) {
+    var raw = null;
+    try { raw = _urlParam('ui'); } catch (e) {}
+    __UI_LEGACY_Q = (raw === '0');
+  }
+  return __UI_LEGACY_Q;
+}
+function uiSkinOn() { return !uiLegacyOn(); }
 /* v415（Round38）：#cv 默认 CSS 调色 saturate(1.06) contrast(1.04) brightness(1.02)；?grade=0 关闭（与 414 逐像素对照用） */
 (function () {
   try {

@@ -1,0 +1,115 @@
+/* ============================================================
+ * 夺桃像素版 · v417（Round40）战斗信息层轻量化皮肤
+ * 仅作用于 html.ui417（默认开启）；URL 带 ?ui=0 时 html 不加该类，
+ * 全文件规则不命中 → 完整保持 416 旧样式（逐像素回退）。
+ * 只改纯视觉：不改布局/定位/尺寸/热区/数值/逻辑，不写 SAVE。
+ * ============================================================ */
+/* 1) 顶栏：紫金贴图 → 半透明深色条 alpha≈0.55 + 1px 淡金细线 */
+html.ui417 .topbar::before{
+  background:rgba(18,14,26,.55);
+  border:1px solid rgba(245,211,138,.42);
+  border-radius:8px;
+  box-sizing:border-box;
+  opacity:1;
+}
+html.ui417 #skEntry{
+  background:rgba(18,14,26,.55);
+  border:1px solid rgba(245,211,138,.45);
+  color:#f6ead0;
+  box-shadow:none;
+}
+html.ui417 #skEntry.on{
+  background:rgba(34,26,46,.68);
+  border-color:rgba(245,211,138,.78);
+  color:#fff6df;
+}
+html.ui417 #battleSetBtn,
+html.ui417 #scoreBtn{
+  background:rgba(18,14,26,.55);
+  border:1px solid rgba(245,211,138,.45);
+  color:#f6ead0;
+  border-radius:6px;
+  box-shadow:none;
+}
+html.ui417 #scoreBtn.on{
+  background:rgba(36,28,50,.68);
+  border-color:rgba(245,211,138,.78);
+  color:#fff6df;
+  box-shadow:none;
+}
+
+/* 2) 技能键 / 普攻 / 仙鹤 / 五行符：粗金描边 PNG 框 → 2px 淡金细线 + 底色渐变降饱和约 13%（图标尺寸/图案不动） */
+html.ui417 .sk,
+html.ui417 #atkBtn{
+  background:radial-gradient(circle at 40% 32%,#5c3580 0%,#35184b 60%,#170a20 100%);
+  border:2px solid rgba(245,211,138,.72);
+  box-shadow:none;
+}
+html.ui417 .sk.cooling,
+html.ui417 #atkBtn.cooling{
+  background:radial-gradient(circle at 40% 32%,#44385a 0%,#241d36 60%,#0d0c15 100%);
+  border-color:rgba(170,158,182,.48);
+}
+html.ui417 .sk.ready,
+html.ui417 #atkBtn.ready{
+  background:radial-gradient(circle at 40% 32%,#794ca0 0%,#491f5e 58%,#230c2e 100%);
+  border-color:rgba(255,235,190,.88);
+  box-shadow:0 0 7px rgba(245,211,138,.22);
+}
+html.ui417 .sk.ready::before{
+  content:none;display:none;animation:none;background:none;opacity:0;
+}
+html.ui417 .sk.ready::after,
+html.ui417 .craneBtn.ready::after,
+html.ui417 #atkBtn.ready::after{
+  content:none;display:none;animation:none;border:0;box-shadow:none;
+}
+html.ui417 .craneBtn{
+  background:radial-gradient(circle at 42% 30%,#d1e8f3 0%,#83a8c0 55%,#375467 100%);
+  border:2px solid rgba(220,240,250,.78);
+  box-shadow:none;
+}
+html.ui417 .runeBtn{
+  background:radial-gradient(circle at 44% 30%,#2d4133 0%,#14241b 62%,#09120d 100%);
+  border:2px solid rgba(245,211,138,.62);
+  box-shadow:none;
+}
+html.ui417 .runeBtn.has{
+  border-color:rgba(245,211,138,.82);
+  box-shadow:0 0 7px rgba(245,211,138,.20);
+}
+html.ui417 .runeBtn.artFail{
+  border:2px solid rgba(245,211,138,.62);
+}
+
+/* 2.1) 图标不动：边框改为 2px（border-box）后，按原外径补偿图标尺寸，视觉大小与 416 一致 */
+html.ui417 .sk>img{width:calc(80% + 3.2px);height:calc(80% + 3.2px);}
+html.ui417 .sk>canvas{width:calc(100% + 4px);height:calc(100% + 4px);}
+html.ui417 .runeBtn.has img.rPic{width:calc(80% + 3.2px);height:calc(80% + 3.2px);}
+
+/* 3) 摇杆：金圈云纹底盘 → 2px 淡金细线圆环 + 深色半透明底（太极珠图标保留） */
+html.ui417 #stick{
+  background:radial-gradient(circle,rgba(20,16,30,.10) 0%,rgba(20,16,30,.28) 70%,rgba(20,16,30,.42) 100%);
+  border:2px solid rgba(245,211,138,.55);
+  border-radius:50%;
+  box-shadow:none;
+}
+
+/* 4) 左下玩家血条/经验条：去粗金/粗蓝贴图框 → 1px 深色细边 + 圆角 + 更暗底槽（填充宽度逻辑不动） */
+html.ui417 .hpRow .hpbar,
+html.ui417 .xpRow .xpbar{
+  background:rgba(9,13,10,.78);
+  border:0;
+  border-radius:3px;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.55);
+}
+html.ui417 .xpRow .xpbar{
+  background:rgba(8,14,24,.78);
+  box-shadow:inset 0 0 0 1px rgba(130,170,205,.30);
+}
+html.ui417 .hpbar::after,
+html.ui417 .xpbar::after{
+  content:none;display:none;background:none;
+}
+html.ui417 .hpbar span,
+html.ui417 .xpbar span{border-radius:2px;}
