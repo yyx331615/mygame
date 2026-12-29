@@ -10,7 +10,7 @@
   #battle{background:#07050b}
   #stage{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
   #holder{position:relative;width:100%;height:100%}
-  #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #cv{position:absolute;inset:0;width:100%;height:100%;display:block;filter:saturate(1.06) contrast(1.04) brightness(1.02)}
   #hud{position:absolute;inset:0;pointer-events:none;font-size:12px}
   /* v334：右上角改为首页同款「设置」按钮（打开设置面板，暂用旧 #pauseBtn 位置） */
   #battleSetBtn{right:max(8px,env(safe-area-inset-right));top:6px;bottom:auto;min-width:60px;height:30px;padding:0 12px;

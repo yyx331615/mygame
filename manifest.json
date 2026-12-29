@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 414,
-  "version": "1.9.414",
+  "build": 415,
+  "version": "1.9.415",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -51,6 +51,11 @@
       "p": "assets/env/cloud_s.png",
       "sha1": "071607824272a637d09f86ad0961615e725fbe16",
       "size": 25737
+    },
+    {
+      "p": "assets/env/mapbg2.webp",
+      "sha1": "3629cadcdc7972367f7cb63ba08f6e5aba52d817",
+      "size": 1914974
     },
     {
       "p": "assets/env/petal.png",
@@ -534,8 +539,8 @@
     },
     {
       "p": "css/battle.css",
-      "sha1": "e33c0b44685ea75e5a8fcfe6b5ecd4acdef6507f",
-      "size": 53977
+      "sha1": "1ffabb5065714d89ff9f495e4234f6e6939eb863",
+      "size": 54031
     },
     {
       "p": "css/heroes-fabao.css",
@@ -569,7 +574,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "05c32c30c67a99af3c04f18f6562a715a1f95b4d",
+      "sha1": "24e8b1deeb8cf2aaa1e124da3a17c284bea9bc26",
       "size": 82699
     },
     {
@@ -609,8 +614,8 @@
     },
     {
       "p": "js/battle-setup.js",
-      "sha1": "27fc9e672c83aca107478b80bae7dbbf2ea3f043",
-      "size": 44858
+      "sha1": "3399e0ee1cf3c2e89359996beafe778b1c4ac8b2",
+      "size": 45167
     },
     {
       "p": "js/battle-skills-cast.js",
@@ -629,7 +634,7 @@
     },
     {
       "p": "js/boot.js",
-      "sha1": "3dd5ba2517b0c36559425c446464467523911260",
+      "sha1": "3355b62add08d61fd45d4792358739a4e68eadbf",
       "size": 22211
     },
     {
@@ -729,8 +734,8 @@
     },
     {
       "p": "js/sprites.js",
-      "sha1": "17b61ad4eebcddd8925f6fceced238294dfa17f1",
-      "size": 40352
+      "sha1": "518a75f619e1420f595cf206a80753617d2e03bc",
+      "size": 40788
     },
     {
       "p": "js/sync-input.js",

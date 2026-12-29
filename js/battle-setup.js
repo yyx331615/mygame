@@ -74,6 +74,13 @@ function _urlParam(k) {
     return m ? decodeURIComponent(m[1]) : null;
   } catch (e) { return null; }
 }
+/* v415（Round38）：#cv 默认 CSS 调色 saturate(1.06) contrast(1.04) brightness(1.02)；?grade=0 关闭（与 414 逐像素对照用） */
+(function () {
+  try {
+    var off = (_urlParam('grade') === '0');
+    if (off && typeof CV !== 'undefined' && CV) CV.style.filter = 'none';
+  } catch (e) {}
+})();
 function renderScaleBase() {
   if (__RS_OVR === undefined) {
     var raw = _urlParam('rs');
