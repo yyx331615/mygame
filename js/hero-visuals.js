@@ -550,9 +550,15 @@ function drawCloudShape(c, cx, cy, r, fr) {
   c.globalAlpha = 0.10; c.fillStyle = '#3a4658';
   c.beginPath(); c.ellipse(cx, cy + r * 0.70, r * 0.84, r * 0.13, 0, 0, 6.283); c.fill();
   c.globalAlpha = 1;
-  c.fillStyle = '#b8c7dc'; lobesPath(1.14);
-  c.fillStyle = '#fdfeff'; lobesPath(1.0);
-  c.globalAlpha = 0.5; c.fillStyle = '#e7eff9';
+  /* v418（Round41）：压白——脚下祥云/场上云团整体降亮约 9%（默认/轻档）；?grade=0 回退 417 原色。
+     不改云形/半径/位置/2 帧动画/判定，不用 alpha 变透明。 */
+  var _gm = (typeof gradeMode === 'function') ? gradeMode() : 0;
+  var _cRim = '#b8c7dc', _cBody = '#fdfeff', _cIn = '#e7eff9';
+  if (_gm === 2) { _cRim = '#a6b7ce'; _cBody = '#e4e8ee'; _cIn = '#d1dae6'; }
+  else if (_gm === 1) { _cRim = '#afbfd5'; _cBody = '#f0f3f6'; _cIn = '#dce4ef'; }
+  c.fillStyle = _cRim; lobesPath(1.14);
+  c.fillStyle = _cBody; lobesPath(1.0);
+  c.globalAlpha = 0.5; c.fillStyle = _cIn;
   c.beginPath(); c.ellipse(cx, cy + r * 0.34, r * 0.70, r * 0.18, 0, 0, 6.283); c.fill();
   c.restore();
 }

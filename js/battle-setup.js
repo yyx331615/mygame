@@ -84,12 +84,25 @@ function uiLegacyOn() {
   return __UI_LEGACY_Q;
 }
 function uiSkinOn() { return !uiLegacyOn(); }
-/* v415（Round38）：#cv 默认 CSS 调色 saturate(1.06) contrast(1.04) brightness(1.02)；?grade=0 关闭（与 414 逐像素对照用） */
+/* v415/v418：全屏调色三档。v418 起 ?grade=2（默认，同无参数）=中档向原版靠拢；?grade=1=轻档（约中档一半）；
+   ?grade=0=关闭 418 调色，完整回到 417 默认（含 417 的 saturate(1.06) contrast(1.04) brightness(1.02)）。不写 SAVE。 */
+var __GRADE_MODE_Q = null;
+function gradeMode() {
+  if (__GRADE_MODE_Q === null) {
+    var raw = null;
+    try { raw = _urlParam('grade'); } catch (e) {}
+    __GRADE_MODE_Q = (raw === '0') ? 0 : ((raw === '1') ? 1 : 2);
+  }
+  return __GRADE_MODE_Q;
+}
+function gradeFilterCss() {
+  var g = gradeMode();
+  if (g === 0) return 'saturate(1.06) contrast(1.04) brightness(1.02)';
+  if (g === 1) return 'url(#grade418Lite) saturate(1.10) contrast(0.892) brightness(1.05)';
+  return 'url(#grade418) saturate(1.2) contrast(0.783) brightness(1.10)';
+}
 (function () {
-  try {
-    var off = (_urlParam('grade') === '0');
-    if (off && typeof CV !== 'undefined' && CV) CV.style.filter = 'none';
-  } catch (e) {}
+  try { if (typeof CV !== 'undefined' && CV) CV.style.filter = gradeFilterCss(); } catch (e) {}
 })();
 function renderScaleBase() {
   if (__RS_OVR === undefined) {
