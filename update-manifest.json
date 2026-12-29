@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 418,
-  "version": "1.9.418",
+  "build": 419,
+  "version": "1.9.419",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -544,8 +544,8 @@
     },
     {
       "p": "css/battle.css",
-      "sha1": "b552954e62eb2cfdfe2275f5a77772086340342d",
-      "size": 54046
+      "sha1": "ef5edd6cf069181daba0afc594aad47b910f3262",
+      "size": 54047
     },
     {
       "p": "css/heroes-fabao.css",
@@ -584,8 +584,8 @@
     },
     {
       "p": "index.html",
-      "sha1": "2b9963c386e5f6694b5dd232b5706805d2441e0d",
-      "size": 85125
+      "sha1": "f35aee37987de6a57d6983269470fed4f106fc80",
+      "size": 86223
     },
     {
       "p": "js/audio.js",
@@ -624,8 +624,8 @@
     },
     {
       "p": "js/battle-setup.js",
-      "sha1": "88d0c3e7c12e2df662451c9491ed92842b626de0",
-      "size": 46185
+      "sha1": "e7d415ba04ab7882a05647e586bf1175d7d6cf0d",
+      "size": 46295
     },
     {
       "p": "js/battle-skills-cast.js",
@@ -644,7 +644,7 @@
     },
     {
       "p": "js/boot.js",
-      "sha1": "68e54da88fd6a8226fb6e22adb78523acbdc3301",
+      "sha1": "12cae036eb22fc8a412ab072648ce9e2adb81f6a",
       "size": 22211
     },
     {
@@ -664,8 +664,8 @@
     },
     {
       "p": "js/hero-visuals.js",
-      "sha1": "fc6aec7a9bcf62307f018821cc01683576003b7f",
-      "size": 84485
+      "sha1": "8ae5db0fb629a7bc20712e2a9513e6d14a10444b",
+      "size": 84997
     },
     {
       "p": "js/hero-xiaobailong.js",
