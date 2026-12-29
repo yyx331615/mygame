@@ -441,7 +441,8 @@ var ENV_VIG_ON = null;
 var ENV_ASSET_LIST = [
   { k: 'petal', p: 'assets/env/petal.png' },
   { k: 'ripple', p: 'assets/env/ripple.png' },
-  { k: 'vignette', p: 'assets/env/vignette.png' }
+  { k: 'vignette', p: 'assets/env/vignette.png' },
+  { k: 'cloudS', p: 'assets/env/cloud_s.png' }
 ];
 function envPreloadImg(path) {
   return new Promise(function (resolve) {
