@@ -528,7 +528,7 @@ function bakeBody(k, skin){
 /* 英雄脚下的祥云：单路径并集填充，先灰蓝轮廓再填白色，无内部接缝
    —— 祥云是纯静态图形，预烘焙成 3 倍超采样精灵，每帧只 drawImage 一次
    （原来每朵云每帧要建 14 个圆 + 2 次并集填充，一屏 4~8 个单位就是上百次 arc） */
-var CLOUD_SPR = [null, null], CLOUD_SPR_GM = [null, null], CLOUD_SPR_R = 12, CLOUD_SPR_W = 2.6, CLOUD_SPR_H = 1.7;
+var CLOUD_SPR = [null, null], CLOUD_SPR_R = 12, CLOUD_SPR_W = 2.6, CLOUD_SPR_H = 1.7;
 function drawCloudShape(c, cx, cy, r, fr) {
   const lobes = [
     [-0.78, 0.10, 0.34], [-0.38, 0.18, 0.40], [0.06, 0.20, 0.42], [0.50, 0.14, 0.36],
@@ -554,7 +554,7 @@ function drawCloudShape(c, cx, cy, r, fr) {
      不改云形/半径/位置/2 帧动画/判定，不用 alpha 变透明。 */
   var _gm = (typeof gradeMode === 'function') ? gradeMode() : 0;
   var _cRim = '#b8c7dc', _cBody = '#fdfeff', _cIn = '#e7eff9';
-  if (_gm === 2 || _gm === 3) { _cRim = '#a6b7ce'; _cBody = '#e4e8ee'; _cIn = '#d1dae6'; }
+  if (_gm === 2) { _cRim = '#a6b7ce'; _cBody = '#e4e8ee'; _cIn = '#d1dae6'; }
   else if (_gm === 1) { _cRim = '#afbfd5'; _cBody = '#f0f3f6'; _cIn = '#dce4ef'; }
   c.fillStyle = _cRim; lobesPath(1.14);
   c.fillStyle = _cBody; lobesPath(1.0);
@@ -564,10 +564,7 @@ function drawCloudShape(c, cx, cy, r, fr) {
 }
 function cloudHeroSpriteAt(fr) {
   fr = fr ? 1 : 0;
-  /* v419：祥云精灵缓存按当前调色档位分键。首页预览可能早于 gradeMode 定义先烘过第 0 档底色，
-     进战斗后若档位不同必须重烘，否则轻档/冷档偶发拿到 417 白云（R 通道偏高、逐像素比对不稳）。 */
-  var _cgm = (typeof gradeMode === 'function') ? gradeMode() : 0;
-  if (CLOUD_SPR[fr] && CLOUD_SPR_GM[fr] === _cgm) return CLOUD_SPR[fr];
+  if (CLOUD_SPR[fr]) return CLOUD_SPR[fr];
   const r = CLOUD_SPR_R, SS = 3;
   const W = CLOUD_SPR_W * r, H = CLOUD_SPR_H * r;
   const cv = document.createElement('canvas');
@@ -577,7 +574,6 @@ function cloudHeroSpriteAt(fr) {
   g.translate(W / 2 + 0.13 * r, H / 2 - 0.13 * r);
   drawCloudShape(g, 0, 0, r, fr);
   CLOUD_SPR[fr] = cv;
-  CLOUD_SPR_GM[fr] = _cgm;
   return cv;
 }
 function cloudHeroSprite() { return cloudHeroSpriteAt(0); }
@@ -607,8 +603,7 @@ function heroShadowSprite() {
    v402：同一张精灵改为上下两帧（祥云 2 帧缓慢流动；影子若启用两帧相同），每帧仍只 drawImage 1 次。 */
 var HERO_BASE_CV = {};
 function heroBaseSprite(cloudR, shadow) {
-  var _bgm = (typeof gradeMode === 'function') ? gradeMode() : 0;
-  const key = (cloudR ? cloudR.toFixed(2) : '0') + '|' + (shadow ? 1 : 0) + '|' + _bgm;
+  const key = (cloudR ? cloudR.toFixed(2) : '0') + '|' + (shadow ? 1 : 0);
   let sp = HERO_BASE_CV[key];
   if (sp) return sp;
   const SS = 3, W = 40, H = 26, ox = 21, oy = 5;

@@ -84,14 +84,14 @@ function uiLegacyOn() {
   return __UI_LEGACY_Q;
 }
 function uiSkinOn() { return !uiLegacyOn(); }
-/* v415/v418/v419：全屏调色档位。v419 起 默认（同 ?grade=2）=综合暖调（介于 417 原色与 418 轻档之间）；
-   ?grade=1=418 轻档原样；?grade=3=418 冷档原样；?grade=0=417 原色（saturate(1.06) contrast(1.04) brightness(1.02)）。不写 SAVE。 */
+/* v415/v418：全屏调色三档。v418 起 ?grade=2（默认，同无参数）=中档向原版靠拢；?grade=1=轻档（约中档一半）；
+   ?grade=0=关闭 418 调色，完整回到 417 默认（含 417 的 saturate(1.06) contrast(1.04) brightness(1.02)）。不写 SAVE。 */
 var __GRADE_MODE_Q = null;
 function gradeMode() {
   if (__GRADE_MODE_Q === null) {
     var raw = null;
     try { raw = _urlParam('grade'); } catch (e) {}
-    __GRADE_MODE_Q = (raw === '0') ? 0 : ((raw === '1') ? 1 : ((raw === '3') ? 3 : 2));
+    __GRADE_MODE_Q = (raw === '0') ? 0 : ((raw === '1') ? 1 : 2);
   }
   return __GRADE_MODE_Q;
 }
@@ -99,8 +99,7 @@ function gradeFilterCss() {
   var g = gradeMode();
   if (g === 0) return 'saturate(1.06) contrast(1.04) brightness(1.02)';
   if (g === 1) return 'url(#grade418Lite) saturate(1.10) contrast(0.892) brightness(1.05)';
-  if (g === 3) return 'url(#grade418) saturate(1.2) contrast(0.783) brightness(1.10)';
-  return 'url(#grade419) saturate(1.45) contrast(0.77) brightness(1.085)';
+  return 'url(#grade418) saturate(1.2) contrast(0.783) brightness(1.10)';
 }
 (function () {
   try { if (typeof CV !== 'undefined' && CV) CV.style.filter = gradeFilterCss(); } catch (e) {}
