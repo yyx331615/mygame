@@ -317,12 +317,11 @@ var MSLOG = { v: 1, MAX: 3500, KEY: 'mengsanguo_log_v1', ev: [], t0: Date.now(),
         var vh = (typeof VH !== 'undefined' && VH) ? VH : (cv.height || 1);
         var sx = (cv.clientWidth || cv.width || vw) / vw;
         var sy = (cv.clientHeight || cv.height || vh) / vh;
-        // v418：挪到顶栏/按钮区下方、贴右对齐（不遮顶栏文字、按钮、血条、经验条、技能条）
-        el.style.left = 'auto';
-        el.style.right = (8 * sx).toFixed(1) + 'px';
-        el.style.top = (57 * sy).toFixed(1) + 'px';
+        var MG = (typeof miniBox === 'function') ? miniBox() : { mx: 3, my: 3, MS: 110, MW: 152 };
+        el.style.left = ((MG.mx + MG.MW + 8) * sx).toFixed(1) + 'px';
+        el.style.top = ((MG.my + 21) * sy).toFixed(1) + 'px';
         el.style.fontSize = '11px';
-        el.style.transformOrigin = '100% 0';
+        el.style.transformOrigin = '0 0';
         el.style.transform = 'scale(' + sx.toFixed(4) + ',' + sy.toFixed(4) + ')';
       }
     } catch (e) {}
