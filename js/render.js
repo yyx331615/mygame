@@ -976,16 +976,21 @@ const ENV_RIPPLES = [
   { wx: 1238, wy: 638, w: 118, per: 5.2, ph: 1.9, a0: 0.21, a1: 0.23 },
   { wx: 1178, wy: 662, w: 82,  per: 4.0, ph: 3.4, a0: 0.21, a1: 0.23 }
 ];
-/* v414（Round37·仅 ?cloud=1 调试）：原版 map.prefab 30 个 xiaobaiyun 节点 → 现有世界线性映射。
-   贴图 assets/env/cloud_s.png 为原版 256×128 yincangyun-01.png 原样拷贝；默认关闭，0 次 drawImage。
+/* v421（Round43）：v414 原版小白云层转正为默认开启；?cloud=0 关闭（0 次 drawImage），?cloud=2 浓档
+   （仅 alpha 映射到 0.42~0.58），无参数或 ?cloud=1 = 414 原参数档（alpha 0.34~0.46）。
+   贴图 assets/env/cloud_s.png 为原版 256×128 yincangyun-01.png 原样拷贝。
    布点：x=(ox+58)/119.1*WORLD；y=PY1-(oy+38.4)/79.4*(PY1-PY0)，围可玩区一圈、中央基本留空。 */
 var __CLOUD_Q = null;
-function cloudLayerOn() {
+function cloudLayerMode() {
   if (__CLOUD_Q === null) {
-    try { __CLOUD_Q = (typeof _urlParam === 'function' && _urlParam('cloud') === '1'); } catch (e) { __CLOUD_Q = false; }
+    try {
+      var v = (typeof _urlParam === 'function') ? _urlParam('cloud') : null;
+      __CLOUD_Q = (v === '0') ? 0 : (v === '2' ? 2 : 1);
+    } catch (e) { __CLOUD_Q = 1; }
   }
   return __CLOUD_Q;
 }
+function cloudLayerOn() { return cloudLayerMode() !== 0; }
 var SCENE_CLOUD_DEF = [
   [-57.51,9.23], [-49.48,13.28], [-24.35,-25.63], [-15.49,-30.86], [-5.66,-36.00], [60.05,-3.76], [51.02,-9.23], [43.94,-12.83], [36.56,-19.66], [32.07,-20.04], [12.23,-31.28], [17.95,-29.84], [-41.39,18.70], [25.30,-25.69], [5.27,-38.40], [9.48,41.00], [17.47,36.26], [23.88,32.22], [30.47,28.53], [38.37,23.79], [45.39,18.35], [53.64,14.22], [61.10,9.13], [-32.32,23.46], [-10.72,35.73], [-25.86,26.86], [-58.00,-5.70], [-49.67,-10.57], [-39.40,-15.53], [-31.61,-20.40]
 ];
@@ -1005,9 +1010,10 @@ var SCENE_CLOUDS = (function () {
   }
   return out;
 })();
-/* 云层只画在底图之后、地面提示/阴影/英雄/特效之前；low（env=0）或无参数直接返回 0 次 drawImage */
+/* 云层只画在底图之后、地面提示/阴影/英雄/特效之前；low（env=0）或 ?cloud=0 直接返回 0 次 drawImage */
 function drawSceneClouds() {
-  if (!cloudLayerOn()) return;
+  var cm = cloudLayerMode();
+  if (cm === 0) return;
   var Q = (typeof QUALITY !== 'undefined' && QUALITY.param) ? QUALITY.param : null;
   var env = Q ? (typeof Q.env === 'number' ? Q.env : (Q.deco ? (Q.glow ? 2 : 1) : 0)) : 2;
   if (env <= 0) return;
@@ -1024,7 +1030,7 @@ function drawSceneClouds() {
     var cx = c.x + Math.sin(t * 6.2831853 / c.px + c.phx) * 10;
     var cy = c.y + Math.sin(t * 6.2831853 / c.py + c.phy) * 4;
     if (cx + mx < camx || cx - mx > camx + vw || cy + my < camy || cy - my > camy + vh) continue;
-    X.globalAlpha = c.a;
+    X.globalAlpha = (cm === 2) ? (0.42 + (c.a - 0.34) / 0.12 * 0.16) : c.a;
     X.drawImage(im, cx - cw / 2, cy - ch / 2, cw, ch);
   }
   X.restore();
@@ -1344,7 +1350,7 @@ function render() {
     // 底图还在路上：先铺一层地图主色调，别让战场空成白板
     X.fillStyle = '#8ea99a'; X.fillRect(camx - 80, PY0, vw + 160, PY1 - PY0);
   }
-  // v414：?cloud=1 原版小白云层（插在底图之后、地面提示/阴影/英雄/特效之前；默认无参数 0 次 drawImage）
+  // v421：原版小白云层默认开启（插在底图之后、地面提示/阴影/英雄/特效之前；?cloud=0 关闭，?cloud=2 浓档）
   drawSceneClouds();
   // 云海层（底图自带云海，关闭程序化云以免糊住画面）
   if (0) CLOUDBANDS.forEach(c => {
