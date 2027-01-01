@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 421,
-  "version": "1.9.421",
+  "build": 422,
+  "version": "1.9.422",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -584,7 +584,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "435bda1770d6602ebee889b8af3c62ebce4b20b4",
+      "sha1": "8c3430453412a3e6555391e61b9ec186ad89ab60",
       "size": 83015
     },
     {
@@ -594,8 +594,8 @@
     },
     {
       "p": "js/battle-ai.js",
-      "sha1": "466c8d3075e1a10c45288c4ea08389baed84205d",
-      "size": 28483
+      "sha1": "f79f9285551b78b7a5c801f98519fbb1278d6416",
+      "size": 28686
     },
     {
       "p": "js/battle-attack.js",
@@ -614,8 +614,8 @@
     },
     {
       "p": "js/battle-query-status.js",
-      "sha1": "82c486617c1448c99610791ea8300a219fc5b30c",
-      "size": 46922
+      "sha1": "c4edb84c01e1fa47e7f4e5751be36256d6aed322",
+      "size": 49110
     },
     {
       "p": "js/battle-rules.js",
@@ -629,13 +629,13 @@
     },
     {
       "p": "js/battle-skills-cast.js",
-      "sha1": "009685a1739e6d7055ad3d95b0c83c9d1f7176ac",
-      "size": 41986
+      "sha1": "54a0213dd36668c9064a98bfca9d29f8c589c589",
+      "size": 42317
     },
     {
       "p": "js/battle-skills.js",
-      "sha1": "03d45bea07b1a6a64f06c5161345c695286d721d",
-      "size": 36587
+      "sha1": "4cb1edadc21b321d0668a914acbac85d52f4243f",
+      "size": 36707
     },
     {
       "p": "js/battle-state.js",
@@ -644,7 +644,7 @@
     },
     {
       "p": "js/boot.js",
-      "sha1": "9f49781cb1f5b5a096e5a85d7b7568ad7e4e1400",
+      "sha1": "75d23875df72782adaedb21170781f8647e5ac72",
       "size": 22211
     },
     {
@@ -659,8 +659,8 @@
     },
     {
       "p": "js/hero-liusha.js",
-      "sha1": "183429d95dc894d610439b08c76f797ce94a1b9c",
-      "size": 9250
+      "sha1": "1e2cd15c16178198b698806013e3efcf48312ab7",
+      "size": 9383
     },
     {
       "p": "js/hero-visuals.js",
@@ -714,8 +714,8 @@
     },
     {
       "p": "js/render.js",
-      "sha1": "d62bc1ee488c880314a58d23f02664c700281f26",
-      "size": 150247
+      "sha1": "4e0c7cfb2f6874d35819b1ead69f9378d16099d5",
+      "size": 150194
     },
     {
       "p": "js/result.js",

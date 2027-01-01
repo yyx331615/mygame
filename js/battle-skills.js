@@ -335,7 +335,7 @@ function huntPickOpen(ev, btnEl) {
   if (!me || !aimReady(me)) return;
   if (!canCast(me, 2) || me.craneT > 0 || me.buffs.immT > 0 || me.castT > 0) return;
   if (HUNT) { huntPickClose(); return; }              // 再点一次收起
-  const foes = G.heroes.filter(o => o !== me && o.team !== me.team && o.alive);
+  const foes = G.heroes.filter(o => o !== me && o.team !== me.team && o.alive && !(typeof heroHiddenFrom === 'function' && heroHiddenFrom(o, me)));   /* v422：隐身敌人不进追魂头像列表 */
   if (!foes.length) {
     G.fx.push({ x: me.x, y: me.y - 46, txt: '无目标', t: 0.8, col: '#ffb0b0' });
     return;

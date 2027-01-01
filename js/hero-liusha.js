@@ -54,6 +54,7 @@ function liushaLeapTarget(h){
   const rr = du(267);
   foesOf(h).forEach(o => {
     if (!o || o.dead || (o.isHero && !o.alive) || o.hp <= 0) return;
+    if (o.isHero && typeof heroHiddenFrom === 'function' && heroHiddenFrom(o, h)) return;   // v422：隐身目标不可跃击锁定
     const d = D2(h, o) - hitRadius(o);
     if (d > rr) return;
     if (o.hp < bh - 0.001 || (Math.abs(o.hp - bh) <= 0.001 && d < bd)) { bh = o.hp; bd = d; best = o; }

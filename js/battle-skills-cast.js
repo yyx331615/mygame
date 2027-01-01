@@ -200,7 +200,7 @@ function shadeOnce(sh) {
   const h = sh.owner;
   if (!h) { sh.left = 0; return; }
   let best = null, bd = 1e9;
-  foesOf(h).forEach(o => { const d = D2(h, o) - hitRadius(o); if (d < bd) { bd = d; best = o; } });
+  foesOf(h).forEach(o => { if (o.isHero && typeof heroHiddenFrom === 'function' && heroHiddenFrom(o, h)) return; const d = D2(h, o) - hitRadius(o); if (d < bd) { bd = d; best = o; } });
   const ang = best ? Math.atan2(best.y - h.y, best.x - h.x) : (h.face > 0 ? 0 : Math.PI);
   const sp = sh.speed || du(620);
   G.projs.push({
@@ -344,6 +344,7 @@ function resolveSkill(h, i, ax, ay) {
       let bd3 = rr;
       G.heroes.forEach(o => {
         if (o === h || o.team === h.team || !o.alive || o.dead) return;
+        if (typeof heroHiddenFrom === 'function' && heroHiddenFrom(o, h)) return;   // v422：隐身目标不可锁定
         const q = D2(h, o) - hitRadius(o);
         if (q < bd3) { bd3 = q; tgh = o; }
       });
@@ -586,6 +587,7 @@ function resolveSkill(h, i, ax, ay) {
     let tg = null, bd2 = du(240);
     G.heroes.forEach(o => {
       if (o === h || o.team === h.team || !o.alive) return;
+      if (typeof heroHiddenFrom === 'function' && heroHiddenFrom(o, h)) return;   // v422：隐身目标不可被追魂锁定
       const q = Math.hypot(o.x - ax, o.y - ay) - hitRadius(o);
       if (q < bd2) { bd2 = q; tg = o; }
     });

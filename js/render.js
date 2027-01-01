@@ -976,62 +976,51 @@ const ENV_RIPPLES = [
   { wx: 1238, wy: 638, w: 118, per: 5.2, ph: 1.9, a0: 0.21, a1: 0.23 },
   { wx: 1178, wy: 662, w: 82,  per: 4.0, ph: 3.4, a0: 0.21, a1: 0.23 }
 ];
-/* v421（Round43）：v414 原版小白云层转正为默认开启；?cloud=0 关闭（0 次 drawImage），?cloud=2 浓档
-   （仅 alpha 映射到 0.42~0.58），无参数或 ?cloud=1 = 414 原参数档（alpha 0.34~0.46）。
-   贴图 assets/env/cloud_s.png 为原版 256×128 yincangyun-01.png 原样拷贝。
-   布点：x=(ox+58)/119.1*WORLD；y=PY1-(oy+38.4)/79.4*(PY1-PY0)，围可玩区一圈、中央基本留空。 */
+/* v422（Round44）：按原版实机截图重做战斗地图隐藏云层（默认开启；?cloud=0 关闭云层并同时关闭云中隐身）。
+   点位来自用户 6 张原版截图配准换算到世界坐标、并以地图中心 (1200,1174) 180° 中心对称补齐：6 对共 12 朵，
+   每朵由 8 片原版 cloud_s.png（256×128 yincangyun-01 原样拷贝）叠成约 160×110 的大云团；
+   云团静态（对应原版静态 BoxCollider2D，不做漂移），与 battle-query-status.js 的 HIDE_CLOUD_DEF 判定椭圆同点。
+   颜色只用原版贴图本身，不加任何滤镜/叠色；low（env=0）不画。 */
 var __CLOUD_Q = null;
 function cloudLayerMode() {
   if (__CLOUD_Q === null) {
     try {
       var v = (typeof _urlParam === 'function') ? _urlParam('cloud') : null;
-      __CLOUD_Q = (v === '0') ? 0 : (v === '2' ? 2 : 1);
+      __CLOUD_Q = (v === '0') ? 0 : 1;
     } catch (e) { __CLOUD_Q = 1; }
   }
   return __CLOUD_Q;
 }
 function cloudLayerOn() { return cloudLayerMode() !== 0; }
-var SCENE_CLOUD_DEF = [
-  [-57.51,9.23], [-49.48,13.28], [-24.35,-25.63], [-15.49,-30.86], [-5.66,-36.00], [60.05,-3.76], [51.02,-9.23], [43.94,-12.83], [36.56,-19.66], [32.07,-20.04], [12.23,-31.28], [17.95,-29.84], [-41.39,18.70], [25.30,-25.69], [5.27,-38.40], [9.48,41.00], [17.47,36.26], [23.88,32.22], [30.47,28.53], [38.37,23.79], [45.39,18.35], [53.64,14.22], [61.10,9.13], [-32.32,23.46], [-10.72,35.73], [-25.86,26.86], [-58.00,-5.70], [-49.67,-10.57], [-39.40,-15.53], [-31.61,-20.40]
+/* 每朵云的 8 片叠层：[dx,dy,w,h,alpha]，后排先画、前排后画，叠出截图里带云纹的大团云 */
+var HIDE_CLOUD_PUFFS = [
+  [-32, -35, 104, 52, 0.43], [23, -38, 108, 54, 0.45],
+  [-38, -5, 104, 52, 0.49], [-4, 0, 112, 56, 0.52], [36, -2, 100, 50, 0.45],
+  [-32, 31, 106, 53, 0.49], [4, 33, 114, 57, 0.52], [38, 26, 100, 50, 0.43]
 ];
-var SCENE_CLOUDS = (function () {
-  var out = [], sd = 0x414c4f55;
-  function rr() { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; }
-  for (var i = 0; i < SCENE_CLOUD_DEF.length; i++) {
-    var ox = SCENE_CLOUD_DEF[i][0], oy = SCENE_CLOUD_DEF[i][1];
-    var xw = (ox + 58.0) / 119.1 * WORLD;
-    var yw = PY1 - (oy + 38.4) / 79.4 * (PY1 - PY0);
-    out.push({
-      x: xw, y: yw,
-      a: 0.34 + rr() * 0.12,
-      px: 9 + rr() * 5, py: 6 + rr() * 3,
-      phx: rr() * 6.2831853, phy: rr() * 6.2831853
-    });
-  }
-  return out;
-})();
 /* 云层只画在底图之后、地面提示/阴影/英雄/特效之前；low（env=0）或 ?cloud=0 直接返回 0 次 drawImage */
 function drawSceneClouds() {
-  var cm = cloudLayerMode();
-  if (cm === 0) return;
+  if (cloudLayerMode() === 0) return;
   var Q = (typeof QUALITY !== 'undefined' && QUALITY.param) ? QUALITY.param : null;
   var env = Q ? (typeof Q.env === 'number' ? Q.env : (Q.deco ? (Q.glow ? 2 : 1) : 0)) : 2;
   if (env <= 0) return;
   if (typeof G === 'undefined' || !G || typeof VW === 'undefined') return;
+  if (typeof HIDE_CLOUD_DEF === 'undefined') return;
   var A = (typeof ENV_ART !== 'undefined') ? ENV_ART : null;
   var im = A ? A.cloudS : null;
   if (!envImgOk(im)) return;
-  var t = G.t || 0, vw = VW / ZOOM, vh = VH / ZOOM, camx = G.camx || 0, camy = G.camy || 0;
-  var cw = 260, ch = 130, mx = 145, my = 75;   /* ±10/±4 漂移后仍完整在视野才裁掉 */
+  var camx = G.camx || 0, camy = G.camy || 0, vw = VW / ZOOM, vh = VH / ZOOM;
+  var mx = 100, my = 76;
   X.save();
   X.imageSmoothingEnabled = true;
-  for (var i = 0; i < SCENE_CLOUDS.length; i++) {
-    var c = SCENE_CLOUDS[i];
-    var cx = c.x + Math.sin(t * 6.2831853 / c.px + c.phx) * 10;
-    var cy = c.y + Math.sin(t * 6.2831853 / c.py + c.phy) * 4;
+  for (var i = 0; i < HIDE_CLOUD_DEF.length; i++) {
+    var c = HIDE_CLOUD_DEF[i], cx = c[0], cy = c[1];
     if (cx + mx < camx || cx - mx > camx + vw || cy + my < camy || cy - my > camy + vh) continue;
-    X.globalAlpha = (cm === 2) ? (0.42 + (c.a - 0.34) / 0.12 * 0.16) : c.a;
-    X.drawImage(im, cx - cw / 2, cy - ch / 2, cw, ch);
+    for (var k = 0; k < HIDE_CLOUD_PUFFS.length; k++) {
+      var q = HIDE_CLOUD_PUFFS[k];
+      X.globalAlpha = q[4];
+      X.drawImage(im, cx + q[0] - q[2] / 2, cy + q[1] - q[3] / 2, q[2], q[3]);
+    }
   }
   X.restore();
 }
@@ -1689,12 +1678,14 @@ const RUNE_FIX = {
   __rt = _rsec('C', __rt);
   let __ht = _rnow();   // v376：英雄段细分计时
   // 哮天犬（画在英雄之前：贴身跟随时不会被英雄挡住）
-  G.heroes.forEach(h => { if (h.alive && h.dog) paintDog(h); });
+  G.heroes.forEach(h => { if (h.alive && h.dog && !(typeof heroHiddenFrom === 'function' && heroHiddenFrom(h, G.heroes[0]))) paintDog(h); });
   __ht = _rsec('H1', __ht);
 
   // 英雄（名字牌重叠淡出检测表：仅本帧已画、在视口内的名字牌）
   const __HL_RECTS = [];
   G.heroes.forEach(h => {
+    /* v422：对本地玩家隐身的敌方英雄（非战斗躲进云里且不在同一朵云）整段不画：模型/血条/名牌/读条/狗 */
+    if (typeof heroHiddenFrom === 'function' && heroHiddenFrom(h, G.heroes[0])) return;
     if (!h.alive) {
       h._runeImmUntil = 0; h._runeWoodUntil = 0; h._runeAtkUntil = 0; h._runeFxAt = -99;
       const sp = respawnPoint(h.team, h.deathX, h.deathY);
@@ -1890,7 +1881,7 @@ const RUNE_FIX = {
 
   __rt = _rsec('D1', __rt);
   // 后羿射日的锁定大圆圈
-  if (G.ouyiMark && G.ouyiMark.target && G.ouyiMark.target.alive) {
+  if (G.ouyiMark && G.ouyiMark.target && G.ouyiMark.target.alive && !(typeof heroHiddenFrom === 'function' && heroHiddenFrom(G.ouyiMark.target, G.heroes[0]))) {
     const tg = G.ouyiMark.target, ph = (G.t * 1.5) % 1;
     X.save();
     X.strokeStyle = 'rgba(255,214,102,0.95)'; X.lineWidth = 4;
@@ -2914,6 +2905,7 @@ const RUNE_FIX = {
   }
   G.heroes.forEach(h => {
     if (!h.alive) return;
+    if (typeof heroHiddenFrom === 'function' && heroHiddenFrom(h, G.heroes[0])) return;   // v422：隐身敌人不在小地图暴露
     X.fillStyle = h.isPlayer ? '#fff' : TCOL[h.team];
     const s = h.isPlayer ? 5 : 4;
     X.fillRect(mX(h.x) - s / 2, mY(h.y) - s / 2, s, s);

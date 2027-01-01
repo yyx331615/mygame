@@ -53,6 +53,7 @@ function weakestEnemyHero(h, r) {
   for (let i = 0; i < G.heroes.length; i++) {
     const o = G.heroes[i];
     if (!o.alive || o.team === h.team) continue;
+    if (typeof heroHiddenFrom === 'function' && heroHiddenFrom(o, h)) continue;   // v422：云中隐身目标不可被 AI 索敌
     const d = D2(h, o) - hitRadius(o);
     if (d > r) continue;
     if (o.hp < bl) { bl = o.hp; best = o; }
@@ -90,7 +91,7 @@ function aiTick(h, dt) {
   /* v393：人机索敌带 28px 迟滞，避免左右两个敌人距离只差几像素时逐帧换目标、跟着左右翻面 */
   if (foe) {
     const prevFoe = h._aiFoe;
-    if (prevFoe && prevFoe !== foe && prevFoe.alive && !prevFoe.dead && prevFoe.team !== h.team) {
+    if (prevFoe && prevFoe !== foe && prevFoe.alive && !prevFoe.dead && prevFoe.team !== h.team && !(typeof heroHiddenFrom === 'function' && heroHiddenFrom(prevFoe, h))) {
       const pd = D2(h, prevFoe) - hitRadius(prevFoe);
       const fd = D2(h, foe) - hitRadius(foe);
       if (pd < seeR && pd <= fd + 28) foe = prevFoe;

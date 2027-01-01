@@ -8,6 +8,49 @@
  *           勿在文件间重复声明同名 const/let/class，勿无故调整引用顺序。
  * ============================================================ */
 /* ---------- 查询 ---------- */
+/* ---------- v422：原版战斗地图隐藏云（隐形云团 + 同云互见） ----------
+   点位按用户提供的 6 张原版实机截图换算到本作世界坐标（底图像素 x、世界 y=底图像素 y+500），
+   以地图中心 (1200,1174) 做 180° 中心对称补齐，共 6 对 12 朵；每朵与底图上原版云团视觉大小一致
+   （约 150×115 世界像素，判定椭圆半轴 82×62）。原版 yincangyun 云团的碰撞体为静态 BoxCollider2D，
+   所以这里不做漂移；?cloud=0 关闭云层同时关闭云中隐身（与 421 关云对照口径一致）。 */
+const HIDE_CLOUD_DEF = [
+  [665, 1663], [1735, 685],
+  [420, 1519], [1980, 829],
+  [583, 841], [1817, 1507],
+  [510, 1080], [1890, 1268],
+  [1000, 1345], [1400, 1003],
+  [1103, 1058], [1297, 1290]
+];
+const HIDE_CLOUD_RX = 82, HIDE_CLOUD_RY = 62;
+function hideCloudsOn() {
+  try {
+    if (typeof _urlParam === 'function' && _urlParam('cloud') === '0') return false;
+  } catch (e) {}
+  return true;
+}
+/* 返回点所在隐藏云下标；不在任何云里返回 -1 */
+function hideCloudIndexAt(x, y) {
+  if (!hideCloudsOn()) return -1;
+  for (let i = 0; i < HIDE_CLOUD_DEF.length; i++) {
+    const c = HIDE_CLOUD_DEF[i];
+    const dx = (x - c[0]) / HIDE_CLOUD_RX, dy = (y - c[1]) / HIDE_CLOUD_RY;
+    if (dx * dx + dy * dy <= 1) return i;
+  }
+  return -1;
+}
+function heroInHideCloud(h) { return !!(h && h.alive && hideCloudIndexAt(h.x, h.y) >= 0); }
+/* 原版规则：非战斗状态（脱战 2 秒，combatT<=0）进入云中 → 对敌方隐身；
+   敌我同时处在同一朵云里 → 双方互相可见（不隐身）。对己方始终可见。 */
+function heroHiddenFrom(target, viewer) {
+  if (!target || !viewer || target === viewer) return false;
+  if (target.team === viewer.team) return false;
+  if (!target.alive || target.dead) return false;
+  if ((target.combatT || 0) > 0) return false;
+  const ci = hideCloudIndexAt(target.x, target.y);
+  if (ci < 0) return false;
+  if (hideCloudIndexAt(viewer.x, viewer.y) === ci) return false;
+  return true;
+}
 /* 敌人列表用 5 个轮转缓冲区复用（每帧每个子弹都新建一次数组是 GC 的大头；5 层嵌套足够用） */
 var _LSB = [[], [], [], [], []], _LSI = 0;
 function _listSlot() { _LSI = (_LSI + 1) % _LSB.length; const a = _LSB[_LSI]; a.length = 0; return a; }
@@ -27,12 +70,12 @@ function liveHeroes() {
 /* 索敌/射程统一按「到目标碰撞体边缘的距离」算：目标碰撞体一碰到射程圈就算进入范围。 */
 function nearestFoe(h, r) {
   let best = null, bd = r === undefined ? 1e9 : r;
-  foesOf(h).forEach(o => { const d = D2(h, o) - hitRadius(o); if (d < bd) { bd = d; best = o; } });
+  foesOf(h).forEach(o => { if (o.isHero && heroHiddenFrom(o, h)) return; const d = D2(h, o) - hitRadius(o); if (d < bd) { bd = d; best = o; } });
   return best;
 }
 function nearestEnemyHero(h, r) {
   let best = null, bd = r === undefined ? 1e9 : r;
-  G.heroes.forEach(o => { if (o === h || o.team === h.team || !o.alive) return; const d = D2(h, o) - hitRadius(o); if (d < bd) { bd = d; best = o; } });
+  G.heroes.forEach(o => { if (o === h || o.team === h.team || !o.alive || heroHiddenFrom(o, h)) return; const d = D2(h, o) - hitRadius(o); if (d < bd) { bd = d; best = o; } });
   return best;
 }
 /* v393：带迟滞的最近敌方英雄（普攻选目标 / 人机索敌共用）。
@@ -41,14 +84,14 @@ function nearestEnemyHero(h, r) {
 function nearestEnemyHeroSticky(h, r, slot, margin) {
   let best = null, bd = r === undefined ? 1e9 : r;
   G.heroes.forEach(o => {
-    if (o === h || o.team === h.team || !o.alive) return;
+    if (o === h || o.team === h.team || !o.alive || heroHiddenFrom(o, h)) return;
     const d = D2(h, o) - hitRadius(o);
     if (d < bd) { bd = d; best = o; }
   });
   const sk = slot || '_atkTg';
   if (!best) { if (h) h[sk] = null; return null; }
   const prev = h ? h[sk] : null;
-  if (prev && prev !== best && prev.alive && !prev.dead && prev.team !== h.team) {
+  if (prev && prev !== best && prev.alive && !prev.dead && prev.team !== h.team && !heroHiddenFrom(prev, h)) {
     const pd = D2(h, prev) - hitRadius(prev);
     const lim = r === undefined ? 1e9 : r;
     const mg = margin == null ? 16 : margin;
