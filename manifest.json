@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 424,
-  "version": "1.9.424",
+  "build": 425,
+  "version": "1.9.425",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -604,7 +604,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "57c6ba57b3e1a90ed54eccb56fd2a1f57b9f0f2a",
+      "sha1": "0fa3f6a83b6444245862ba06a42e902443f0984e",
       "size": 83015
     },
     {
@@ -629,8 +629,8 @@
     },
     {
       "p": "js/battle-move.js",
-      "sha1": "9ffd5f05ead3c9dc7072cba00083227ddefb72e1",
-      "size": 28831
+      "sha1": "45b58c3f96d526a4659374e09859de6de1ba9852",
+      "size": 28855
     },
     {
       "p": "js/battle-query-status.js",
@@ -644,8 +644,8 @@
     },
     {
       "p": "js/battle-setup.js",
-      "sha1": "8e209768571cdaf6f72001a6d6fed5b04ac6dbc7",
-      "size": 46226
+      "sha1": "19a535b63b6bbb10a5307b1b571f1b70778614b4",
+      "size": 46302
     },
     {
       "p": "js/battle-skills-cast.js",
@@ -664,7 +664,7 @@
     },
     {
       "p": "js/boot.js",
-      "sha1": "3038240394145e34539367d272fbac2c60de6b75",
+      "sha1": "a0bff404d832ea5f8f9477aac71031a4dd976274",
       "size": 22211
     },
     {

@@ -258,7 +258,7 @@ function wallPen(x, y, r) {
    - 出来的折线再用「视线检测」拉直：能直接看到的下一个节点就跳过去，走起来不会锯齿抖动
    只在「当前位置 → 目标」直线被砖台挡住时才真正跑 A*，并且每个人机各自缓存 0.6 秒 / 目标挪动 48px 才重算 */
 const PF_CELL = 24;
-const PF_OFF = 0, PF_Y0 = PLAY_Y0;   // v424：寻路网格纵向跟着可活动边界扩到 PLAY_Y0..PLAY_Y1
+const PF_OFF = 0, PF_Y0 = PLAY_Y0;   // v425：寻路网格纵向跟着可活动边界覆盖 PLAY_Y0..PLAY_Y1（450..1936，62 行）
 const PF_COLS = Math.ceil(WORLD / PF_CELL), PF_ROWS = Math.ceil((PLAY_Y1 - PLAY_Y0) / PF_CELL);
 const PF_N = PF_COLS * PF_ROWS;
 const PF_BLOCK = new Uint8Array(PF_N);
