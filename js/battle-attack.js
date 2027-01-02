@@ -87,7 +87,7 @@ function daoStrike(h, t, power) {
     nx = t.x - ux * (DAO_GAP + k * 5); ny = t.y - uy * (DAO_GAP + k * 5);
   }
   if (wallAt(nx, ny, 18) >= 0) { nx = sx; ny = sy; }        // 实在没地方站：原地出刀
-  nx = clamp(nx, 30, WORLD - 30); ny = clamp(ny, PY0 + 30, PY1 - 30);
+  nx = clamp(nx, 30, WORLD - 30); ny = clamp(ny, PLAY_Y0, PLAY_Y1);
   h.face = ux >= 0 ? 1 : -1;
   h.x = nx; h.y = ny;
   h.daoCd = (h.def.pas.cd || 3) * (h.cdMul || 1);   // 3 秒基础冷却，跟技能一样吃冷却缩减（法宝/加点即时生效）

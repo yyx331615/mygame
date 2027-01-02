@@ -440,13 +440,13 @@ function dropPeaches(x, y, n) {
 function dropToken(x, y, v, tier) {
   if (tier === undefined) tier = v >= 70 ? 2 : v >= 5 ? 1 : 0;
   /* 掉在砖台里/墙缝里的桃子谁也走不到，落地时先把它挪到旁边的空地 */
-  const bx = clamp(x + rnd(-12, 12), 24, WORLD - 24), by = clamp(y + rnd(-10, 10), PY0 + 24, PY1 - 24);
+  const bx = clamp(x + rnd(-12, 12), PLAY_X0, PLAY_X1), by = clamp(y + rnd(-10, 10), PLAY_Y0, PLAY_Y1);
   let px = bx, py = by;
   for (let k = 0; k < 26; k++) {
     if (wallAt(px, py, 20) < 0) break;
     const a = k * 2.4, rr = 16 + k * 9;
-    px = clamp(bx + Math.cos(a) * rr, 24, WORLD - 24);
-    py = clamp(by + Math.sin(a) * rr, PY0 + 24, PY1 - 24);
+    px = clamp(bx + Math.cos(a) * rr, PLAY_X0, PLAY_X1);
+    py = clamp(by + Math.sin(a) * rr, PLAY_Y0, PLAY_Y1);
   }
   const tk = {
     x: px, y: py,
@@ -665,7 +665,7 @@ function useRune(h, ax, ay) {
   else if (t === '水') {
     // v398：水符·踏浪飞翔：朝指定方向位移固定距离 280（speed 1000，可穿砖石障碍）；落点受地图边界钳制
     const dd = du(280);
-    const ex = clamp(h.x + ux * dd, 30, WORLD - 30), ey = clamp(h.y + uy * dd, PY0 + 30, PY1 - 30);
+    const ex = clamp(h.x + ux * dd, 30, WORLD - 30), ey = clamp(h.y + uy * dd, PLAY_Y0, PLAY_Y1);
     fxLine(h.x, h.y, ex, ey, '#6fd3ff', 0.26);
     startDash(h, ux, uy, dd, { speed: du(1000), dmg: 0, col: '#6fd3ff', radius: du(40), fly: true });
     G.fx.push({ x: ex, y: ey, r: 28, ring: true, t: 0.32, col: '#6fd3ff' });

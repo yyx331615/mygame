@@ -90,7 +90,7 @@ function tickDash(h, dt) {
   const step = Math.min(q.left, q.speed * dt);
   const sx = h.x, sy = h.y;
   const nx = clamp(h.x + q.ux * step, 30, WORLD - 30);
-  const ny = clamp(h.y + q.uy * step, PY0 + 30, PY1 - 30);
+  const ny = clamp(h.y + q.uy * step, PLAY_Y0, PLAY_Y1);
   const mv = Math.hypot(nx - sx, ny - sy);
   h.x = nx; h.y = ny;
   h.moved = true;
@@ -155,7 +155,7 @@ function tickHunt(h, dt) {
     const mv = Math.max(0, gap);
     if (mv > 0) {
       h.x = clamp(h.x + dx / dd * mv, 30, WORLD - 30);
-      h.y = clamp(h.y + dy / dd * mv, PY0 + 30, PY1 - 30);
+      h.y = clamp(h.y + dy / dd * mv, PLAY_Y0, PLAY_Y1);
     }
     h.huntT = 0; h.hunt = null;
     hurt(h, tg, q.dmg, { skill: true });
@@ -170,7 +170,7 @@ function tickHunt(h, dt) {
     return;
   }
   h.x = clamp(h.x + dx / dd * step, 30, WORLD - 30);
-  h.y = clamp(h.y + dy / dd * step, PY0 + 30, PY1 - 30);
+  h.y = clamp(h.y + dy / dd * step, PLAY_Y0, PLAY_Y1);
   h.huntTrail = (h.huntTrail || 0) + dt;
   if (h.huntTrail > 0.045) {
     h.huntTrail = 0;
@@ -482,7 +482,7 @@ function resolveSkill(h, i, ax, ay) {
     breathOnce(br);                         // 第一口立刻喷出
   } else if (s.type === 'dash') {
     const sx = h.x, sy = h.y;
-    const nx = clamp(h.x + ux * s.dist, 30, WORLD - 30), ny = clamp(h.y + uy * s.dist, PY0 + 30, PY1 - 30);
+    const nx = clamp(h.x + ux * s.dist, 30, WORLD - 30), ny = clamp(h.y + uy * s.dist, PLAY_Y0, PLAY_Y1);
     fxLine(sx, sy, nx, ny, s.color, 0.25);
     h.x = nx; h.y = ny;
     // 冲撞按「路径走廊」判定，避免冲过头刚好错过目标
@@ -500,7 +500,7 @@ function resolveSkill(h, i, ax, ay) {
     for (let k = 0; k < steps; k++) {
       const sx = h.x, sy = h.y;
       h.x = clamp(h.x + ux * seg, 30, WORLD - 30);
-      h.y = clamp(h.y + uy * seg, PY0 + 30, PY1 - 30);
+      h.y = clamp(h.y + uy * seg, PLAY_Y0, PLAY_Y1);
       fxLine(sx, sy, h.x, h.y, s.color, 0.18);
       pathHit(h, sx, sy, h.x, h.y, s.radius || du(56), o => hurt(h, o, power * s.ratio, { skill: true, fbAoe: true }));
     }
@@ -641,7 +641,7 @@ function knock(o, src, force) {
   if (controlImmune(o)) return;                // 霸体/技能免疫/控制免疫免疫击退
   const a = Math.atan2(o.y - src.y, o.x - src.x);
   o.x = clamp(o.x + Math.cos(a) * force * 0.35, 20, WORLD - 20);
-  o.y = clamp(o.y + Math.sin(a) * force * 0.35, PY0 + 20, PY1 - 20);
+  o.y = clamp(o.y + Math.sin(a) * force * 0.35, PLAY_Y0, PLAY_Y1);
 }
 /* 火球燃烧粒子（纯表现，不结算伤害）：ember 火星上扬 / smoke 烟团扩散 / patch 地上残火 */
 function firePart(x, y, vx, vy, kind, r) {

@@ -167,7 +167,7 @@ function startBattle(opt) {
     const b = POINT_DEF[team], sg = team ? -1 : 1;
     const offIdx = ((i | 0) % 4 + 4) % 4;
     h.x = clamp(b.x + off[offIdx][0] * sg * 0.55, 40, WORLD - 40);
-    h.y = clamp(b.y + off[offIdx][1] * 0.55, PY0 + 40, PY1 - 40);
+    h.y = clamp(b.y + off[offIdx][1] * 0.55, PLAY_Y0 + 16, PLAY_Y1 - 16);
     h.seat = (seat == null ? heroes.length : seat);
     h.netPid = pid || null;              // 联机：这个英雄由哪台机器操控
     /* 远端真人英雄的「最后收到输入时间」必须从开局算起：
@@ -640,7 +640,7 @@ function makeCreep(x, y, elite) {
 function randomCreepSpawnPos(rad) {
   const pad = rad + 4;
   for (let k = 0; k < 240; k++) {
-    const x = rnd(50, WORLD - 50), y = rnd(PY0 + 50, PY1 - 50);
+    const x = rnd(50, WORLD - 50), y = rnd(PLAY_Y0 + 26, PLAY_Y1 - 26);
     if (Math.hypot(x - 1200, y - 1200) < 378) continue;
     if (wallPen(x, y, pad) > 0) continue;
     let ok = true;
@@ -654,11 +654,11 @@ function randomCreepSpawnPos(rad) {
     if (ok) return { x, y };
   }
   for (let k = 0; k < 200; k++) {
-    const x = rnd(50, WORLD - 50), y = rnd(PY0 + 50, PY1 - 50);
+    const x = rnd(50, WORLD - 50), y = rnd(PLAY_Y0 + 26, PLAY_Y1 - 26);
     if (wallPen(x, y, rad + 2) <= 0 && Math.hypot(x - 1200, y - 1200) >= 340) return { x, y };
   }
   return { x: clamp(1200 + rnd(-500, 500), 60, WORLD - 60),
-    y: clamp(1100 + rnd(-350, 350), PY0 + 60, PY1 - 60) };
+    y: clamp(1100 + rnd(-350, 350), PLAY_Y0 + 36, PLAY_Y1 - 36) };
 }
 function spawnRandomCreeps(n, elite) {
   const out = [];

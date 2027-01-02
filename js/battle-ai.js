@@ -266,7 +266,7 @@ function roamPoint(h) {
     const a = sec + (aiRnd(h) - 0.5) * 1.7;
     const r = (340 + aiRnd(h) * 600) * P.patrolR;
     const x = clamp(h.x + Math.cos(a) * r, 100, WORLD - 100);
-    const y = clamp(h.y + Math.sin(a) * r, PY0 + 100, PY1 - 100);
+    const y = clamp(h.y + Math.sin(a) * r, PLAY_Y0 + 76, PLAY_Y1 - 76);
     if (cloudAt(x, y) || wallAt(x, y, 26) >= 0) continue;
     if (teamCrowd(h, x, y, 300)) continue;
     return { x, y };
@@ -274,10 +274,10 @@ function roamPoint(h) {
   for (let k = 0; k < 8; k++) {
     const a = sec + (aiRnd(h) - 0.5) * 1.2, r = 420 * P.patrolR;
     const x = clamp(h.x + Math.cos(a) * r, 100, WORLD - 100);
-    const y = clamp(h.y + Math.sin(a) * r, PY0 + 100, PY1 - 100);
+    const y = clamp(h.y + Math.sin(a) * r, PLAY_Y0 + 76, PLAY_Y1 - 76);
     if (!cloudAt(x, y) && wallAt(x, y, 26) < 0) return { x, y };
   }
-  return { x: clamp(h.x + Math.cos(sec) * 360, 100, WORLD - 100), y: clamp(h.y + Math.sin(sec) * 220, PY0 + 100, PY1 - 100) };
+  return { x: clamp(h.x + Math.cos(sec) * 360, 100, WORLD - 100), y: clamp(h.y + Math.sin(sec) * 220, PLAY_Y0 + 76, PLAY_Y1 - 76) };
 }
 /* 测试地图精英：永久钉在出生点，不巡逻、不后撤；玩家进入射程后按普通精英节奏投桃 */
 function testEliteTick(c, dt) {

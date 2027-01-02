@@ -434,16 +434,16 @@ function update(dt) {
       if (d < 26 && d > 0.01) {
         /* v356：0.7px/帧 的常量改成 dt 驱动（HERO_SEP_SPEED×dt，1/60 步长下仍是 0.7px），并夹在世界边界内 */
         const a = Math.atan2(h.y - o.y, h.x - o.x), ps = HERO_SEP_SPEED * dt;
-        h.x = clamp(h.x + Math.cos(a) * ps, 24, WORLD - 24);
-        h.y = clamp(h.y + Math.sin(a) * ps, PY0 + 24, PY1 - 24);
+        h.x = clamp(h.x + Math.cos(a) * ps, PLAY_X0, PLAY_X1);
+        h.y = clamp(h.y + Math.sin(a) * ps, PLAY_Y0, PLAY_Y1);
       }
     });
     /* v358：受击微击退——沿受击方向 ≤4px（hurt() 里用 token bucket 给了预算），50px/s × dt 逐帧写入坐标：
        每步 ≤0.84px 远小于 LOOP_SNAP，走 heroes 的正常插值，不需要 _ns 豁免；被夹在世界边界内，不回弹 */
     if (h.kbLeft > 0) {
       const ks = Math.min(h.kbLeft, HERO_KB_SPEED * dt);
-      h.x = clamp(h.x + (h.kbUx || 0) * ks, 24, WORLD - 24);
-      h.y = clamp(h.y + (h.kbUy || 0) * ks, PY0 + 24, PY1 - 24);
+      h.x = clamp(h.x + (h.kbUx || 0) * ks, PLAY_X0, PLAY_X1);
+      h.y = clamp(h.y + (h.kbUy || 0) * ks, PLAY_Y0, PLAY_Y1);
       h.kbLeft -= ks;
       if (h.kbLeft <= 1e-6) h.kbLeft = 0;
     }
@@ -528,7 +528,7 @@ function update(dt) {
     p.x += p.vx * dt; p.y += p.vy * dt;
     const px0 = p.x - p.vx * dt, py0 = p.y - p.vy * dt;   // 本帧起点：弹道按线段扫过碰撞体，防高速擦身/穿透
     if (p.maxD) { p.trav += Math.hypot(p.vx, p.vy) * dt; if (p.trav >= p.maxD) p.life = 0; }
-    if (p.x < 0 || p.y < PY0 || p.x > WORLD || p.y > PY1) p.life = 0;
+    if (p.x < 0 || p.y < PLAY_Y0 - 24 || p.x > WORLD || p.y > PLAY_Y1 + 24) p.life = 0;   // v424：弹道随可活动边界扩（相对旧版同留 24px 余量）
     if (p.noHit > 0) p.noHit -= dt;
     // 野怪丢的桃子只会砸英雄（不打其他野怪，也不炸自己）
     const tgts = p.creepShot ? liveHeroes() : foesOf(p.owner);

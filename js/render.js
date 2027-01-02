@@ -2864,6 +2864,8 @@ const RUNE_FIX = {
   // 小地图（左上角贴边，宽度与技能树对齐）
   const MG = miniBox(), MS = MG.MS, MW = MG.MW, mx = MG.mx, my = MG.my;
   const mX = v => mx + v / WORLD * MW, mY = v => my + (v - PY0) / (PY1 - PY0) * MS;
+  /* v424：可活动范围扩到 PLAY_Y0..PLAY_Y1 后，超出旧底图上下沿的标点不能画到小地图框外：贴框边显示 */
+  const mYc = v => clamp(mY(v), my + 3, my + MS - 3);
   X.fillStyle = '#1b3b44'; X.fillRect(mx, my, MW, MS);
   const MMI = (MAPIMG && MAPIMG.complete && MAPIMG.naturalWidth) ? MAPIMG : mapBest();
   if (MMI) {
@@ -2914,7 +2916,7 @@ const RUNE_FIX = {
   const mdots = miniCreepDots();
   for (let di = 0; di < mdots.length; di++) {
     const d = mdots[di];
-    const px = mX(d.x), py = mY(d.y);
+    const px = mX(d.x), py = mYc(d.y);
     if (d.elite) {
       X.fillStyle = d.col;
       X.beginPath(); X.arc(px, py, 2.5, 0, 6.283); X.fill();
@@ -2930,7 +2932,7 @@ const RUNE_FIX = {
     if (typeof heroHiddenFrom === 'function' && heroHiddenFrom(h, G.heroes[0])) return;   // v422：隐身敌人不在小地图暴露
     X.fillStyle = h.isPlayer ? '#fff' : TCOL[h.team];
     const s = h.isPlayer ? 5 : 4;
-    X.fillRect(mX(h.x) - s / 2, mY(h.y) - s / 2, s, s);
+    X.fillRect(mX(h.x) - s / 2, mYc(h.y) - s / 2, s, s);
   });
   if (G.ringR > 0) {
     X.strokeStyle = '#b496ff88'; X.lineWidth = 1;

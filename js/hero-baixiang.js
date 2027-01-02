@@ -201,8 +201,8 @@ function baixiangFearMove(h, dt) {
   if (dd < 0.5) { dx = (h.face || 1); dy = 0; dd = 1; }
   dx /= dd; dy /= dd;
   const step = du(160) * dt;
-  const nx = clamp(h.x + dx * step, 24, WORLD - 24);
-  const ny = clamp(h.y + dy * step, PY0 + 24, PY1 - 24);
+  const nx = clamp(h.x + dx * step, PLAY_X0, PLAY_X1);
+  const ny = clamp(h.y + dy * step, PLAY_Y0, PLAY_Y1);
   if (wallAt(nx, ny, 14) < 0) { h.x = nx; h.y = ny; }
   else if (wallAt(nx, h.y, 14) < 0) h.x = nx;
   else if (wallAt(h.x, ny, 14) < 0) h.y = ny;
@@ -286,7 +286,7 @@ function tickBaixiangNoses(dt, sim) {
         /* 0.3 秒后拉向目标身前（目标已死也拉向记录点）
            v356：落点间距 18 → 26.5px：英雄互推的静止距离是 26px，旧落点 18px 拉到位后还会被互推连续推开 8.4px（12 帧 0.7px 的回弹感）；
            直接停在 26.5px（26px + 0.5px 浮点余量）上就不再被推开、四舍五入也不会差一步。伤害 / 眩晕 / 冷却均未改动 */
-        const tx = clamp(o.x - n.ux * 26.5, 24, WORLD - 24), ty = clamp(o.y - n.uy * 26.5, PY0 + 24, PY1 - 24);
+        const tx = clamp(o.x - n.ux * 26.5, PLAY_X0, PLAY_X1), ty = clamp(o.y - n.uy * 26.5, PLAY_Y0, PLAY_Y1);
         h.bxPull = { t: 0.3, max: 0.3, x0: h.x, y0: h.y, tx: tx, ty: ty, ux: n.ux, uy: n.uy, hit: o };
         h.bxPullT = 0.3;
         bxPlay('baixiangwang_s1hit', h.isPlayer ? 0.7 : 0.34, 100, 'bx_s1hit');
@@ -308,8 +308,8 @@ function tickBaixiangPull(h, dt) {
   p.t -= dt;
   const k = clamp(1 - p.t / p.max, 0, 1);
   const nx = p.x0 + (p.tx - p.x0) * k, ny = p.y0 + (p.ty - p.y0) * k;
-  h.x = clamp(nx, 24, WORLD - 24);
-  h.y = clamp(ny, PY0 + 24, PY1 - 24);
+  h.x = clamp(nx, PLAY_X0, PLAY_X1);
+  h.y = clamp(ny, PLAY_Y0, PLAY_Y1);
   h.bxPullT = Math.max(0, p.t);
   if (G && G.fx && Math.random() < 0.5) G.fx.push({ x: h.x, y: h.y - 10, r: 9, ring: true, t: 0.14, col: '#ffe0a3' });
   if (p.t <= 0) {

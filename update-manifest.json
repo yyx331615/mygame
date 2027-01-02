@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 423,
-  "version": "1.9.423",
+  "build": 424,
+  "version": "1.9.424",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -604,7 +604,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "ab5d3025c49b8882bc95b05711c01a66e5984035",
+      "sha1": "57c6ba57b3e1a90ed54eccb56fd2a1f57b9f0f2a",
       "size": 83015
     },
     {
@@ -614,23 +614,23 @@
     },
     {
       "p": "js/battle-ai.js",
-      "sha1": "f79f9285551b78b7a5c801f98519fbb1278d6416",
-      "size": 28686
+      "sha1": "b6d421817ffe8e9f85c11cf761f1d77321beb7f8",
+      "size": 28704
     },
     {
       "p": "js/battle-attack.js",
-      "sha1": "51c55865d96148dcba4c54803c12adb6365f53b7",
-      "size": 13530
+      "sha1": "2807b30d24143a77bc6bc3a6e4da0e3a89da938b",
+      "size": 13528
     },
     {
       "p": "js/battle-loop.js",
-      "sha1": "570815e63e78513ef4e324a8fb11769e758e0d9c",
-      "size": 37247
+      "sha1": "48f0bab42bbe4303b1e5a70aeb8024d913d0d34f",
+      "size": 37341
     },
     {
       "p": "js/battle-move.js",
-      "sha1": "6b1169508e6be5b56b76dea9e99a9d250db5771d",
-      "size": 27506
+      "sha1": "9ffd5f05ead3c9dc7072cba00083227ddefb72e1",
+      "size": 28831
     },
     {
       "p": "js/battle-query-status.js",
@@ -639,32 +639,32 @@
     },
     {
       "p": "js/battle-rules.js",
-      "sha1": "0ccb13034b7e99182f119353bfd8f14fdd48b9a8",
-      "size": 40178
+      "sha1": "07b1a6985dbef7d6fbe0c9fce43fe058bf766e45",
+      "size": 40176
     },
     {
       "p": "js/battle-setup.js",
-      "sha1": "cc971c479f057b357011680bc2af1e3911c5234e",
-      "size": 45550
+      "sha1": "8e209768571cdaf6f72001a6d6fed5b04ac6dbc7",
+      "size": 46226
     },
     {
       "p": "js/battle-skills-cast.js",
-      "sha1": "54a0213dd36668c9064a98bfca9d29f8c589c589",
-      "size": 42317
+      "sha1": "fb078cb510abebe824d6418210230f7aaf1b8191",
+      "size": 42305
     },
     {
       "p": "js/battle-skills.js",
-      "sha1": "4cb1edadc21b321d0668a914acbac85d52f4243f",
-      "size": 36707
+      "sha1": "7cff286f0805fba0679662551bd33fb1a10ae716",
+      "size": 36701
     },
     {
       "p": "js/battle-state.js",
-      "sha1": "57fc34dd80bc4171bffe57665b07861c7ee92761",
-      "size": 42120
+      "sha1": "3d418cecbdcc0092abf3127f7ee3813d4540fe07",
+      "size": 42152
     },
     {
       "p": "js/boot.js",
-      "sha1": "bf48eef41b038eba10c98b83e05a48efb80c0fac",
+      "sha1": "3038240394145e34539367d272fbac2c60de6b75",
       "size": 22211
     },
     {
@@ -674,7 +674,7 @@
     },
     {
       "p": "js/hero-baixiang.js",
-      "sha1": "b941f192b81026645a1b491cc2d8c165da8396b8",
+      "sha1": "95b0b790b6d2188f1284e4af5681b5fbd0a8fbe3",
       "size": 29213
     },
     {
@@ -734,8 +734,8 @@
     },
     {
       "p": "js/render.js",
-      "sha1": "ab6005953b45e7f1413f438c2ef907021598772d",
-      "size": 151537
+      "sha1": "c6ef89c4fba3ee0c4e70e86bcf847a589d957c84",
+      "size": 151732
     },
     {
       "p": "js/result.js",

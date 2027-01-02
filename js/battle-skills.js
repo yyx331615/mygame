@@ -154,16 +154,16 @@ function aimTarget(a) {
       const p = aimPoint(me);
       const px = p.x - me.x, py = p.y - me.y, pl = Math.hypot(px, py) || 1;
       const pd = Math.min(pl, maxR);
-      return { x: clamp(me.x + px / pl * pd, 30, WORLD - 30), y: clamp(me.y + py / pl * pd, PY0 + 30, PY1 - 30),
+      return { x: clamp(me.x + px / pl * pd, 30, WORLD - 30), y: clamp(me.y + py / pl * pd, PLAY_Y0, PLAY_Y1),
                ux: px / pl, uy: py / pl, d: pd, dm: dm, maxR: maxR };
     }
     const qx = me.x + ux * maxR, qy = me.y + uy * maxR;
-    return { x: noClip ? qx : clamp(qx, 30, WORLD - 30), y: noClip ? qy : clamp(qy, PY0 + 30, PY1 - 30),
+    return { x: noClip ? qx : clamp(qx, 30, WORLD - 30), y: noClip ? qy : clamp(qy, PLAY_Y0, PLAY_Y1),
              ux: ux, uy: uy, d: maxR, dm: dm, maxR: maxR };
   }
   const d = (dm === 'point') ? Math.min(L, maxR) : maxR;
   const qx2 = me.x + ux * d, qy2 = me.y + uy * d;
-  return { x: noClip ? qx2 : clamp(qx2, 30, WORLD - 30), y: noClip ? qy2 : clamp(qy2, PY0 + 30, PY1 - 30),
+  return { x: noClip ? qx2 : clamp(qx2, 30, WORLD - 30), y: noClip ? qy2 : clamp(qy2, PLAY_Y0, PLAY_Y1),
            ux: ux, uy: uy, d: d, dm: dm, maxR: maxR };
 }
 function aimReady(me) {

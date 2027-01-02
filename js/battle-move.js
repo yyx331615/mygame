@@ -52,7 +52,7 @@ function moveHero(h, dirx, diry, dt) {
     const mag = Math.min(1, len);
     sp *= windFactor(h.x, h.y, dirx, diry);    // 顺风/逆风
     const stx = dirx / len * sp * mag * dt, sty = diry / len * sp * mag * dt;
-    const nx = clamp(h.x + stx, 24, WORLD - 24), ny = clamp(h.y + sty, PY0 + 24, PY1 - 24);
+    const nx = clamp(h.x + stx, PLAY_X0, PLAY_X1), ny = clamp(h.y + sty, PLAY_Y0, PLAY_Y1);
     const solid = !heroFlying(h);               // 仙鹤/飞翔技能可穿过障碍；普通英雄、野怪、召唤宠、哮天犬吃砖台碰撞
     if (!solid) { h.x = nx; h.y = ny; }
     else {
@@ -108,7 +108,7 @@ function slideCorner(h, stx, sty, sp, dt, p0) {
     }
     if (!open) continue;
     const mx = (ux * 0.55 + qx * s * 0.84) * step, my = (uy * 0.55 + qy * s * 0.84) * step;
-    const tx2 = clamp(h.x + mx, 24, WORLD - 24), ty2 = clamp(h.y + my, PY0 + 24, PY1 - 24);
+    const tx2 = clamp(h.x + mx, PLAY_X0, PLAY_X1), ty2 = clamp(h.y + my, PLAY_Y0, PLAY_Y1);
     const p2 = wallPen(tx2, ty2);
     if (p2 <= 0 || p2 < p0 - 1e-4) { h.x = tx2; h.y = ty2; return true; }
     const sx2 = qx * s * step, sy2 = qy * s * step;
@@ -129,8 +129,8 @@ function escapeWall(h) {
   for (let r = 10; r <= 200; r += 4) {
     for (let k = 0; k < 24; k++) {
       const a = k / 24 * Math.PI * 2;
-      const nx = clamp(h.x + Math.cos(a) * r, 24, WORLD - 24);
-      const ny = clamp(h.y + Math.sin(a) * r, PY0 + 24, PY1 - 24);
+      const nx = clamp(h.x + Math.cos(a) * r, PLAY_X0, PLAY_X1);
+      const ny = clamp(h.y + Math.sin(a) * r, PLAY_Y0, PLAY_Y1);
       if (wallAt(nx, ny, 2) < 0) {
         h.x = nx; h.y = ny; h.pushX = 0; h.pushY = 0;
         return true;
@@ -173,7 +173,24 @@ function unstickHero(h, dt, wantMove) {
 }
 /* ---------- 墙体：按底图砖台划出的障碍区（底图像素坐标，世界 y = 底图 y + 500） ---------- */
 const WALL_SRC=[[664,16,63,46],[1697,16,63,120],[1376,40,224,40],[344,96,248,40],[1912,104,208,48],[504,136,62,112],[112,138,88,238],[2042,152,78,198],[704,184,82,75],[1480,216,62,112],[288,224,64,81],[2192,232,88,192],[1642,256,285,39],[704,259,168,37],[992,290,272,38],[1264,292,54,36],[816,296,56,112],[288,305,208,39],[1264,328,278,80],[1656,392,215,82],[816,409,222,39],[2002,424,278,94],[320,440,351,80],[1656,474,78,84],[1168,488,160,44],[596,520,75,80],[1266,532,62,72],[1450,568,75,152],[596,600,276,40],[802,640,110,34],[872,674,64,118],[1522,680,70,44],[1525,720,275,48],[1064,744,60,80],[1720,768,80,64],[664,808,64,73],[1064,824,152,40],[1722,833,356,87],[112,842,280,86],[528,881,200,86],[1352,906,238,44],[112,928,72,264],[848,946,288,79],[1520,952,67,112],[2202,976,78,247],[1904,1010,207,46],[272,1016,64,196],[848,1025,67,118],[1080,1025,328,39],[2034,1056,77,80],[472,1064,288,40],[1520,1064,176,34],[1613,1098,83,78],[1832,1106,64,118],[272,1212,208,36],[1832,1224,232,40],[624,1256,72,64],[784,1280,240,40]];
-const WALL = WALL_SRC.map(r => ({ x: r[0], y: r[1] + PY0, w: r[2], h: r[3] }));
+/* v424：WALL_SRC 只覆盖旧底图（世界 y≥500）内砖台；v423 外延露出的上下平台原来没有碰撞。
+   以下 11 个矩形取自原版 Level10 BoxCollider2D（Map/qiangti/*，已换算 H5 世界坐标），
+   只补新可活动带内露出的平台：顶部 y≈472~571、底部 y≈1820~1875。与旧 WALL 重叠处取并集。 */
+const WALL_EXT = [
+  [256.1, 476.3, 437.7, 38.3],   // 顶部左排 p/L1/zudang1
+  [640.5, 477.7, 48.0, 37.3],    // 顶部左排竖柱上半 p/L1/zudang2
+  [1456.0, 472.7, 281.8, 41.2],  // 顶部中右排 p/L2/zudang2
+  [1686.3, 476.5, 48.0, 38.5],   // 顶部中右竖柱上半 p/L2/zudang3
+  [800.5, 532.4, 218.9, 38.3],   // 顶部中排 p/heng/zudang2
+  [1836.1, 477.7, 328.3, 35.6],  // 顶部右排 p/heng2/zudang1
+  [1706.2, 1833.4, 437.7, 38.3], // 底部右排 blue/L1/zudang1
+  [1704.8, 1820.0, 54.7, 50.3],  // 底部右排竖柱 blue/L1/zudang2（新带 y≥1820）
+  [662.2, 1834.1, 281.8, 41.2],  // 底部左中排 blue/L2/zudang2
+  [659.2, 1820.0, 54.5, 51.5],   // 底部左中竖柱 blue/L2/zudang3（新带 y≥1820）
+  [235.6, 1834.7, 328.3, 35.6],  // 底部左排 blue/heng2/zudang1
+];
+const WALL = WALL_SRC.map(r => ({ x: r[0], y: r[1] + PY0, w: r[2], h: r[3] }))
+  .concat(WALL_EXT.map(r => ({ x: r[0], y: r[1], w: r[2], h: r[3] })));
 const WALL_R = 13;                        // 英雄落脚半径
 /* 砖台按 128 像素格分块索引：查询只看身上 3×3 格，不再每帧线性扫全部砖块（碰撞形状与原来完全一致） */
 const WCELL = 128, WPAD = 28;
@@ -241,8 +258,8 @@ function wallPen(x, y, r) {
    - 出来的折线再用「视线检测」拉直：能直接看到的下一个节点就跳过去，走起来不会锯齿抖动
    只在「当前位置 → 目标」直线被砖台挡住时才真正跑 A*，并且每个人机各自缓存 0.6 秒 / 目标挪动 48px 才重算 */
 const PF_CELL = 24;
-const PF_OFF = 0, PF_Y0 = PY0;
-const PF_COLS = Math.ceil(WORLD / PF_CELL), PF_ROWS = Math.ceil((PY1 - PY0) / PF_CELL);
+const PF_OFF = 0, PF_Y0 = PLAY_Y0;   // v424：寻路网格纵向跟着可活动边界扩到 PLAY_Y0..PLAY_Y1
+const PF_COLS = Math.ceil(WORLD / PF_CELL), PF_ROWS = Math.ceil((PLAY_Y1 - PLAY_Y0) / PF_CELL);
 const PF_N = PF_COLS * PF_ROWS;
 const PF_BLOCK = new Uint8Array(PF_N);
 const PF_RCLR = WALL_R + 2;                    // 格子需要留出的通行净空
@@ -251,7 +268,7 @@ function pfBuild() {
   for (let r = 0; r < PF_ROWS; r++) {
     for (let c = 0; c < PF_COLS; c++) {
       const x = PF_OFF + c * PF_CELL + PF_CELL / 2, y = PF_Y0 + r * PF_CELL + PF_CELL / 2;
-      const out = x < 24 || x > WORLD - 24 || y < PY0 + 24 || y > PY1 - 24;
+      const out = x < PLAY_X0 || x > PLAY_X1 || y < PLAY_Y0 || y > PLAY_Y1;
       PF_BLOCK[r * PF_COLS + c] = (out || wallPen(x, y, PF_RCLR) > 0) ? 1 : 0;
     }
   }
@@ -396,8 +413,8 @@ function nearestFreeSpot(h) {
   for (let r = 6; r <= 180; r += 6) {
     for (let k = 0; k < 16; k++) {
       const a = k / 16 * Math.PI * 2;
-      const nx = clamp(h.x + Math.cos(a) * r, 24, WORLD - 24);
-      const ny = clamp(h.y + Math.sin(a) * r, PY0 + 24, PY1 - 24);
+      const nx = clamp(h.x + Math.cos(a) * r, PLAY_X0, PLAY_X1);
+      const ny = clamp(h.y + Math.sin(a) * r, PLAY_Y0, PLAY_Y1);
       if (wallPen(nx, ny) <= 0) { h.x = nx; h.y = ny; return true; }
     }
   }
@@ -425,7 +442,7 @@ function solidPush(h, dt) {
     for (let k = 0; k < 4; k++) {
       const dx = k === 0 ? -1 : (k === 1 ? 1 : 0), dy = k === 2 ? -1 : (k === 3 ? 1 : 0);
       for (let d = 2; d <= 120; d += 2) {
-        const nx = clamp(h.x + dx * d, 24, WORLD - 24), ny = clamp(h.y + dy * d, PY0 + 24, PY1 - 24);
+        const nx = clamp(h.x + dx * d, PLAY_X0, PLAY_X1), ny = clamp(h.y + dy * d, PLAY_Y0, PLAY_Y1);
         if (wallPen(nx, ny) <= 0) { if (d < bd) { bd = d; bx = dx; by = dy; } break; }
       }
     }
@@ -434,8 +451,8 @@ function solidPush(h, dt) {
   }
   const step = 230 * (dt || LOOP_STEP);
   const px = h.x, py = h.y;
-  h.x = clamp(h.x + h.pushX * step, 24, WORLD - 24);
-  h.y = clamp(h.y + h.pushY * step, PY0 + 24, PY1 - 24);
+  h.x = clamp(h.x + h.pushX * step, PLAY_X0, PLAY_X1);
+  h.y = clamp(h.y + h.pushY * step, PLAY_Y0, PLAY_Y1);
   if (Math.abs(h.x - px) < 1e-4 && Math.abs(h.y - py) < 1e-4) { h.pushX = 0; h.pushY = 0; }  // 顶到边界就换方向
   /* 匀速推了 0.6 秒还嵌在砖里（被好几块砖夹住）：直接贴到最近的一块空地，别一直嵌着 */
   h.pushT = (h.pushT || 0) + dt;
