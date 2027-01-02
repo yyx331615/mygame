@@ -138,6 +138,40 @@ var MAPBG = "https://media.doubao.com/space/api/box/stream/download/all_by_mount
 var MAPBG2 = "assets/env/mapbg2.webp";
 /* v416（Round39）：默认底图 mapbg3，在 mapbg2 基础上只精修全部墙体细节（青苔崖壁/深蓝符文砖/紫红砖墙/紫苔石墙），背景/光束/构型不变 */
 var MAPBG3 = "assets/env/mapbg3.webp";
+/* v423（Round45）：原版 Level10 场景四周外延层（最上暗云岩穹顶+蓝星金边平台排 / 最下紫苔平台排+暗紫云纹岩层 / 左右崖壁与红墙）
+   四张 RGBA WebP，按 mapbg 配准、沿用 mapbg3 同配方调色，并在当前地图内侧 28 世界px 做 alpha 羽化；?mapext=0 回退 422 旧黑边。 */
+var MAPEXT_URLS = {
+  top: "assets/env/mapext_top.webp",
+  bottom: "assets/env/mapext_bottom.webp",
+  left: "assets/env/mapext_left.webp",
+  right: "assets/env/mapext_right.webp"
+};
+var MAPEXT_RECTS = {
+  top: [-246.0, 133.0, 2892.1875, 394.9219],
+  bottom: [-246.0, 1819.9141, 2892.1875, 380.8594],
+  left: [-246.0, 527.9219, 274.2188, 1291.9922],
+  right: [2371.9688, 527.9219, 274.2188, 1291.9922]
+};
+var MAPEXT_IMGS = null;
+var __MAPEXT_Q = null;
+function mapExtOn() {
+  if (__MAPEXT_Q === null) {
+    var raw = null;
+    try { raw = (typeof _urlParam === 'function') ? _urlParam('mapext') : null; } catch (e) {}
+    __MAPEXT_Q = (raw !== '0');
+  }
+  return __MAPEXT_Q;
+}
+function spritesLoadMapExt() {
+  if (typeof Image === 'undefined' || MAPEXT_IMGS) return;
+  MAPEXT_IMGS = {};
+  for (var k in MAPEXT_URLS) {
+    if (!MAPEXT_URLS.hasOwnProperty(k)) continue;
+    var im = new Image();
+    im.src = MAPEXT_URLS[k];
+    MAPEXT_IMGS[k] = im;
+  }
+}
 var __MAPV_Q = null;
 var __WALL_Q = null;
 function mapLegacyOn() {
@@ -223,6 +257,7 @@ function spritesLoadBattleArt() {
     _MAP_ART_LOADED = true;
     MAPIMG = new Image(); MAPIMG.crossOrigin = 'anonymous'; MAPIMG.src = mapLegacyOn() ? MAPBG : (wallLegacyOn() ? MAPBG2 : MAPBG3);
     MAPSMALL = new Image(); MAPSMALL.crossOrigin = 'anonymous'; MAPSMALL.src = MAPBG_SMALL;
+    spritesLoadMapExt();
   }
   if (!_RUNE_ART_LOADED) {
     _RUNE_ART_LOADED = true;

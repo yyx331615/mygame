@@ -1294,6 +1294,24 @@ function fxSpriteSpark(X, fx, a) {
   X.restore();
   return true;
 }
+/* v423（Round45）：地图四周外延层（最上/最下/左/右）。仅当视野越出旧底图矩形时绘制；
+   四张 RGBA 贴图自带内侧 28 世界px alpha 羽化，叠在底图之后、云层之前，与旧底图无缝衔接。
+   视野完全在当前地图内（mapFull）时整段跳过，中圈帧零额外开销。 */
+function drawMapExtension(camx, camy, vw, vh) {
+  if (typeof mapExtOn === 'function' && !mapExtOn()) return;
+  if (typeof MAPEXT_IMGS === 'undefined' || !MAPEXT_IMGS) return;
+  var vx0 = camx, vx1 = camx + vw, vy0 = camy, vy1 = camy + vh;
+  X.save();
+  for (var k in MAPEXT_RECTS) {
+    if (!MAPEXT_RECTS.hasOwnProperty(k)) continue;
+    var im = MAPEXT_IMGS[k];
+    if (!im || !im.complete || !im.naturalWidth) continue;
+    var r = MAPEXT_RECTS[k];
+    if (r[0] + r[2] <= vx0 || r[0] >= vx1 || r[1] + r[3] <= vy0 || r[1] >= vy1) continue;
+    X.drawImage(im, r[0], r[1], r[2], r[3]);
+  }
+  X.restore();
+}
 function render() {
   var __rt = _rnow();
   const camx = G.camx, camy = G.camy;  const _rs = (typeof RS === 'number' && RS > 0) ? RS : 1;  X.setTransform(_rs, 0, 0, _rs, 0, 0);
@@ -1339,6 +1357,8 @@ function render() {
     // 底图还在路上：先铺一层地图主色调，别让战场空成白板
     X.fillStyle = '#8ea99a'; X.fillRect(camx - 80, PY0, vw + 160, PY1 - PY0);
   }
+  // v423：视野越出旧底图时先铺原版 Level10 外延层（带内侧羽化），再画云层/风道/角色
+  if (!mapFull && MI) drawMapExtension(camx, camy, vw, vh);
   // v421：原版小白云层默认开启（插在底图之后、地面提示/阴影/英雄/特效之前；?cloud=0 关闭，?cloud=2 浓档）
   drawSceneClouds();
   // 云海层（底图自带云海，关闭程序化云以免糊住画面）
@@ -1380,6 +1400,8 @@ function render() {
   X.setLineDash([]);
   // 四周最边缘的环场风道（沿边界逆时针流动的立式光柱带）；低档不再画这层纯装饰光柱
   if (!QP || QP.deco) (function edgeWind(){
+    // v423：启用原版外延层后，旧裁切边界不再是地图边缘，跳过旧边界高亮环带/描边，避免在新外延上露出旧矩形框
+    if (typeof mapExtOn === 'function' && mapExtOn()) return;
     const BW = 96, LW = PY1 - PY0, t = G.t;
     // 镜头离边界还很远（正常对局大部分时间都在中圈）就整段跳过：省掉 4 条大色带 + 44 根光柱
     const nearL = vx0 < BW + 140, nearR = vx1 > WORLD - BW - 140;

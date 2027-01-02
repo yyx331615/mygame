@@ -14,8 +14,8 @@
   "background_color": "#120b1e",
   "theme_color": "#120b1e",
   "lang": "zh-CN",
-  "build": 422,
-  "version": "1.9.422",
+  "build": 423,
+  "version": "1.9.423",
   "icons": [
     {
       "src": "assets/icon192.png",
@@ -61,6 +61,26 @@
       "p": "assets/env/mapbg3.webp",
       "sha1": "a9db1f196219d354790a24ec68b38c5e8e77e967",
       "size": 2145452
+    },
+    {
+      "p": "assets/env/mapext_bottom.webp",
+      "sha1": "038a6ea13c540baafd23115f7679af9c12139e6e",
+      "size": 437276
+    },
+    {
+      "p": "assets/env/mapext_left.webp",
+      "sha1": "7ef464a911a6d45d7ad961c5e23c37e5a62b3261",
+      "size": 125916
+    },
+    {
+      "p": "assets/env/mapext_right.webp",
+      "sha1": "8d8994b759ee6ba8a052d364a19e04125d3117ba",
+      "size": 108538
+    },
+    {
+      "p": "assets/env/mapext_top.webp",
+      "sha1": "d3dca2fe29d7ca1873aecc1086cb17ae892fbad4",
+      "size": 426248
     },
     {
       "p": "assets/env/petal.png",
@@ -584,7 +604,7 @@
     },
     {
       "p": "index.html",
-      "sha1": "8c3430453412a3e6555391e61b9ec186ad89ab60",
+      "sha1": "ab5d3025c49b8882bc95b05711c01a66e5984035",
       "size": 83015
     },
     {
@@ -644,7 +664,7 @@
     },
     {
       "p": "js/boot.js",
-      "sha1": "75d23875df72782adaedb21170781f8647e5ac72",
+      "sha1": "bf48eef41b038eba10c98b83e05a48efb80c0fac",
       "size": 22211
     },
     {
@@ -714,8 +734,8 @@
     },
     {
       "p": "js/render.js",
-      "sha1": "4e0c7cfb2f6874d35819b1ead69f9378d16099d5",
-      "size": 150194
+      "sha1": "ab6005953b45e7f1413f438c2ef907021598772d",
+      "size": 151537
     },
     {
       "p": "js/result.js",
@@ -744,8 +764,8 @@
     },
     {
       "p": "js/sprites.js",
-      "sha1": "9726aa4aa15049723f5e014a3a7464c59c3ecdd1",
-      "size": 41311
+      "sha1": "09f03f2763ee9f9a85a7915c8595b5633f327191",
+      "size": 42631
     },
     {
       "p": "js/sync-input.js",
